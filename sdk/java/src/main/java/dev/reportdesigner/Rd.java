@@ -43,10 +43,21 @@ interface Rd extends Library {
     void rd_sink_write(Pointer sink, byte[] data, SizeT len);
     void rd_buffer_free(Buf.ByReference buf);
 
+    static String repoCheckoutLibrary() {
+        String os = System.getProperty("os.name", "").toLowerCase();
+        String name = os.contains("win") ? "rdnext.dll" : os.contains("mac") ? "librdnext.dylib" : "librdnext.so";
+        for (String rel : new String[] {"target/release", "../target/release", "../../target/release", "../../../target/release"}) {
+            java.io.File f = new java.io.File(rel, name);
+            if (f.isFile()) return f.getAbsolutePath();
+        }
+        return null;
+    }
+
     static Rd load() {
         Map<String, Object> opts = new HashMap<String, Object>();
         opts.put(Library.OPTION_STRING_ENCODING, "UTF-8");
         String explicit = System.getProperty("rdnext.lib", System.getenv("RDNEXT_LIB"));
+        if (explicit == null) explicit = repoCheckoutLibrary(); // development: target/release of a repo checkout
         // JNA also finds <os>-<arch>/rdnext.* inside the jar (linux-x86-64, win32-x86-64, win32-x86, darwin-aarch64, ...)
         Rd lib = Native.load(explicit != null ? explicit : "rdnext", Rd.class, Collections.unmodifiableMap(opts));
         if (lib.rd_abi_version() != ABI_VERSION)
