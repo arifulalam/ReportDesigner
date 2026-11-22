@@ -4,9 +4,11 @@ use crate::draw::{field_display_text, merged_style, page_metrics, text_display_t
 use crate::expression::{evaluate, EvalError};
 use crate::layout::{Band, LayoutResult, MaterializedItem};
 use crate::paginate::{paginate, subreport_height};
+use crate::fonts::FontRegistry;
 use crate::pdf::{resolve_font, Align, PdfDoc, PdfFont, Rgb, TextOptions};
 use crate::schema::{Border, BorderDef, FontWeight, Item, Style};
 use crate::value::Value;
+use std::sync::Arc;
 
 type R<T> = Result<T, EvalError>;
 const BLACK: Rgb = [0.0, 0.0, 0.0];
@@ -34,9 +36,11 @@ fn band_height(result: &LayoutResult, band: &Band) -> f64 {
     h
 }
 
+fn font_is_bold(st: Option<&Style>) -> bool {
+    match st.and_then(|s| s.font_weight.as_ref()) { Some(FontWeight::Keyword(k)) => k == "bold", Some(FontWeight::Number(w)) => *w >= 600.0, None => false }
+}
 fn font_for(st: Option<&Style>) -> PdfFont {
-    let bold = match st.and_then(|s| s.font_weight.as_ref()) { Some(FontWeight::Keyword(k)) => k == "bold", Some(FontWeight::Number(w)) => *w >= 600.0, None => false };
-    resolve_font(st.and_then(|s| s.font_family.as_deref()), bold, st.and_then(|s| s.font_style.as_deref()) == Some("italic"))
+    resolve_font(st.and_then(|s| s.font_family.as_deref()), font_is_bold(st), st.and_then(|s| s.font_style.as_deref()) == Some("italic"))
 }
 fn size_for(st: Option<&Style>) -> f64 { st.and_then(|s| s.font_size).unwrap_or(10.0) }
 
@@ -85,6 +89,7 @@ fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &Material
             let ih = base.height.unwrap_or(size * 1.35);
             let mut o = TextOptions::new(&s, ix, iy - size);
             o.font = font_for(stp); o.size = size; o.color = color; o.align = align; o.width = Some(iw);
+            o.family = stp.and_then(|s| s.font_family.as_deref()); o.bold = font_is_bold(stp); o.italic = stp.and_then(|s| s.font_style.as_deref()) == Some("italic");
             if is_text { o.wrap = true; o.max_height = Some(ih); }
             doc.text(o);
             draw_borders(doc, ix, iy, iw, ih, stp);
@@ -180,10 +185,14 @@ fn draw_sub_band(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, x0: f64, 
     Ok(())
 }
 
-pub fn render_pdf(result: &LayoutResult) -> R<Vec<u8>> {
+pub fn render_pdf(result: &LayoutResult) -> R<Vec<u8>> { render_pdf_with_fonts(result, Arc::new(FontRegistry::new())) }
+
+/// Like [`render_pdf`], embedding (subsetted, shaped) fonts from `fonts` where a text item names one
+/// of them or needs characters the base-14 fonts cannot show.
+pub fn render_pdf_with_fonts(result: &LayoutResult, fonts: Arc<FontRegistry>) -> R<Vec<u8>> {
     let m = page_metrics(&result.def);
     let pg = paginate(result);
-    let mut doc = PdfDoc::new(result.def.name.as_deref().unwrap_or("Report"));
+    let mut doc = PdfDoc::with_fonts(result.def.name.as_deref().unwrap_or("Report"), fonts);
     for page in &pg.pages {
         doc.add_page();
         let top = m.height - m.margin_top;
@@ -200,5 +209,5 @@ pub fn render_pdf(result: &LayoutResult) -> R<Vec<u8>> {
         let footer_h = page.page_footer.as_ref().and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);
         if let Some(f) = &page.page_footer { draw_band(&mut doc, result, f, m.margin_left, m.margin_bottom + footer_h, m.content_width)?; }
     }
-    Ok(doc.build(m.width, m.height))
+    doc.build(m.width, m.height).map_err(EvalError)
 }

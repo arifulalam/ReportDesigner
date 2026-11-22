@@ -37,3 +37,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Rust: `pdf` (PDF 1.4 writer, base-14 fonts, metrics, word wrap, transliteration) and `render_pdf`. The invoice PDF is identical, byte for byte, to `packages/core/test/golden/invoice.pdf`.
 - `conformance/layout.json` now stores the reference PDF of every renderable case as well; Rust matches all 16 cases (layout trace, HTML and PDF).
 - Still open from the original step 2: embedded TrueType fonts, Unicode shaping and real font metrics (non-Latin text currently prints as `?`, same as the TypeScript reference).
+
+## 0.1.5 — step 2b: embedded fonts and complex-script shaping
+
+- Added `fonts::FontRegistry` (bytes in, nothing read from disk, so it works in WASM) and `render_pdf_with_fonts`. A text item uses an embedded font when its `fontFamily` list names a registered family, or when the text has characters the base-14 fonts cannot show; otherwise the old base-14 path runs, so `invoice.pdf` is still byte-identical.
+- PDF: fonts are subsetted (`subsetter`), written as Type0/CIDFontType2 (or CIDFontType0 for CFF) with Identity-H, deflated, with /W widths and ToUnicode; clusters are wrapped in `/ActualText` so Bengali, Arabic and ligatures extract and search correctly.
+- Shaping with `rustybuzz` (conjuncts, reordered vowel signs, Arabic joining/RTL). Wrapping, right and centre alignment use the shaped width.
+- Tests (`tests/fonts_pdf.rs`) use a system font (`RDNEXT_TEST_FONT` or FreeSerif) and skip if none is found; we do not bundle GPL fonts in this Apache-2.0 repo.
+- Limits: one face per line (no per-character fallback), no bidi reordering of mixed-direction lines.

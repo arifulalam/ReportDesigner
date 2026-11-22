@@ -7,6 +7,7 @@ pub mod dates;
 pub mod draw;
 pub mod expression;
 pub mod features;
+pub mod fonts;
 pub mod layout;
 pub mod paginate;
 pub mod pdf;

@@ -1,6 +1,9 @@
 //! Minimal zero-dependency PDF 1.4 writer (port of pdf.ts): base-14 fonts, text, lines, rects.
 use crate::expression::EvalError;
+use crate::fonts::{FontRegistry, ShapedGlyph};
 use crate::value::{is_js_ws, js_to_fixed, number_to_string as n};
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 pub type Rgb = [f64; 3];
 
@@ -90,11 +93,16 @@ pub fn text_width(text: &str, font: PdfFont, size: f64) -> f64 {
 }
 
 pub fn wrap_text(text: &str, font: PdfFont, size: f64, max_width: f64) -> Vec<String> {
+    wrap_with(text, max_width, |t| text_width(t, font, size))
+}
+
+/// greedy word wrap with any measuring function
+pub fn wrap_with(text: &str, max_width: f64, measure: impl Fn(&str) -> f64) -> Vec<String> {
     let mut lines = vec![];
     let mut cur = String::new();
     for word in text.split(is_js_ws).filter(|w| !w.is_empty()) {
         let cand = if cur.is_empty() { word.to_string() } else { format!("{cur} {word}") };
-        if text_width(&cand, font, size) <= max_width || cur.is_empty() { cur = cand; } else { lines.push(std::mem::take(&mut cur)); cur = word.to_string(); }
+        if measure(&cand) <= max_width || cur.is_empty() { cur = cand; } else { lines.push(std::mem::take(&mut cur)); cur = word.to_string(); }
     }
     if !cur.is_empty() { lines.push(cur); }
     if lines.is_empty() { lines.push(String::new()); }
@@ -112,10 +120,14 @@ pub struct TextOptions<'a> {
     pub width: Option<f64>,
     pub wrap: bool,
     pub max_height: Option<f64>,
+    /// CSS-like family list, used to pick an embedded font (ignored without a font registry)
+    pub family: Option<&'a str>,
+    pub bold: bool,
+    pub italic: bool,
 }
 impl<'a> TextOptions<'a> {
     pub fn new(text: &'a str, x: f64, y: f64) -> Self {
-        Self { text, x, y, font: PdfFont::Helvetica, size: 10.0, color: [0.0, 0.0, 0.0], align: Align::Left, width: None, wrap: false, max_height: None }
+        Self { text, x, y, font: PdfFont::Helvetica, size: 10.0, color: [0.0, 0.0, 0.0], align: Align::Left, width: None, wrap: false, max_height: None, family: None, bold: false, italic: false }
     }
 }
 #[derive(Clone, Copy, PartialEq)]
@@ -127,17 +139,104 @@ pub struct PdfDoc {
     current: Option<Vec<String>>,
     used_fonts: Vec<PdfFont>,
     pub title: String,
+    fonts: Option<Arc<FontRegistry>>,
+    embedded: Vec<EmbeddedUse>,
+}
+
+struct EmbeddedUse {
+    face: usize,
+    remap: subsetter::GlyphRemapper,
+    /// new cid -> (old gid, unicode text for ToUnicode)
+    glyphs: BTreeMap<u16, (u16, String)>,
 }
 
 impl PdfDoc {
     pub fn new(title: &str) -> Self { Self { title: title.to_string(), ..Default::default() } }
+    pub fn with_fonts(title: &str, fonts: Arc<FontRegistry>) -> Self {
+        Self { title: title.to_string(), fonts: if fonts.is_empty() { None } else { Some(fonts) }, ..Default::default() }
+    }
     pub fn add_page(&mut self) { if let Some(c) = self.current.take() { self.pages.push(c); } self.current = Some(vec![]); }
     fn ops(&mut self) -> &mut Vec<String> {
         if self.current.is_none() { self.add_page(); }
         self.current.as_mut().unwrap()
     }
 
+    fn text_embedded(&mut self, reg: Arc<FontRegistry>, fi: usize, o: TextOptions) {
+        let upem = reg.faces[fi].upem;
+        let lh = 1.2 * o.size;
+        let lines: Vec<String> = if o.wrap && o.width.is_some_and(|w| w != 0.0) {
+            let mut l = wrap_with(o.text, o.width.unwrap(), |t| reg.text_width(fi, t, o.size));
+            if let Some(mh) = o.max_height.filter(|m| *m != 0.0) {
+                l.truncate(1f64.max((mh / lh).floor()) as usize);
+            }
+            l
+        } else { vec![o.text.to_string()] };
+        let slot = match self.embedded.iter().position(|e| e.face == fi) {
+            Some(p) => p,
+            None => {
+                let mut remap = subsetter::GlyphRemapper::new();
+                remap.remap(0);
+                self.embedded.push(EmbeddedUse { face: fi, remap, glyphs: BTreeMap::new() });
+                self.embedded.len() - 1
+            }
+        };
+        let mut y = o.y;
+        let [r, g, b] = o.color;
+        let mut cmds: Vec<String> = vec![];
+        for line in lines {
+            let glyphs: Vec<ShapedGlyph> = reg.shape(fi, &line);
+            let total: f64 = glyphs.iter().map(|g| g.x_advance as f64).sum::<f64>() * o.size / upem;
+            let mut tx = o.x;
+            match (o.align, o.width) {
+                (Align::Right, Some(w)) => tx = o.x + w - total,
+                (Align::Center, Some(w)) => tx = o.x + (w - total) / 2.0,
+                _ => {}
+            }
+            // group glyphs by cluster; each cluster is wrapped in ActualText so copy/search gives the
+            // source characters even where glyphs are reordered/split (Bengali, Indic, ligatures)
+            let mut starts: Vec<usize> = glyphs.iter().map(|g| g.cluster).collect();
+            starts.sort_unstable(); starts.dedup();
+            let cluster_text = |c: usize| -> &str {
+                let end = starts.iter().copied().find(|&s| s > c).unwrap_or(line.len());
+                line.get(c..end).unwrap_or("")
+            };
+            let mut ops = String::new();
+            let mut cur = 0.0;
+            let mut gi = 0;
+            while gi < glyphs.len() {
+                let cl = glyphs[gi].cluster;
+                let mut ge = gi;
+                while ge < glyphs.len() && glyphs[ge].cluster == cl { ge += 1; }
+                let text = cluster_text(cl);
+                let single = ge - gi == 1;
+                let plain = single && text.chars().count() == 1;
+                if !plain { ops.push_str(&format!("/Span << /ActualText <FEFF{}> >> BDC ", text.encode_utf16().map(|x| format!("{x:04X}")).collect::<String>())); }
+                ops.push_str(&format!("BT /E{fi} {} Tf {} {} {} rg", n(o.size), n(r), n(g), n(b)));
+                for gl in &glyphs[gi..ge] {
+                    let eu = &mut self.embedded[slot];
+                    let cid = eu.remap.remap(gl.gid);
+                    let e = eu.glyphs.entry(cid).or_insert((gl.gid, String::new()));
+                    if single && e.1.is_empty() { e.1 = text.to_string(); }
+                    let gx = tx + (cur + gl.x_offset as f64) * o.size / upem;
+                    let gy = y + gl.y_offset as f64 * o.size / upem;
+                    ops.push_str(&format!(" 1 0 0 1 {} {} Tm <{:04X}> Tj", js_to_fixed(gx, 2), js_to_fixed(gy, 2), cid));
+                    cur += gl.x_advance as f64;
+                }
+                ops.push_str(" ET");
+                if !plain { ops.push_str(" EMC"); }
+                ops.push(' ');
+                gi = ge;
+            }
+            cmds.push(ops.trim_end().to_string());
+            y -= lh;
+        }
+        self.ops().extend(cmds);
+    }
+
     pub fn text(&mut self, o: TextOptions) {
+        if let Some(reg) = self.fonts.clone() {
+            if let Some(fi) = reg.pick(o.family, o.bold, o.italic, o.text) { return self.text_embedded(reg, fi, o); }
+        }
         if !self.used_fonts.contains(&o.font) { self.used_fonts.push(o.font); }
         let lh = 1.2 * o.size;
         let lines: Vec<String> = if o.wrap && o.width.is_some_and(|w| w != 0.0) {
@@ -177,19 +276,24 @@ impl PdfDoc {
         self.ops().push(format!("{pre}{} {} {} {} re {op}", js_to_fixed(x, 2), js_to_fixed(y, 2), js_to_fixed(w, 2), js_to_fixed(h, 2)));
     }
 
-    pub fn build(mut self, width: f64, height: f64) -> Vec<u8> {
+    pub fn build(mut self, width: f64, height: f64) -> Result<Vec<u8>, String> {
         if let Some(c) = self.current.take() { self.pages.push(c); }
         let mut out: Vec<u8> = vec![];
         let mut offsets: Vec<usize> = vec![];
-        let put = |out: &mut Vec<u8>, s: &str| out.extend_from_slice(s.as_bytes());
+        fn put(out: &mut Vec<u8>, s: &str) { out.extend_from_slice(s.as_bytes()); }
         put(&mut out, "%PDF-1.4\n%\u{e2}\u{e3}\u{cf}\u{d3}\n");
         let font_obj_start = 3 + self.pages.len() * 2;
+        let emb_start = font_obj_start + self.used_fonts.len();
         offsets.push(out.len());
         put(&mut out, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
         let kids = (0..self.pages.len()).map(|i| format!("{} 0 R", 3 + i * 2)).collect::<Vec<_>>().join(" ");
         offsets.push(out.len());
         put(&mut out, &format!("2 0 obj\n<< /Type /Pages /Kids [{kids}] /Count {} >>\nendobj\n", self.pages.len()));
-        let font_dict = self.used_fonts.iter().enumerate().map(|(i, f)| format!("/{} {} 0 R", f.name(), font_obj_start + i)).collect::<Vec<_>>().join(" ");
+        let mut font_dict = self.used_fonts.iter().enumerate().map(|(i, f)| format!("/{} {} 0 R", f.name(), font_obj_start + i)).collect::<Vec<_>>().join(" ");
+        for (k, e) in self.embedded.iter().enumerate() {
+            if !font_dict.is_empty() { font_dict.push(' '); }
+            font_dict.push_str(&format!("/E{} {} 0 R", e.face, emb_start + k * 5));
+        }
         for (i, ops) in self.pages.iter().enumerate() {
             let num = 3 + i * 2;
             let content = num + 1;
@@ -203,13 +307,59 @@ impl PdfDoc {
             offsets.push(out.len());
             put(&mut out, &format!("{} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /{} /Encoding /WinAnsiEncoding >>\nendobj\n", font_obj_start + i, f.base()));
         }
-        let total = font_obj_start + self.used_fonts.len();
+        let reg = self.fonts.clone();
+        for (k, e) in self.embedded.iter().enumerate() {
+            let reg = reg.as_ref().ok_or("embedded font without registry")?;
+            let face = &reg.faces[e.face];
+            let base = emb_start + k * 5;
+            let tag: String = { let mut h: u32 = 2166136261; for b in face.postscript_name.bytes() { h = (h ^ b as u32).wrapping_mul(16777619); } (0..6).map(|i| (b'A' + ((h >> (i * 5)) % 26) as u8) as char).collect() };
+            let name = format!("{tag}+{}", if face.postscript_name.is_empty() { "Font" } else { &face.postscript_name });
+            let subset = subsetter::subset(&face.data, face.index, &e.remap).map_err(|er| format!("font subset failed: {er:?}"))?;
+            let up = 1000.0 / face.upem;
+            let k1000 = |v: f64| js_to_fixed(v * up, 0);
+            // Type0
+            offsets.push(out.len());
+            put(&mut out, &format!("{base} 0 obj\n<< /Type /Font /Subtype /Type0 /BaseFont /{name} /Encoding /Identity-H /DescendantFonts [{} 0 R] /ToUnicode {} 0 R >>\nendobj\n", base + 1, base + 4));
+            // CIDFont
+            let w = e.glyphs.iter().map(|(cid, (old, _))| format!("{cid} [{}]", k1000(reg.glyph_advance(e.face, *old) as f64))).collect::<Vec<_>>().join(" ");
+            let (cidtype, map) = if face.is_cff { ("CIDFontType0", "") } else { ("CIDFontType2", " /CIDToGIDMap /Identity") };
+            offsets.push(out.len());
+            put(&mut out, &format!("{} 0 obj\n<< /Type /Font /Subtype /{cidtype} /BaseFont /{name} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor {} 0 R /DW 1000 /W [{w}]{map} >>\nendobj\n", base + 1, base + 2));
+            // FontDescriptor
+            let ff = if face.is_cff { "FontFile3" } else { "FontFile2" };
+            let flags = 4 + if face.italic { 64 } else { 0 };
+            offsets.push(out.len());
+            put(&mut out, &format!("{} 0 obj\n<< /Type /FontDescriptor /FontName /{name} /Flags {flags} /FontBBox [{} {} {} {}] /ItalicAngle {} /Ascent {} /Descent {} /CapHeight {} /StemV 80 /{ff} {} 0 R >>\nendobj\n",
+                base + 2, k1000(face.bbox[0]), k1000(face.bbox[1]), k1000(face.bbox[2]), k1000(face.bbox[3]), n(face.italic_angle), k1000(face.ascent), k1000(face.descent), k1000(face.cap_height), base + 3));
+            // font file (deflated)
+            let z = miniz_oxide::deflate::compress_to_vec_zlib(&subset, 6);
+            let sub = if face.is_cff { "/Subtype /OpenType " } else { "" };
+            offsets.push(out.len());
+            put(&mut out, &format!("{} 0 obj\n<< {sub}/Length {} /Length1 {} /Filter /FlateDecode >>\nstream\n", base + 3, z.len(), subset.len()));
+            out.extend_from_slice(&z);
+            put(&mut out, "\nendstream\nendobj\n");
+            // ToUnicode
+            let mut cm = String::from("/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def /CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <0000> <FFFF> endcodespacerange\n");
+            let entries: Vec<(u16, String)> = e.glyphs.iter().filter(|(_, (_, u))| !u.is_empty()).map(|(c, (_, u))| (*c, u.encode_utf16().map(|x| format!("{x:04X}")).collect::<String>())).collect();
+            for chunk in entries.chunks(100) {
+                cm.push_str(&format!("{} beginbfchar\n", chunk.len()));
+                for (c, u) in chunk { cm.push_str(&format!("<{c:04X}> <{u}>\n")); }
+                cm.push_str("endbfchar\n");
+            }
+            cm.push_str("endcmap CMapName currentdict /CMap defineresource pop end end");
+            let zc = miniz_oxide::deflate::compress_to_vec_zlib(cm.as_bytes(), 6);
+            offsets.push(out.len());
+            put(&mut out, &format!("{} 0 obj\n<< /Length {} /Filter /FlateDecode >>\nstream\n", base + 4, zc.len()));
+            out.extend_from_slice(&zc);
+            put(&mut out, "\nendstream\nendobj\n");
+        }
+        let total = emb_start + self.embedded.len() * 5;
         let xref_start = out.len();
         let mut xref = format!("xref\n0 {total}\n0000000000 65535 f \n");
         for off in &offsets { xref.push_str(&format!("{:010} 00000 n \n", off)); }
         put(&mut out, &xref);
         put(&mut out, &format!("trailer\n<< /Size {total} /Root 1 0 R /Info << /Title ({}) /Producer (rdnext) >> >>\nstartxref\n{xref_start}\n%%EOF", escape_text(&self.title)));
-        out
+        Ok(out)
     }
 }
 

@@ -193,7 +193,7 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 **Phase 0 — Foundations (Months 0–3)**
 - [x] Step 1 — Freeze the contract (TypeScript reference): `tsc` clean, real test suite (27 tests), golden HTML/PDF fixtures, injectable clock, numeric sort fix, subreport 1:1 contract, feature manifest and entitlements
 - [x] Step 2 — Rust core reaches parity with the TypeScript reference: expression language (698 vectors), data binding, sort, groups, pagination, HTML and PDF renderers (golden invoice HTML/PDF byte-identical, 16 conformance cases)
-- [ ] Step 2b — Fonts: embedded TrueType/OpenType subsetting, Unicode shaping (Bengali, Arabic, Indic scripts), real font metrics for pagination and wrapping; replaces the base-14 transliteration
+- [x] Step 2b — Fonts (Rust): host-registered TrueType/OpenType fonts, subsetted and embedded as CID fonts, OpenType shaping (rustybuzz) for Bengali/Arabic/Indic, real metrics for wrapping and alignment, ActualText for copy/search. Base-14 output unchanged when no font is needed (goldens identical). Open follow-ups: per-character fallback inside one line, bidi for mixed LTR/RTL lines, HTML renderer font embedding (@font-face), bundling an OFL font (Noto) for CI
 - [ ] Step 3 — WASM build and browser preview
 - [ ] Step 4 — C ABI and .NET SDK (`netstandard2.0`, x86 + x64 native libraries for .NET Framework 4.x and .NET 6+), `DataProvider` with SQL Server and SQLite providers
 - [ ] Step 5 — Node, Python, Java SDKs; PHP via FFI with REST/CLI fallback

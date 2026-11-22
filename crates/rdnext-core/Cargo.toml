@@ -10,3 +10,7 @@ serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 indexmap = { version = "2", features = ["serde"] }
 libm = "0.2.16"
+rustybuzz = "0.20.1"
+ttf-parser = "0.25.1"
+subsetter = "0.2.6"
+miniz_oxide = "0.9.1"
