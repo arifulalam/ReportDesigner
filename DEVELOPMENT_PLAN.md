@@ -167,13 +167,32 @@ Licence: **Apache-2.0** for the public core. Community is free; Pro and Enterpri
 - [ ] Cached snapshots, saved-data reports
 - [ ] Horizontal scale-out render workers
 
+### 4.9 Gap audit (November 2026)
+
+A feature audit against Crystal Reports, SSRS, JasperReports, List & Label and similar engines found 158 features: 11 in the prototype, 42 in plan, 33 partial, **72 missing from this plan**. The full table with tiers lives in the "Feature inventory" tab of the ReportDesigner doc. The must-have additions, in priority order:
+
+- [ ] Page control: repeat group/table headers, print-at-bottom sections, multi-column layout, label sheets, suppress-if-duplicated, page numbers that reset per group
+- [ ] Grouping depth: group on date intervals and ranges, group selection (after-grouping filter), sort groups by aggregate, running totals with reset rules
+- [ ] Regional formatting: locale-aware currency and digit grouping (including 12,34,567), native digits, time zones, number-to-words
+- [ ] Navigation: hyperlinks, bookmarks, drill-through, toggle visibility
+- [ ] Text engine: embedded fonts, complex-script shaping (Bengali, Arabic), RTL, bidi
+- [ ] Importers: Crystal `.rpt` (likely via Crystal's own runtime on Windows), SSRS `.rdl`, JasperReports `.jrxml`, FastReport `.frx`
+- [ ] PDF security, digital signatures, attachments (ZUGFeRD / Factur-X e-invoices)
+- [ ] Point-of-sale output: ESC/POS thermal, ZPL/EPL labels, dot-matrix text mode
+- [ ] Native viewers: WinForms, WPF, Java, Blazor, React, Angular, Vue
+- [ ] Designer basics: field explorer, undo/redo, wizards, validation/linting
+- [ ] Security hardening: SSRF and path-traversal guards, render limits, script sandbox, fuzzing
+- [ ] Template gallery: invoice, receipt, payslip, certificate, ID card, statement
+
+Each of these has a `planned` key in `packages/core/src/features.manifest.json` with a suggested tier.
+
 ---
 
 ## 5. Phased Roadmap
 
 **Phase 0 — Foundations (Months 0–3)**
 - [x] Step 1 — Freeze the contract (TypeScript reference): `tsc` clean, real test suite (27 tests), golden HTML/PDF fixtures, injectable clock, numeric sort fix, subreport 1:1 contract, feature manifest and entitlements
-- [ ] Step 2 — Rust core: expression evaluator, grouping and band layout, pagination with real font metrics, PDF with embedded fonts and Unicode shaping; must reproduce the golden fixtures
+- [ ] Step 2 — Rust core (**done:** workspace, value/date/expression/schema/feature tiers, 698 conformance vectors green; **next:** data binding, grouping, sort, aggregates engine, band layout, pagination with real font metrics, PDF with embedded fonts and Unicode shaping; must reproduce the golden fixtures)
 - [ ] Step 3 — WASM build and browser preview
 - [ ] Step 4 — C ABI and .NET SDK (`netstandard2.0`, x86 + x64 native libraries for .NET Framework 4.x and .NET 6+), `DataProvider` with SQL Server and SQLite providers
 - [ ] Step 5 — Node, Python, Java SDKs; PHP via FFI with REST/CLI fallback

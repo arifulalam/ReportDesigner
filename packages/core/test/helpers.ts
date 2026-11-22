@@ -8,7 +8,7 @@ export const sampleDir = join(here, '..', '..', 'sample');
 export const goldenDir = join(here, 'golden');
 
 /** fixed clock so Today()/Now() never change golden output */
-export const FIXED_NOW = new Date(2026, 10, 19, 12, 0, 0);
+export const FIXED_NOW = new Date(Date.UTC(2026, 10, 19, 12, 0, 0));
 
 export function loadReport(file: string): ReportDef {
   return JSON.parse(readFileSync(join(sampleDir, file), 'utf8')) as ReportDef;

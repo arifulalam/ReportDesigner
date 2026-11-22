@@ -265,14 +265,14 @@ function evalAst(ast: Ast, ctx: EvalContext): any {
       const l = evalAst(ast.l, ctx), r = evalAst(ast.r, ctx);
       switch (ast.op) {
         case '+':
-          if (typeof l === 'string' || typeof r === 'string') return String(l ?? '') + String(r ?? '');
+          if (typeof l === 'string' || typeof r === 'string') return str(l ?? '') + str(r ?? '');
           return Number(l) + Number(r);
         case '-': return Number(l) - Number(r);
         case '*': return Number(l) * Number(r);
         case '/': return Number(l) / Number(r);
         case '%': return Number(l) % Number(r);
-        case '==': return l === r || (l != null && r != null && String(l) === String(r));
-        case '!=': return !(l === r || (l != null && r != null && String(l) === String(r)));
+        case '==': return l === r || (l != null && r != null && str(l) === str(r));
+        case '!=': return !(l === r || (l != null && r != null && str(l) === str(r)));
         case '>': return l > r;
         case '<': return l < r;
         case '>=': return l >= r;
@@ -297,7 +297,7 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
     const rows = ctx.rows ?? [];
     switch (low) {
       case 'sum': return nums(args[0], ctx).reduce((a, b) => a + b, 0);
-      case 'avg': case 'average': {
+      case 'avg': case 'average': case 'runningavg': {
         const n = nums(args[0], ctx); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : 0;
       }
       case 'count': {
@@ -335,9 +335,9 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
       }
       case 'percentof': {
         const part = evalAst(args[0], ctx);
-        const scopeName = evalAst(args[1], ctx) ?? 'report';
+        const scopeName = (args.length > 1 ? evalAst(args[1], ctx) : undefined) ?? 'report';
         const scopeRows = ctx.scopes?.[scopeName] ?? ctx.rows ?? [];
-        const inner = evalAst((args[0] as any).args?.[0] ?? args[0], { ...ctx, rows: scopeRows });
+        const inner = evalAst(args[0], { ...ctx, rows: scopeRows }); // same aggregate over the wider scope
         return inner ? (Number(part) / Number(inner)) * 100 : 0;
       }
       case 'nthlargest': case 'nthsmallest': {
@@ -353,61 +353,68 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
     }
   }
 
-  const a = (i: number) => evalAst(args[i], ctx);
+  // missing trailing arguments read as undefined (so Round(x), FormatDate(d) use their defaults)
+  const a = (i: number): any => (i < args.length ? evalAst(args[i], ctx) : undefined);
   switch (low) {
     case 'iif': case 'if': return truthy(a(0)) ? a(1) : a(2);
     case 'isnull': case 'coalesce': case 'nvl': {
       for (let i = 0; i < args.length; i++) { const v = a(i); if (v != null) return v; }
       return null;
     }
-    case 'upper': return String(a(0) ?? '').toUpperCase();
-    case 'lower': return String(a(0) ?? '').toLowerCase();
-    case 'trim': return String(a(0) ?? '').trim();
-    case 'len': case 'length': return String(a(0) ?? '').length;
-    case 'left': return String(a(0) ?? '').slice(0, Number(a(1)));
-    case 'right': return String(a(0) ?? '').slice(-Number(a(1)));
-    case 'mid': case 'substring': return String(a(0) ?? '').substring(Number(a(1)) - 1, Number(a(1)) - 1 + Number(a(2)));
-    case 'concat': return args.map(x => String(evalAst(x, ctx) ?? '')).join('');
-    case 'replace': return String(a(0) ?? '').split(String(a(1))).join(String(a(2)));
-    case 'round': { const d = Number(a(1) ?? 0); const m = 10 ** d; return Math.round(Number(a(0)) * m) / m; }
+    case 'upper': return str(a(0) ?? '').toUpperCase();
+    case 'lower': return str(a(0) ?? '').toLowerCase();
+    case 'trim': return str(a(0) ?? '').trim();
+    case 'len': case 'length': return str(a(0) ?? '').length;
+    case 'left': return str(a(0) ?? '').slice(0, Number(a(1)));
+    case 'right': return str(a(0) ?? '').slice(-Number(a(1)));
+    case 'mid': case 'substring': {
+      const s = str(a(0) ?? ''), st = Number(a(1)) - 1;
+      return args.length > 2 ? s.substring(st, st + Number(a(2))) : s.substring(st); // Mid(s, start) = rest of s
+    }
+    case 'concat': return args.map(x => str(evalAst(x, ctx) ?? '')).join('');
+    case 'replace': return str(a(0) ?? '').split(str(a(1))).join(str(a(2)));
+    case 'round': { const d = Math.trunc(Number(a(1) ?? 0)); const x = Number(a(0)); if (d < 0) { const p = pow10(-d); return Math.round(x / p) * p; } const m = pow10(d); return Math.round(x * m) / m; }
     case 'floor': return Math.floor(Number(a(0)));
     case 'ceil': case 'ceiling': return Math.ceil(Number(a(0)));
     case 'abs': return Math.abs(Number(a(0)));
     case 'min2': case 'least': return Math.min(...args.map(x => Number(evalAst(x, ctx))));
     case 'max2': case 'greatest': return Math.max(...args.map(x => Number(evalAst(x, ctx))));
-    case 'year': return new Date(a(0)).getFullYear();
-    case 'month': return new Date(a(0)).getMonth() + 1;
-    case 'day': return new Date(a(0)).getDate();
-    case 'hour': return new Date(a(0)).getHours();
-    case 'minute': return new Date(a(0)).getMinutes();
-    case 'today': { const d = clock(ctx); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    // Dates are timezone-naive civil values: every date function works in UTC, so output
+    // never depends on the machine's timezone. Hosts convert to the report's zone first.
+    case 'year': return toDate(a(0)).getUTCFullYear();
+    case 'month': return toDate(a(0)).getUTCMonth() + 1;
+    case 'day': return toDate(a(0)).getUTCDate();
+    case 'hour': return toDate(a(0)).getUTCHours();
+    case 'minute': return toDate(a(0)).getUTCMinutes();
+    case 'today': { const d = clock(ctx); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); }
     case 'now': return clock(ctx);
-    case 'dateadd': { const d = new Date(a(0)); const n = Number(a(2)); const u = String(a(1)).toLowerCase();
-      if (u.startsWith('d')) d.setDate(d.getDate() + n);
-      else if (u.startsWith('m') && !u.startsWith('mi')) d.setMonth(d.getMonth() + n);
-      else if (u.startsWith('y')) d.setFullYear(d.getFullYear() + n);
-      else if (u.startsWith('h')) d.setHours(d.getHours() + n);
-      else if (u.startsWith('mi')) d.setMinutes(d.getMinutes() + n);
+    // DateAdd(unit, n, date) — same argument order as DateDiff(unit, d1, d2) and Crystal/VB
+    case 'dateadd': { const u = str(a(0)).toLowerCase(); const n = Number(a(1)); const d = toDate(a(2));
+      if (u.startsWith('d')) d.setUTCDate(d.getUTCDate() + n);
+      else if (u.startsWith('m') && !u.startsWith('mi')) d.setUTCMonth(d.getUTCMonth() + n);
+      else if (u.startsWith('y')) d.setUTCFullYear(d.getUTCFullYear() + n);
+      else if (u.startsWith('h')) d.setUTCHours(d.getUTCHours() + n);
+      else if (u.startsWith('mi')) d.setUTCMinutes(d.getUTCMinutes() + n);
       return d;
     }
-    case 'datediff': { const u = String(a(0)).toLowerCase(); const d1 = new Date(a(1)).getTime(), d2 = new Date(a(2)).getTime(); const ms = d2 - d1;
+    case 'datediff': { const u = str(a(0)).toLowerCase(); const d1 = toDate(a(1)).getTime(), d2 = toDate(a(2)).getTime(); const ms = d2 - d1;
       if (u.startsWith('d')) return Math.floor(ms / 86400000);
       if (u.startsWith('h')) return Math.floor(ms / 3600000);
       if (u.startsWith('m')) return Math.floor(ms / 60000);
       return Math.floor(ms / 1000);
     }
-    case 'formatdate': return formatDate(a(0), String(a(1) ?? 'yyyy-MM-dd'));
-    case 'formatnumber': case 'format': return formatNumber(a(0), String(a(1) ?? '#,##0.##'));
-    case 'formatcurrency': return formatNumber(a(0), String(a(1) ?? '#,##0.00'), String(a(2) ?? '$'));
+    case 'formatdate': return formatDate(a(0), str(a(1) ?? 'yyyy-MM-dd'));
+    case 'formatnumber': case 'format': return formatNumber(a(0), str(a(1) ?? '#,##0.##'));
+    case 'formatcurrency': return formatNumber(a(0), str(a(1) ?? '#,##0.00'), str(a(2) ?? '$'));
     case 'tonumber': return Number(a(0));
     case 'tostring': case 'text': {
       const v = a(0); if (v == null) return '';
       if (v instanceof Date) return v.toISOString().slice(0, 10);
-      return String(v);
+      return str(v);
     }
-    case 'contains': return String(a(0) ?? '').includes(String(a(1) ?? ''));
-    case 'startswith': return String(a(0) ?? '').startsWith(String(a(1) ?? ''));
-    case 'endswith': return String(a(0) ?? '').endsWith(String(a(1) ?? ''));
+    case 'contains': return str(a(0) ?? '').includes(str(a(1) ?? ''));
+    case 'startswith': return str(a(0) ?? '').startsWith(str(a(1) ?? ''));
+    case 'endswith': return str(a(0) ?? '').endsWith(str(a(1) ?? ''));
     case 'in': { const v = a(0); for (let i = 1; i < args.length; i++) if (v === a(i)) return true; return false; }
     case 'pagenum': return ctx.variables?.__pageNum ?? 1;
     case 'totalpages': return ctx.variables?.__totalPages ?? 1;
@@ -423,33 +430,83 @@ function nums(arg: Ast, ctx: EvalContext): number[] {
   return rows.map(r => Number(getPath(r, f))).filter(n => !isNaN(n));
 }
 
-function fieldName(ast: Ast): string {
-  if (ast.k === 'field' || ast.k === 'ident') return ast.v;
+function fieldName(ast: Ast | undefined): string {
+  if (ast && (ast.k === 'field' || ast.k === 'ident')) return ast.v;
   throw new Error('Expected field reference');
 }
 
 export function formatDate(v: any, mask: string): string {
-  const d = v instanceof Date ? v : new Date(v);
-  if (isNaN(d.getTime())) return String(v ?? '');
-  const pad = (n: number, l = 2) => String(n).padStart(l, '0');
+  const d = toDate(v);
+  if (isNaN(d.getTime())) return str(v ?? '');
+  const pad = (n: number, l = 2) => str(n).padStart(l, '0');
   return mask
-    .replace('yyyy', String(d.getFullYear()))
-    .replace('yy', String(d.getFullYear()).slice(2))
-    .replace('MM', pad(d.getMonth() + 1))
-    .replace('dd', pad(d.getDate()))
-    .replace('HH', pad(d.getHours()))
-    .replace('mm', pad(d.getMinutes()))
-    .replace('ss', pad(d.getSeconds()));
+    .replace('yyyy', str(d.getUTCFullYear()))
+    .replace('yy', str(d.getUTCFullYear()).slice(2))
+    .replace('MM', pad(d.getUTCMonth() + 1))
+    .replace('dd', pad(d.getUTCDate()))
+    .replace('HH', pad(d.getUTCHours()))
+    .replace('mm', pad(d.getUTCMinutes()))
+    .replace('ss', pad(d.getUTCSeconds()));
 }
 
 export function formatNumber(v: any, mask = '#,##0.##', currency = ''): string {
   const n = Number(v);
-  if (isNaN(n)) return String(v ?? '');
+  if (isNaN(n)) return str(v ?? '');
   const dec = (mask.split('.')[1] ?? '').length;
   const grouped = mask.includes(',');
   let [int, frac] = Math.abs(n).toFixed(dec).split('.');
   if (grouped) int = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return (n < 0 ? '-' : '') + currency + int + (frac ? '.' + frac : '');
+}
+
+/**
+ * String conversion contract: like JS String() except a Date is always its ISO-8601 UTC
+ * form (or "Invalid Date"), so output never depends on the machine's timezone or locale.
+ */
+function str(v: any): string {
+  if (v instanceof Date) return isNaN(v.getTime()) ? 'Invalid Date' : v.toISOString();
+  return globalThis.String(v);
+}
+
+const ISO_RE = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+
+/**
+ * Date conversion contract (identical in every implementation):
+ *  - Date -> copy; finite number -> milliseconds since the epoch (UTC);
+ *  - string -> strict ISO-8601 only: YYYY, YYYY-MM, YYYY-MM-DD, optionally followed by
+ *    'T' or a space and HH:mm[:ss[.fraction]], optionally followed by Z or +/-HH:MM (an offset is only allowed after a time).
+ *    No offset means UTC (never local time). Anything else, or an impossible date
+ *    such as 2026-02-30, is Invalid Date;
+ *  - null, undefined, booleans, arrays and objects -> Invalid Date.
+ */
+function toDate(v: any): Date {
+  if (v instanceof Date) return new Date(v.getTime());
+  if (typeof v === 'number') return new Date(v);
+  if (typeof v !== 'string') return new Date(NaN);
+  const m = ISO_RE.exec(v.trim());
+  if (!m) return new Date(NaN);
+  const y = +m[1], mo = m[2] ? +m[2] : 1, d = m[3] ? +m[3] : 1;
+  const hh = m[4] ? +m[4] : 0, mi = m[5] ? +m[5] : 0, ss = m[6] ? +m[6] : 0;
+  const ms = m[7] ? parseInt(m[7].padEnd(3, '0').slice(0, 3), 10) : 0;
+  if (mo < 1 || mo > 12 || d < 1 || hh > 23 || mi > 59 || ss > 59) return new Date(NaN);
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  if (d > dim) return new Date(NaN);
+  const x = new Date(0);
+  x.setUTCFullYear(y, mo - 1, d); // not Date.UTC: that maps years 0..99 to 1900..1999
+  x.setUTCHours(hh, mi, ss, ms);
+  let t = x.getTime();
+  if (m[8] && m[8] !== 'Z') {
+    const sign = m[8][0] === '-' ? -1 : 1, oh = +m[8].slice(1, 3), om = +m[8].slice(4, 6);
+    if (oh > 23 || om > 59) return new Date(NaN);
+    t -= sign * (oh * 60 + om) * 60000;
+  }
+  return new Date(t);
+}
+
+/** exact 10^d for an integer d (a decimal literal is correctly rounded: 1e23, 1e309 = Infinity); NaN otherwise */
+function pow10(d: number): number {
+  return Number.isInteger(d) ? Number('1e' + d) : NaN;
 }
 
 /** injected clock (RenderOptions.now) or the system clock */
@@ -479,6 +536,6 @@ export function interpolate(text: string, ctx: EvalContext): string {
     const v = evaluate(src, ctx);
     if (v == null) return '';
     if (v instanceof Date) return v.toISOString().slice(0, 10);
-    return String(v);
+    return str(v);
   });
 }

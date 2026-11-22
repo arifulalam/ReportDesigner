@@ -1,0 +1,271 @@
+//! Report definition schema v1 — serde mirror of packages/core/src/schema.ts.
+//! Unknown fields are ignored so newer definitions still load in older engines.
+use indexmap::IndexMap;
+use serde::{Deserialize, Serialize};
+use serde_json::Value as Json;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum DataSourceType { Sql, Json, Inline, Rest, Graphql, Memory }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DataSourceDef {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub kind: DataSourceType,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub connection: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub query: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub rows: Option<Vec<IndexMap<String, Json>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub children_field: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum ParameterType { String, Number, Integer, Date, Datetime, Boolean, Currency }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ParamValue { pub label: String, pub value: Json }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DynamicValues {
+    pub source: String,
+    pub label_field: String,
+    pub value_field: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub depends_on: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ParameterDef {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub kind: ParameterType,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub prompt: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub required: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub default_value: Option<Json>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub multi_value: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub allow_range: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub values: Option<Vec<ParamValue>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub dynamic_values: Option<DynamicValues>,
+}
+
+// ---------- style ----------
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum FontWeight { Keyword(String), Number(f64) }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum Padding { All(f64), Sides([f64; 4]) }
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Border {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub style: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub width: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub color: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BorderSides {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub top: Option<Border>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub right: Option<Border>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub bottom: Option<Border>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub left: Option<Border>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum BorderDef { Uniform(Border), Sides(BorderSides) }
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Style {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub font_family: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub font_size: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub font_weight: Option<FontWeight>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub font_style: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub text_decoration: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub background_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub horizontal_align: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub vertical_align: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub padding: Option<Padding>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub border: Option<BorderDef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub format: Option<String>,
+}
+
+// ---------- items ----------
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Conditional { pub expression: String, pub style: Style }
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemBase {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub x: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub y: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub width: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub height: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub style: Option<Style>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub conditional: Option<Vec<Conditional>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub suppress_if: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Barcode {
+    #[serde(flatten)] pub base: ItemBase,
+    pub value: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub symbology: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum ReportRef { Path(String), Inline(Box<ReportDef>) }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SubreportLink { pub parameter: String, pub expression: String }
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CrosstabAxis { pub field: String, #[serde(default, skip_serializing_if = "Option::is_none")] pub label: Option<String> }
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct CrosstabValue { pub expression: String, #[serde(default, skip_serializing_if = "Option::is_none")] pub label: Option<String> }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum Item {
+    Text { #[serde(flatten)] base: ItemBase, text: String },
+    Field {
+        #[serde(flatten)] base: ItemBase,
+        value: String,
+        #[serde(default, rename = "aggregateScope", skip_serializing_if = "Option::is_none")] aggregate_scope: Option<String>,
+    },
+    Line { #[serde(flatten)] base: ItemBase, #[serde(default, skip_serializing_if = "Option::is_none")] direction: Option<String> },
+    Box { #[serde(flatten)] base: ItemBase },
+    Image { #[serde(flatten)] base: ItemBase, source: String, #[serde(default, skip_serializing_if = "Option::is_none")] sizing: Option<String> },
+    Barcode(Barcode),
+    Qrcode(Barcode),
+    Chart {
+        #[serde(flatten)] base: ItemBase,
+        #[serde(rename = "chartType")] chart_type: String,
+        #[serde(rename = "categoryField")] category_field: String,
+        #[serde(default, rename = "seriesField", skip_serializing_if = "Option::is_none")] series_field: Option<String>,
+        #[serde(rename = "valueExpression")] value_expression: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")] title: Option<String>,
+    },
+    Subreport {
+        #[serde(flatten)] base: ItemBase,
+        report: ReportRef,
+        #[serde(default, skip_serializing_if = "Option::is_none")] links: Option<Vec<SubreportLink>>,
+        #[serde(default, rename = "onDemand", skip_serializing_if = "Option::is_none")] on_demand: Option<bool>,
+    },
+    Crosstab { #[serde(flatten)] base: ItemBase, rows: Vec<CrosstabAxis>, columns: Vec<CrosstabAxis>, values: Vec<CrosstabValue> },
+    Richtext { #[serde(flatten)] base: ItemBase, html: String },
+    Checkbox { #[serde(flatten)] base: ItemBase, value: String },
+    Sparkline {
+        #[serde(flatten)] base: ItemBase,
+        #[serde(rename = "valueField")] value_field: String,
+        #[serde(default, rename = "sparkType", skip_serializing_if = "Option::is_none")] spark_type: Option<String>,
+    },
+    Pagebreak { #[serde(flatten)] base: ItemBase },
+}
+
+impl Item {
+    pub fn base(&self) -> &ItemBase {
+        match self {
+            Item::Text { base, .. } | Item::Field { base, .. } | Item::Line { base, .. } | Item::Box { base } | Item::Image { base, .. }
+            | Item::Chart { base, .. } | Item::Subreport { base, .. } | Item::Crosstab { base, .. } | Item::Richtext { base, .. }
+            | Item::Checkbox { base, .. } | Item::Sparkline { base, .. } | Item::Pagebreak { base } => base,
+            Item::Barcode(b) | Item::Qrcode(b) => &b.base,
+        }
+    }
+}
+
+// ---------- sections / report ----------
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Section {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub height: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub min_height: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub can_grow: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub can_shrink: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub keep_together: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub new_page_before: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub new_page_after: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub underlay_following: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub suppress_if: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub style: Option<Style>,
+    #[serde(default)] pub items: Vec<Item>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct TopN { pub n: f64, pub aggregate: String, #[serde(default, rename = "otherLabel", skip_serializing_if = "Option::is_none")] pub other_label: Option<String> }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupDef {
+    pub field: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub sort: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub keep_together: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub top_n: Option<TopN>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub header: Option<Section>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub footer: Option<Section>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Margins { pub top: f64, pub right: f64, pub bottom: f64, pub left: f64 }
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PageSetup {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub size: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub width: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub height: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub orientation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub margins: Option<Margins>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SortDef { pub field: String, #[serde(default, skip_serializing_if = "Option::is_none")] pub direction: Option<String> }
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Sections {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub report_header: Option<Section>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub page_header: Option<Section>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub report_footer: Option<Section>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub page_footer: Option<Section>,
+    pub details: Section,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Scripts {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub on_report_start: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub on_report_end: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub on_detail_format: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReportDef {
+    pub version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub data_source: Option<String>,
+    #[serde(default)] pub data_sources: Vec<DataSourceDef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub parameters: Option<Vec<ParameterDef>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub page_setup: Option<PageSetup>,
+    pub sections: Sections,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub groups: Option<Vec<GroupDef>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub sort: Option<Vec<SortDef>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub filter: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub styles: Option<IndexMap<String, Style>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub scripts: Option<Scripts>,
+}
+
+impl ReportDef {
+    pub fn from_json(s: &str) -> Result<ReportDef, serde_json::Error> { serde_json::from_str(s) }
+}

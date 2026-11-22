@@ -11,3 +11,10 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Fixed: sample barcode value `RDNX-2026-Q1` was an unquoted expression (rendered `NaN`).
 - Added: injectable clock (`RenderOptions.now`) so `Today()`/`Now()` are reproducible.
 - Added: feature manifest, `Entitlements`, `featuresUsedBy`, `assertLicensed`; `layout()` accepts `entitlements`. All current features are tier `community`; suggested Pro/Enterprise features are listed as `planned`.
+
+## 0.1.1 — step 2 begins: Rust core and conformance vectors
+
+- Reference contract fixes (TypeScript): missing trailing call arguments read as `undefined`; `Mid(s, start)` returns the rest; `PercentOf` divides by the same aggregate over the wider scope; `RunningAvg` implemented; `DateAdd(unit, n, date)` argument order now matches `DateDiff`/Crystal/VB; all date functions use UTC; strict ISO-8601 date parsing (no local-time guessing, correct leap years and years 0-99); Dates always stringify as ISO-8601 UTC; `Round` truncates its digits argument and uses exact powers of ten (negative digits divide).
+- Added `conformance/expressions.json` (698 vectors generated from the TypeScript evaluator, `npm run conformance`) and `conformance/features-invoice.json`.
+- Added Rust workspace `crates/rdnext-core`: JS-faithful `Value`, UTC date arithmetic, expression evaluator, report schema (serde), feature-tier loader/entitlements. `cargo test -p rdnext-core` passes all 698 vectors, parses and round-trips both sample reports, and reproduces `featuresUsedBy`.
+- Known Rust deviations (documented, not covered by vectors): strings sliced inside a surrogate pair become U+FFFD; member access never resolves JavaScript prototype members (`toString`, `constructor`...); `NewId()` is not cryptographic.

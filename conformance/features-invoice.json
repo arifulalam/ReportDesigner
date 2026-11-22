@@ -1,0 +1,13 @@
+[
+ "chart.bar",
+ "chart.donut",
+ "datasource.memory",
+ "format.conditional",
+ "item.barcode",
+ "item.crosstab",
+ "item.field",
+ "item.line",
+ "item.subreport",
+ "item.text",
+ "layout.groups"
+]

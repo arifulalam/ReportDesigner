@@ -1,0 +1,11 @@
+[package]
+name = "rdnext-core"
+description = "ReportDesigner core: expression language, report schema, feature tiers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+indexmap = { version = "2", features = ["serde"] }

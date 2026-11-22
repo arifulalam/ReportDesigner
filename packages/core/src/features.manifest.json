@@ -1,65 +1,575 @@
 {
   "manifestVersion": 1,
   "_comment": "Single source of truth for feature tiers. Change a feature's tier here (and move its code between the public core repo and the private pro repo to match 'module'). Consumed by the TypeScript prototype today; the Rust core and every SDK read this same file. Rule enforced by tests: tier 'community' => module 'core'.",
-  "tiers": ["community", "pro", "enterprise"],
+  "tiers": [
+    "community",
+    "pro",
+    "enterprise"
+  ],
   "features": {
-    "item.text":      { "tier": "community", "module": "core", "status": "implemented", "description": "Static text item" },
-    "item.field":     { "tier": "community", "module": "core", "status": "implemented", "description": "Data field / expression item" },
-    "item.line":      { "tier": "community", "module": "core", "status": "implemented", "description": "Line" },
-    "item.box":       { "tier": "community", "module": "core", "status": "implemented", "description": "Box / rectangle" },
-    "item.image":     { "tier": "community", "module": "core", "status": "implemented", "description": "Image item" },
-    "item.barcode":   { "tier": "community", "module": "core", "status": "implemented", "description": "Barcode (Code 128 today)" },
-    "item.qrcode":    { "tier": "community", "module": "core", "status": "implemented", "description": "QR code" },
-    "item.subreport": { "tier": "community", "module": "core", "status": "implemented", "description": "Subreport" },
-    "item.crosstab":  { "tier": "community", "module": "core", "status": "implemented", "description": "Cross-tab" },
-    "item.richtext":  { "tier": "community", "module": "core", "status": "implemented", "description": "Rich text (HTML)" },
-    "item.checkbox":  { "tier": "community", "module": "core", "status": "implemented", "description": "Checkbox" },
-    "item.sparkline": { "tier": "community", "module": "core", "status": "implemented", "description": "Sparkline" },
-    "item.pagebreak": { "tier": "community", "module": "core", "status": "implemented", "description": "Manual page break" },
-
-    "chart.bar":       { "tier": "community", "module": "core", "status": "implemented", "description": "Bar chart" },
-    "chart.line":      { "tier": "community", "module": "core", "status": "implemented", "description": "Line chart" },
-    "chart.pie":       { "tier": "community", "module": "core", "status": "implemented", "description": "Pie chart" },
-    "chart.area":      { "tier": "community", "module": "core", "status": "implemented", "description": "Area chart" },
-    "chart.donut":     { "tier": "community", "module": "core", "status": "implemented", "description": "Donut chart" },
-    "chart.scatter":   { "tier": "community", "module": "core", "status": "implemented", "description": "Scatter chart" },
-    "chart.radar":     { "tier": "community", "module": "core", "status": "planned", "description": "Radar chart" },
-    "chart.funnel":    { "tier": "community", "module": "core", "status": "planned", "description": "Funnel chart" },
-    "chart.gauge":     { "tier": "community", "module": "core", "status": "planned", "description": "Gauge" },
-    "chart.gantt":     { "tier": "community", "module": "core", "status": "planned", "description": "Gantt chart" },
-    "chart.histogram": { "tier": "community", "module": "core", "status": "planned", "description": "Histogram" },
-    "chart.heatmap":   { "tier": "community", "module": "core", "status": "planned", "description": "Heatmap" },
-    "chart.treemap":   { "tier": "community", "module": "core", "status": "planned", "description": "Treemap" },
-    "chart.sankey":    { "tier": "community", "module": "core", "status": "planned", "description": "Sankey diagram" },
-    "chart.waterfall": { "tier": "community", "module": "core", "status": "planned", "description": "Waterfall chart" },
-
-    "datasource.inline":  { "tier": "community", "module": "core", "status": "implemented", "description": "Inline rows" },
-    "datasource.memory":  { "tier": "community", "module": "core", "status": "implemented", "description": "Host-provided rows (objects, DataTable, arrays)" },
-    "datasource.json":    { "tier": "community", "module": "core", "status": "implemented", "description": "JSON source" },
-    "datasource.sql":     { "tier": "community", "module": "core", "status": "planned", "description": "SQL via host driver (SQL Server and SQLite first)" },
-    "datasource.rest":    { "tier": "community", "module": "core", "status": "planned", "description": "REST source" },
-    "datasource.graphql": { "tier": "community", "module": "core", "status": "planned", "description": "GraphQL source" },
-
-    "layout.groups":           { "tier": "community", "module": "core", "status": "implemented", "description": "Grouping with headers/footers" },
-    "layout.group-topn":       { "tier": "community", "module": "core", "status": "planned", "description": "Top-N group filtering" },
-    "layout.underlay":         { "tier": "community", "module": "core", "status": "planned", "description": "Underlay following sections (watermarks)" },
-    "format.conditional":      { "tier": "community", "module": "core", "status": "implemented", "description": "Conditional formatting" },
-    "param.dynamic":           { "tier": "community", "module": "core", "status": "planned", "description": "Query-backed and cascading parameters" },
-    "script.hooks":            { "tier": "community", "module": "core", "status": "planned", "description": "JavaScript script hooks (sandboxed)" },
-
-    "export.pdf":         { "tier": "community", "module": "core", "status": "implemented", "description": "PDF output" },
-    "export.html":        { "tier": "community", "module": "core", "status": "implemented", "description": "HTML output" },
-    "export.csv":         { "tier": "community", "module": "core", "status": "planned", "description": "CSV export" },
-    "export.xlsx":        { "tier": "community", "module": "core", "status": "planned", "description": "Excel export" },
-    "export.docx":        { "tier": "pro", "module": "pro", "status": "planned", "description": "Word export" },
-    "export.pptx":        { "tier": "pro", "module": "pro", "status": "planned", "description": "PowerPoint export" },
-    "export.pdfa":        { "tier": "pro", "module": "pro", "status": "planned", "description": "PDF/A archival output" },
-    "export.pdf-tagged":  { "tier": "pro", "module": "pro", "status": "planned", "description": "Tagged PDF / PDF/UA accessibility" },
-
-    "security.rls":          { "tier": "enterprise", "module": "pro", "status": "planned", "description": "Row-level security and multi-tenant routing" },
-    "server.scheduling":     { "tier": "enterprise", "module": "pro", "status": "planned", "description": "Report server: scheduling and bursting" },
-    "server.catalog":        { "tier": "enterprise", "module": "pro", "status": "planned", "description": "Report server: catalog, versioning, audit" },
-    "designer.whitelabel":   { "tier": "pro", "module": "pro", "status": "planned", "description": "White-label embedded designer (OEM)" },
-    "ai.authoring":          { "tier": "pro", "module": "pro", "status": "planned", "description": "AI-assisted report authoring" }
+    "item.text": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Static text item"
+    },
+    "item.field": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Data field / expression item"
+    },
+    "item.line": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Line"
+    },
+    "item.box": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Box / rectangle"
+    },
+    "item.image": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Image item"
+    },
+    "item.barcode": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Barcode (Code 128 today)"
+    },
+    "item.qrcode": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "QR code"
+    },
+    "item.subreport": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Subreport"
+    },
+    "item.crosstab": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Cross-tab"
+    },
+    "item.richtext": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Rich text (HTML)"
+    },
+    "item.checkbox": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Checkbox"
+    },
+    "item.sparkline": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Sparkline"
+    },
+    "item.pagebreak": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Manual page break"
+    },
+    "chart.bar": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Bar chart"
+    },
+    "chart.line": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Line chart"
+    },
+    "chart.pie": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Pie chart"
+    },
+    "chart.area": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Area chart"
+    },
+    "chart.donut": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Donut chart"
+    },
+    "chart.scatter": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Scatter chart"
+    },
+    "chart.radar": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Radar chart"
+    },
+    "chart.funnel": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Funnel chart"
+    },
+    "chart.gauge": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Gauge"
+    },
+    "chart.gantt": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Gantt chart"
+    },
+    "chart.histogram": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Histogram"
+    },
+    "chart.heatmap": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Heatmap"
+    },
+    "chart.treemap": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Treemap"
+    },
+    "chart.sankey": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Sankey diagram"
+    },
+    "chart.waterfall": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Waterfall chart"
+    },
+    "datasource.inline": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Inline rows"
+    },
+    "datasource.memory": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Host-provided rows (objects, DataTable, arrays)"
+    },
+    "datasource.json": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "JSON source"
+    },
+    "datasource.sql": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "SQL via host driver (SQL Server and SQLite first)"
+    },
+    "datasource.rest": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "REST source"
+    },
+    "datasource.graphql": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "GraphQL source"
+    },
+    "layout.groups": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Grouping with headers/footers"
+    },
+    "layout.group-topn": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Top-N group filtering"
+    },
+    "layout.underlay": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Underlay following sections (watermarks)"
+    },
+    "format.conditional": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Conditional formatting"
+    },
+    "param.dynamic": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Query-backed and cascading parameters"
+    },
+    "script.hooks": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "JavaScript script hooks (sandboxed)"
+    },
+    "export.pdf": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "PDF output"
+    },
+    "export.html": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "HTML output"
+    },
+    "export.csv": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "CSV export"
+    },
+    "export.xlsx": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Excel export"
+    },
+    "export.docx": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "Word export"
+    },
+    "export.pptx": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "PowerPoint export"
+    },
+    "export.pdfa": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "PDF/A archival output"
+    },
+    "export.pdf-tagged": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "Tagged PDF / PDF/UA accessibility"
+    },
+    "security.rls": {
+      "tier": "enterprise",
+      "module": "pro",
+      "status": "planned",
+      "description": "Row-level security and multi-tenant routing"
+    },
+    "server.scheduling": {
+      "tier": "enterprise",
+      "module": "pro",
+      "status": "planned",
+      "description": "Report server: scheduling and bursting"
+    },
+    "server.catalog": {
+      "tier": "enterprise",
+      "module": "pro",
+      "status": "planned",
+      "description": "Report server: catalog, versioning, audit"
+    },
+    "designer.whitelabel": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "White-label embedded designer (OEM)"
+    },
+    "ai.authoring": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "AI-assisted report authoring"
+    },
+    "layout.multicolumn": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Multi-column layout (newspaper columns)"
+    },
+    "layout.labels": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Label sheets and mailing labels"
+    },
+    "layout.repeat-header": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Repeat group/table headers on every page"
+    },
+    "layout.print-at-bottom": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Print-at-bottom-of-page sections"
+    },
+    "layout.suppress-duplicates": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Suppress if duplicated"
+    },
+    "layout.page-number-reset": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Page numbers that reset per group"
+    },
+    "layout.page-variants": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "Different first page, odd/even headers, mirrored margins, duplex"
+    },
+    "layout.pdf-overlay": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "Overlay output on an existing PDF (letterhead, pre-printed forms)"
+    },
+    "group.date-intervals": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Group on date intervals and numeric/alphabetic ranges"
+    },
+    "group.sort-by-aggregate": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Sort groups by an aggregate"
+    },
+    "group.selection": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Group selection (filter after grouping)"
+    },
+    "calc.running-totals": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Running totals with evaluate and reset conditions"
+    },
+    "format.number-to-words": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Number to words (English, Bangla, lakh/crore)"
+    },
+    "format.locale": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Locale-aware currency, digit grouping, native digits, calendars"
+    },
+    "format.timezones": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Time zones and report-level culture"
+    },
+    "nav.hyperlinks": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Hyperlinks on any item"
+    },
+    "nav.bookmarks": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Bookmarks and document map"
+    },
+    "nav.drill-through": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Drill-through to reports, URLs, email"
+    },
+    "nav.toggle-visibility": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Toggle visibility by item or parameter"
+    },
+    "text.complex-scripts": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Embedded fonts, complex-script shaping, RTL and bidi"
+    },
+    "import.rpt": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "Import Crystal Reports .rpt"
+    },
+    "import.rdl": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "Import SSRS .rdl/.rdlc"
+    },
+    "import.jrxml": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "Import JasperReports .jrxml"
+    },
+    "import.frx": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "Import FastReport .frx"
+    },
+    "export.pdf-security": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "PDF encryption, permissions, passwords"
+    },
+    "export.pdf-signature": {
+      "tier": "enterprise",
+      "module": "pro",
+      "status": "planned",
+      "description": "PDF digital signatures and timestamps (PAdES)"
+    },
+    "export.pdf-attachments": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "PDF attachments and hybrid e-invoices (ZUGFeRD, Factur-X)"
+    },
+    "export.pos-escpos": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "ESC/POS thermal receipt output"
+    },
+    "export.label-printers": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "ZPL/EPL label printer output"
+    },
+    "viewer.winforms": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "WinForms viewer"
+    },
+    "viewer.wpf": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "WPF viewer"
+    },
+    "viewer.java": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Java Swing/JavaFX viewer"
+    },
+    "viewer.web-components": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "React, Angular, Vue and Blazor viewers"
+    },
+    "designer.field-explorer": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Field explorer, report explorer, property grid"
+    },
+    "designer.undo-redo": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Undo/redo, copy-paste across reports, format painter"
+    },
+    "designer.wizards": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Report, cross-tab, chart and label wizards"
+    },
+    "designer.validation": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Report validation and linting"
+    },
+    "designer.debugger": {
+      "tier": "pro",
+      "module": "pro",
+      "status": "planned",
+      "description": "Expression debugger and data watch"
+    },
+    "designer.collaboration": {
+      "tier": "enterprise",
+      "module": "pro",
+      "status": "planned",
+      "description": "Comments, multi-user editing, version history, diff"
+    },
+    "security.hardening": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "SSRF/path-traversal guards, render limits, script sandbox"
+    },
+    "templates.gallery": {
+      "tier": "community",
+      "module": "core",
+      "status": "planned",
+      "description": "Template gallery (invoice, receipt, payslip, certificate, ID card)"
+    }
   }
 }

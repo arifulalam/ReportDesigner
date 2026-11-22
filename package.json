@@ -13,7 +13,9 @@
     "sample": "npm run sample -w @rdnext/sample",
     "test": "npm run typecheck && npm run test:unit",
     "test:update-golden": "UPDATE_GOLDEN=1 npm run test:unit",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "conformance": "node --experimental-strip-types conformance/generate.ts && node --experimental-strip-types conformance/features.ts",
+    "test:rust": "cargo test -p rdnext-core"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
