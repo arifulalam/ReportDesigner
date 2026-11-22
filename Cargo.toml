@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/rdnext-core", "crates/rdnext-wasm"]
+members = ["crates/rdnext-core", "crates/rdnext-wasm", "crates/rdnext-capi"]
 
 [workspace.package]
 version = "0.1.0"

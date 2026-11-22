@@ -45,3 +45,31 @@ fn features_report_lists_used_keys() {
     assert!(j["used"].as_array().unwrap().len() > 3);
     assert!(j["unlicensed"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn host_callback_supplies_sql_rows_with_defaulted_parameters() {
+    use rdnext_core::api::render_with;
+    let report = serde_json::json!({
+        "version": "1.0", "name": "sql", "dataSource": "q",
+        "dataSources": [{ "name": "q", "type": "sql", "connection": "main", "query": "select * from t where r = @Region" }],
+        "parameters": [{ "name": "Region", "type": "string", "defaultValue": "EU" }],
+        "pageSetup": { "size": "A4", "orientation": "portrait", "margins": { "top": 20, "right": 20, "bottom": 20, "left": 20 } },
+        "sections": { "reportHeader": { "height": 0, "items": [] }, "pageHeader": { "height": 0, "items": [] },
+          "details": { "height": 14, "items": [ { "type": "field", "x": 0, "y": 0, "width": 200, "height": 14, "value": "{Name}" } ] },
+          "pageFooter": { "height": 0, "items": [] }, "reportFooter": { "height": 0, "items": [] } }
+    });
+    let req = serde_json::json!({ "report": report, "format": "html", "now": "2026-01-01T00:00:00Z" }).to_string();
+    let seen = std::cell::RefCell::new(vec![]);
+    let host = |ds: &rdnext_core::schema::DataSourceDef, p: &indexmap::IndexMap<String, rdnext_core::Value>| {
+        seen.borrow_mut().push((ds.connection.clone(), ds.query.clone(), rdnext_core::api::value_to_json(&p["Region"])));
+        Ok(vec![serde_json::json!({ "Name": "Ada" }), serde_json::json!({ "Name": "Grace" })])
+    };
+    let Output::Html(h) = render_with(&req, Arc::new(FontRegistry::new()), Some(&host)).unwrap() else { panic!() };
+    assert!(h.contains("Ada") && h.contains("Grace"));
+    let s = seen.borrow();
+    assert_eq!(s.len(), 1);
+    assert_eq!(s[0].0.as_deref(), Some("main"));
+    assert_eq!(s[0].2, serde_json::json!("EU"), "default parameter value reaches the provider");
+    // without a host, SQL sources fail clearly
+    assert!(render(&req, Arc::new(FontRegistry::new())).err().unwrap().contains("needs a host provider"));
+}

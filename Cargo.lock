@@ -238,6 +238,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rdnext-capi"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "rdnext-core",
+ "serde_json",
+]
+
+[[package]]
 name = "rdnext-core"
 version = "0.1.0"
 dependencies = [

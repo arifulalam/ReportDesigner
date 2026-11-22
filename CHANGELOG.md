@@ -53,3 +53,12 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Fixed: `SystemTime::now()` panics on wasm32; the clock fallback is now 0 there (hosts pass `now`) and `NewId()` can be seeded with `set_entropy`.
 - Added `.github/workflows/ci.yml` (clippy, tests with Noto Bengali, WASM build artifact, TypeScript conformance drift check).
 - Not verified here: the actual `.wasm` build and in-browser run (no wasm32 std in the authoring sandbox). The preview page was smoke-tested against a stub engine.
+
+## 0.1.7 — step 4: C ABI and .NET SDK
+
+- Core: `RenderOptions.provider` and `api::render_with(..., HostData)` let the host supply rows for `sql`/`rest`/… sources. The provider sees report parameters with defaults applied, and subreports call it with their own link parameters. Subreport parameter defaults are now applied before their data loads (as for top-level reports).
+- Convention: a `sql` source's `query` uses `@Name` parameters bound from report parameters of the same name; `connection` is a host-registered connection name.
+- Added `crates/rdnext-capi` (`rdnext.dll` / `librdnext.so` / `.dylib`, header `include/rdnext.h`, ABI version 1): engine handle, `rd_add_font`, `rd_render` (HTML/PDF, optional data callback), `rd_features_used`, buffers freed by `rd_buffer_free`; all entry points catch panics and report errors as messages. `tests/smoke.c` is compiled and run by `cargo test`.
+- Added `dotnet/` (`ReportDesigner` NuGet, `netstandard2.0`): `ReportEngine`, `ReportRequest`, `DbDataSourceProvider` (ADO.NET), native loader by bitness, `build/ReportDesigner.targets` for .NET Framework, xunit tests (SQLite).
+- Windows DLLs link the C runtime statically (`.cargo/config.toml`) so no Visual C++ redistributable is required.
+- Not verified here: compiling and running the C# code (no .NET SDK in the sandbox; syntax parsed only) and the Windows/macOS builds.

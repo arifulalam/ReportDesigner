@@ -23,3 +23,44 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci && npm test && npm run conformance && git diff --exit-code conformance
+  native-and-dotnet:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest,  rid: linux-x64, target: x86_64-unknown-linux-gnu,  lib: librdnext.so }
+          - { os: windows-latest, rid: win-x64,   target: x86_64-pc-windows-msvc,    lib: rdnext.dll }
+          - { os: windows-latest, rid: win-x86,   target: i686-pc-windows-msvc,      lib: rdnext.dll }
+          - { os: macos-latest,   rid: osx-arm64, target: aarch64-apple-darwin,      lib: librdnext.dylib }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "${{ matrix.target }}" }
+      - run: cargo build -p rdnext-capi --release --target ${{ matrix.target }}
+      - name: C ABI smoke test (native targets only)
+        if: matrix.rid != 'win-x86'
+        run: cargo test -p rdnext-capi --release --target ${{ matrix.target }}
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - name: Stage native library
+        shell: bash
+        run: mkdir -p dotnet/native/${{ matrix.rid }} && cp target/${{ matrix.target }}/release/${{ matrix.lib }} dotnet/native/${{ matrix.rid }}/
+      - name: dotnet test (net8.0, and net48 on Windows x64)
+        if: matrix.rid != 'win-x86' && matrix.rid != 'osx-arm64'
+        run: dotnet test dotnet/tests/ReportDesigner.Tests
+      - uses: actions/upload-artifact@v4
+        with: { name: "native-${{ matrix.rid }}", path: "dotnet/native/${{ matrix.rid }}" }
+  nuget:
+    needs: native-and-dotnet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dotnet/native, pattern: "native-*", merge-multiple: false }
+      - name: Normalise artifact folders (native-<rid> -> <rid>)
+        run: cd dotnet/native && for d in native-*; do mv "$d" "${d#native-}"; done && ls -R .
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet pack dotnet/src/ReportDesigner -c Release -o nupkg
+      - uses: actions/upload-artifact@v4
+        with: { name: nupkg, path: nupkg }

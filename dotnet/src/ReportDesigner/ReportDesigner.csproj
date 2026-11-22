@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- netstandard2.0 runs on .NET Framework 4.6.1+ (incl. 4.8), .NET Core 2+ and .NET 5+ -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ReportDesigner</RootNamespace>
+    <AssemblyName>ReportDesigner</AssemblyName>
+    <PackageId>ReportDesigner</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Crystal-Reports-class report engine: JSON report definition + data -> HTML/PDF. Native Rust core.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <!-- staged by CI (or by hand): native/win-x64/rdnext.dll, native/win-x86/rdnext.dll, native/linux-x64/librdnext.so, native/osx-arm64/librdnext.dylib -->
+    <NativeDir>$(MSBuildThisFileDirectory)../../native</NativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(NativeDir)/win-x64/rdnext.dll"       Condition="Exists('$(NativeDir)/win-x64/rdnext.dll')"       Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="$(NativeDir)/win-x86/rdnext.dll"       Condition="Exists('$(NativeDir)/win-x86/rdnext.dll')"       Pack="true" PackagePath="runtimes/win-x86/native/" />
+    <None Include="$(NativeDir)/linux-x64/librdnext.so"   Condition="Exists('$(NativeDir)/linux-x64/librdnext.so')"   Pack="true" PackagePath="runtimes/linux-x64/native/" />
+    <None Include="$(NativeDir)/osx-arm64/librdnext.dylib" Condition="Exists('$(NativeDir)/osx-arm64/librdnext.dylib')" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
+    <!-- .NET Framework projects do not understand runtimes/: this target copies x86/ and x64/ next to the app -->
+    <None Include="build/ReportDesigner.targets" Pack="true" PackagePath="build/" />
+  </ItemGroup>
+</Project>

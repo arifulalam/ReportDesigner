@@ -1,7 +1,7 @@
 //! Band layout engine (port of layout.ts): data → filter → sort → groups → a flat stream of bands.
 //! Pagination and rendering are separate. Bands refer to their section/items by reference
 //! (`SectionRef` + item index into the owning definition) so nothing is cloned per row.
-use crate::data::{resolve_rows, DefaultDataProvider, Rows};
+use crate::data::{resolve_rows, DataProvider, DefaultDataProvider, Rows};
 use crate::expression::{evaluate, get_path, key_of, utf16_cmp, EvalContext, EvalError, Key};
 use crate::features::Entitlements;
 use crate::schema::{GroupDef, Item, ReportDef, ReportRef, Section};
@@ -93,6 +93,9 @@ pub struct RenderOptions<'a> {
     pub now: Option<f64>,
     /// when set, layout refuses reports that use features outside these entitlements
     pub entitlements: Option<&'a Entitlements>,
+    /// host data provider for `sql`/`rest`/… sources (inline and memory sources are always handled by the core
+    /// when no provider is given; a provider receives every source and may delegate to `DefaultDataProvider`)
+    pub provider: Option<&'a dyn DataProvider>,
 }
 
 type GroupInfo = (Option<String>, Option<Value>, Option<usize>);
@@ -164,21 +167,22 @@ fn resolve_subreport(item: &Item, ctx: &EvalContext, opts: &RenderOptions, depth
     };
     let mut sub_params: IndexMap<String, Value> = IndexMap::new();
     for l in links.iter().flatten() { sub_params.insert(l.parameter.clone(), evaluate(&l.expression, ctx)?); }
-    let sub_opts = RenderOptions { parameters: sub_params, memory_data: opts.memory_data.clone(), resolver: opts.resolver, now: opts.now, entitlements: None };
+    let sub_opts = RenderOptions { parameters: sub_params, memory_data: opts.memory_data.clone(), resolver: opts.resolver, now: opts.now, entitlements: None, provider: opts.provider };
     layout_sync(sub_def, &sub_opts, depth + 1)
 }
 
 fn layout_sync(def: Arc<ReportDef>, opts: &RenderOptions, depth: usize) -> R<Option<LayoutResult>> {
-    let provider = DefaultDataProvider { memory_data: opts.memory_data.clone() };
+    let default_provider = DefaultDataProvider { memory_data: opts.memory_data.clone() };
+    let provider: &dyn DataProvider = opts.provider.unwrap_or(&default_provider);
     let name = def.data_source.clone().or_else(|| def.data_sources.first().map(|d| d.name.clone()));
     if !def.data_sources.iter().any(|d| Some(&d.name) == name.as_ref()) { return Ok(None); }
-    let rows = resolve_rows(&def, &provider, &opts.parameters)?;
     let mut parameters = opts.parameters.clone();
     for p in def.parameters.iter().flatten() {
         if parameters.get(&p.name).is_none_or(|v| matches!(v, Value::Undefined)) {
             parameters.insert(p.name.clone(), p.default_value.as_ref().map_or(Value::Undefined, Value::from_json));
         }
     }
+    let rows = resolve_rows(&def, provider, &parameters)?;
     build_layout(def, rows, parameters, opts, depth).map(Some)
 }
 
@@ -217,14 +221,15 @@ pub fn layout(def: Arc<ReportDef>, opts: &RenderOptions) -> R<LayoutResult> {
         let resolve = |p: &str| opts.resolver.and_then(|r| r(p)).map(|a| (*a).clone());
         ent.assert_licensed(&def, Some(&resolve))?;
     }
-    let provider = DefaultDataProvider { memory_data: opts.memory_data.clone() };
+    let default_provider = DefaultDataProvider { memory_data: opts.memory_data.clone() };
+    let provider: &dyn DataProvider = opts.provider.unwrap_or(&default_provider);
     let mut parameters = opts.parameters.clone();
     for p in def.parameters.iter().flatten() {
         let undef = |m: &IndexMap<String, Value>| m.get(&p.name).is_none_or(|v| matches!(v, Value::Undefined));
         if undef(&parameters) { parameters.insert(p.name.clone(), p.default_value.as_ref().map_or(Value::Undefined, Value::from_json)); }
         if p.required == Some(true) && undef(&parameters) { return Err(LayoutError(format!("Required parameter '{}' not supplied", p.name))); }
     }
-    let rows = resolve_rows(&def, &provider, &parameters)?;
+    let rows = resolve_rows(&def, provider, &parameters)?;
     build_layout(def, rows, parameters, opts, 0)
 }
 
