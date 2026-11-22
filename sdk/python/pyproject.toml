@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reportdesigner"
+version = "0.1.0"
+description = "ReportDesigner engine for Python (Django, Flask, FastAPI, scripts): JSON report + data -> HTML/PDF. Native Rust core."
+license = { text = "Apache-2.0" }
+requires-python = ">=3.8"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["reportdesigner*"]
+[tool.setuptools.package-data]
+reportdesigner = ["native/**/*"]

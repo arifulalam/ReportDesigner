@@ -1,0 +1,25 @@
+export class ReportError extends Error {}
+export interface ReportRequest {
+  report: object | string;
+  parameters?: Record<string, unknown>;
+  /** rows for `memory` data sources, by source name */
+  data?: Record<string, object[]>;
+  subreports?: Record<string, object | string>;
+  /** clock for Today()/Now(); defaults to the current time */
+  now?: string | Date;
+  tier?: 'community' | 'pro' | 'enterprise';
+  grants?: string[];
+}
+export interface DataSourceDef { name: string; type: string; connection?: string; query?: string; [k: string]: unknown }
+export type DataSourceFn = (ds: DataSourceDef, params: Record<string, unknown>) => object[];
+export class ReportEngine {
+  constructor(options?: { dataSource?: DataSourceFn });
+  dataSource: DataSourceFn | null;
+  addFont(bytes: Uint8Array, family?: string | null): void;
+  renderHtml(request: ReportRequest): string;
+  renderPdf(request: ReportRequest): Buffer;
+  close(): void;
+  [Symbol.dispose](): void;
+}
+export function featuresUsed(report: object | string, tier?: string | null): { used: string[]; unlicensed: { feature: string; tier: string }[] };
+export function nativeVersion(): string;

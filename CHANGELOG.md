@@ -62,3 +62,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Added `dotnet/` (`ReportDesigner` NuGet, `netstandard2.0`): `ReportEngine`, `ReportRequest`, `DbDataSourceProvider` (ADO.NET), native loader by bitness, `build/ReportDesigner.targets` for .NET Framework, xunit tests (SQLite).
 - Windows DLLs link the C runtime statically (`.cargo/config.toml`) so no Visual C++ redistributable is required.
 - Not verified here: compiling and running the C# code (no .NET SDK in the sandbox; syntax parsed only) and the Windows/macOS builds.
+
+## 0.1.8 — step 5: Node, Python, Java and PHP SDKs
+
+- `sdk/node` (`@reportdesigner/node`, koffi), `sdk/python` (`reportdesigner`, ctypes, no dependencies), `sdk/php` (`reportdesigner/reportdesigner`, ext-ffi), `sdk/java` (`dev.reportdesigner:reportdesigner`, JNA, Java 8+). Same shape everywhere: engine, `addFont`, `renderHtml`, `renderPdf`, `featuresUsed`, host data-source callback.
+- Shared fixtures in `sdk/fixtures`; Node (7 tests), Python (8) and PHP (8) pass them against the real library, including byte-identical golden HTML/PDF and concurrent rendering (Python).
+- Java is compile-checked against JNA stubs only and has JUnit tests that have not been run (no Maven Central access in the authoring sandbox); the `sdks` CI job runs all four.
+- `sdk/test-all.sh` runs every SDK locally.
+- Known limits: Node rendering is synchronous (use a worker thread for heavy reports); PHP needs `ffi.enable=1` for web SAPIs; no packages are published yet and native libraries are not bundled in them yet.
