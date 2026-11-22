@@ -5,6 +5,7 @@ use rdnext_core::expression::evaluate;
 use rdnext_core::layout::{layout, Band, LayoutResult, MaterializedItem, RenderOptions};
 use rdnext_core::paginate::{estimate_band_height, paginate};
 use rdnext_core::render_html::render_html;
+use rdnext_core::render_pdf::render_pdf;
 use rdnext_core::schema::{Item, ReportDef};
 use rdnext_core::value::number_to_string;
 use rdnext_core::Value;
@@ -122,6 +123,17 @@ fn layout_conformance() {
                 (Err(_), None) => {}
                 (Ok(_), None) => fails.push((format!("{name} (html)"), "rust rendered but the reference failed".into())),
                 (Err(e), Some(_)) => fails.push((format!("{name} (html)"), format!("rust failed: {e}"))),
+            }
+        }
+        if let Ok(r) = &laid {
+            match (render_pdf(r), c["pdf"].as_str()) {
+                (Ok(p), Some(want)) => {
+                    let want = want.as_bytes();
+                    if p != want { let at = p.iter().zip(want).position(|(a, b)| a != b).unwrap_or(p.len().min(want.len())); fails.push((format!("{name} (pdf)"), format!("differs at byte {at}: rust {:?} vs ts {:?}", String::from_utf8_lossy(&p[at.saturating_sub(60)..(at + 80).min(p.len())]), String::from_utf8_lossy(&want[at.saturating_sub(60)..(at + 80).min(want.len())])))); }
+                }
+                (Err(_), None) => {}
+                (Ok(_), None) => fails.push((format!("{name} (pdf)"), "rust rendered but the reference failed".into())),
+                (Err(e), Some(_)) => fails.push((format!("{name} (pdf)"), format!("rust failed: {e}"))),
             }
         }
         let got = match laid { Ok(r) => layout_trace(&r, true), Err(_) => json!({"error": true}) };

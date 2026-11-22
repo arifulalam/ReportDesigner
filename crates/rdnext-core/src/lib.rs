@@ -9,7 +9,9 @@ pub mod expression;
 pub mod features;
 pub mod layout;
 pub mod paginate;
+pub mod pdf;
 pub mod render_html;
+pub mod render_pdf;
 pub mod schema;
 pub mod value;
 

@@ -1,0 +1,204 @@
+//! Report → PDF (port of render-pdf.ts).
+use crate::barcode;
+use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
+use crate::expression::{evaluate, EvalError};
+use crate::layout::{Band, LayoutResult, MaterializedItem};
+use crate::paginate::{paginate, subreport_height};
+use crate::pdf::{resolve_font, Align, PdfDoc, PdfFont, Rgb, TextOptions};
+use crate::schema::{Border, BorderDef, FontWeight, Item, Style};
+use crate::value::Value;
+
+type R<T> = Result<T, EvalError>;
+const BLACK: Rgb = [0.0, 0.0, 0.0];
+
+/// `#rgb` / `#rrggbb` -> 0..1 components
+pub fn hex_to_rgb(hex: Option<&str>) -> Option<Rgb> {
+    let hex = hex.filter(|h| !h.is_empty())?;
+    let mut h = hex.replacen('#', "", 1).trim_matches(crate::value::is_js_ws).to_string();
+    if h.chars().count() == 3 { h = h.chars().flat_map(|c| [c, c]).collect(); }
+    if h.len() != 6 || !h.bytes().all(|b| b.is_ascii_hexdigit()) { return None; }
+    let p = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).unwrap() as f64 / 255.0;
+    Some([p(0), p(2), p(4)])
+}
+fn rgb(c: Option<&str>, fallback: Rgb) -> Rgb { hex_to_rgb(c).unwrap_or(fallback) }
+
+fn band_height(result: &LayoutResult, band: &Band) -> f64 {
+    let Some(section) = result.section(band.section) else { return 0.0 };
+    let mut h = section.height.unwrap_or(0.0);
+    for mi in &band.items {
+        let Some(it) = section.items.get(mi.index) else { continue };
+        let ih = match (it, &mi.sub) { (Item::Subreport { .. }, Some(sub)) => subreport_height(sub), _ => it.base().height.unwrap_or(0.0) };
+        let bottom = it.base().y.unwrap_or(0.0) + ih;
+        if bottom > h { h = bottom; }
+    }
+    h
+}
+
+fn font_for(st: Option<&Style>) -> PdfFont {
+    let bold = match st.and_then(|s| s.font_weight.as_ref()) { Some(FontWeight::Keyword(k)) => k == "bold", Some(FontWeight::Number(w)) => *w >= 600.0, None => false };
+    resolve_font(st.and_then(|s| s.font_family.as_deref()), bold, st.and_then(|s| s.font_style.as_deref()) == Some("italic"))
+}
+fn size_for(st: Option<&Style>) -> f64 { st.and_then(|s| s.font_size).unwrap_or(10.0) }
+
+type Sides<'a> = [Option<&'a Border>; 4]; // top, right, bottom, left
+fn border_sides(st: Option<&Style>) -> Option<Sides<'_>> {
+    match st?.border.as_ref()? {
+        BorderDef::Uniform(b) if b.style.is_some() || b.width.is_some() || b.color.is_some() => Some([Some(b); 4]),
+        BorderDef::Uniform(_) => Some([None; 4]),
+        BorderDef::Sides(s) => Some([s.top.as_ref(), s.right.as_ref(), s.bottom.as_ref(), s.left.as_ref()]),
+    }
+}
+
+fn draw_borders(doc: &mut PdfDoc, x: f64, y_top: f64, w: f64, h: f64, st: Option<&Style>) {
+    let Some([top, right, bottom, left]) = border_sides(st) else { return };
+    let y_bot = y_top - h;
+    let mut draw = |b: Option<&Border>, x1: f64, y1: f64, x2: f64, y2: f64| {
+        let Some(b) = b else { return };
+        if b.style.as_deref() == Some("none") { return; }
+        doc.line(x1, y1, x2, y2, rgb(b.color.as_deref(), BLACK), b.width.unwrap_or(1.0));
+    };
+    draw(top, x, y_top, x + w, y_top);
+    draw(bottom, x, y_bot, x + w, y_bot);
+    draw(left, x, y_top, x, y_bot);
+    draw(right, x + w, y_top, x + w, y_bot);
+}
+
+fn truthy(v: &Value) -> bool { v.truthy() }
+
+fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &MaterializedItem, x0: f64, y_top: f64) -> R<()> {
+    let Some(item) = result.item(band, mi) else { return Ok(()) };
+    let ctx = &mi.ctx;
+    let st = merged_style(item, ctx)?;
+    let stp = st.as_ref();
+    let base = item.base();
+    let ix = x0 + base.x.unwrap_or(0.0);
+    let iw = base.width.unwrap_or(100.0);
+    let iy = y_top - base.y.unwrap_or(0.0);
+    let align = match stp.and_then(|s| s.horizontal_align.as_deref()) { Some("right") => Align::Right, Some("center") => Align::Center, _ => Align::Left };
+    let color = rgb(stp.and_then(|s| s.color.as_deref()), BLACK);
+
+    match item {
+        Item::Text { text, .. } | Item::Field { value: text, .. } => {
+            let is_text = matches!(item, Item::Text { .. });
+            let s = if is_text { text_display_text(text, ctx)? } else { field_display_text(text, ctx, stp)? };
+            let size = size_for(stp);
+            let ih = base.height.unwrap_or(size * 1.35);
+            let mut o = TextOptions::new(&s, ix, iy - size);
+            o.font = font_for(stp); o.size = size; o.color = color; o.align = align; o.width = Some(iw);
+            if is_text { o.wrap = true; o.max_height = Some(ih); }
+            doc.text(o);
+            draw_borders(doc, ix, iy, iw, ih, stp);
+        }
+        Item::Line { direction, .. } => {
+            let lw = match stp.and_then(|s| s.border.as_ref()) { Some(BorderDef::Uniform(b)) => b.width.unwrap_or(1.0), _ => 1.0 };
+            if direction.as_deref() == Some("vertical") { doc.line(ix, iy, ix, iy - base.height.unwrap_or(10.0), color, lw); } else { doc.line(ix, iy, ix + iw, iy, color, lw); }
+        }
+        Item::Box { .. } => {
+            let ih = base.height.unwrap_or(20.0);
+            let fill = stp.and_then(|s| s.background_color.as_deref()).filter(|c| !c.is_empty()).map(|c| rgb(Some(c), BLACK));
+            let stroke_color = match stp.and_then(|s| s.border.as_ref()) { Some(BorderDef::Uniform(b)) if b.color.is_some() => b.color.as_deref(), _ => None };
+            doc.rect(ix, iy - ih, iw, ih, fill, Some(rgb(stroke_color, BLACK)), Some(1.0));
+        }
+        Item::Image { .. } | Item::Chart { .. } | Item::Crosstab { .. } | Item::Sparkline { .. } => {
+            let ih = base.height.unwrap_or(30.0);
+            let y = iy - ih;
+            doc.rect(ix, y, iw, ih, None, Some([0.6, 0.6, 0.6]), Some(0.5));
+            let label = match item { Item::Chart { chart_type, .. } => format!("[{chart_type} chart]"), o => format!("[{}]", o.type_name()) };
+            let mut o = TextOptions::new(&label, ix + 4.0, y + ih / 2.0 - 3.0);
+            o.size = 7.0; o.color = [0.45, 0.45, 0.45];
+            doc.text(o);
+        }
+        Item::Subreport { .. } => {
+            let frame_h = match &mi.sub { Some(sub) => subreport_height(sub), None => base.height.unwrap_or(40.0) };
+            if let Some(sub) = &mi.sub {
+                let mut yb = iy;
+                for b in &sub.bands {
+                    let bh = band_height(sub, b).max(1.0);
+                    draw_sub_band(doc, sub, b, ix, yb, iw)?;
+                    yb -= bh;
+                }
+            } else {
+                let y = iy - frame_h;
+                doc.rect(ix, y, iw, frame_h, None, Some([0.6, 0.6, 0.8]), Some(0.5));
+                let mut o = TextOptions::new("[subreport unavailable]", ix + 4.0, y + frame_h / 2.0 - 3.0);
+                o.size = 7.0; o.color = [0.45, 0.45, 0.6];
+                doc.text(o);
+            }
+            let frame = Style { border: Some(BorderDef::Uniform(Border { style: Some("solid".into()), width: Some(0.8), color: Some("#b8c2dd".into()) })), ..Default::default() };
+            draw_borders(doc, ix, iy, iw, frame_h, Some(&frame));
+        }
+        Item::Barcode(b) => {
+            let v = evaluate(&b.value, ctx)?;
+            let s = if v.is_nullish() { String::new() } else { v.to_js_string() };
+            let ih = base.height.unwrap_or(24.0);
+            for (rx, rw) in barcode::rects(&s, ix, iw).map_err(EvalError)? { doc.rect(rx, iy - ih, rw, ih, Some(BLACK), None, None); }
+            let mut o = TextOptions::new(&s, ix, iy - ih - 7.0);
+            o.size = 6.0; o.width = Some(iw); o.align = Align::Center; o.color = [0.2, 0.2, 0.2];
+            doc.text(o);
+        }
+        Item::Qrcode(b) => {
+            let ih = base.height.unwrap_or(30.0);
+            let y = iy - ih;
+            doc.rect(ix, y, iw, ih, None, Some([0.6, 0.6, 0.6]), Some(0.5));
+            let v = evaluate(&b.value, ctx)?;
+            let s = if v.is_nullish() { String::new() } else { v.to_js_string() };
+            let label = format!("[QR] {s}");
+            let mut o = TextOptions::new(&label, ix + 4.0, y + ih / 2.0 - 3.0);
+            o.size = 7.0; o.color = [0.45, 0.45, 0.45];
+            doc.text(o);
+        }
+        Item::Checkbox { value, .. } => {
+            let v = evaluate(value, ctx)?;
+            let ih = base.height.unwrap_or(12.0);
+            doc.rect(ix, iy - ih, 10.0, 10.0, None, Some(BLACK), Some(0.8));
+            if truthy(&v) { doc.line(ix + 2.0, iy - 5.0, ix + 8.0, iy - 9.0, BLACK, 1.2); }
+        }
+        Item::Richtext { .. } | Item::Pagebreak { .. } => {}
+    }
+    Ok(())
+}
+
+fn draw_band(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, x0: f64, y_top: f64, width: f64) -> R<()> {
+    let section = result.section(band.section).ok_or_else(|| EvalError("band without section".into()))?;
+    let st = section.style.as_ref();
+    if let Some(bg) = st.and_then(|s| s.background_color.as_deref()).filter(|c| !c.is_empty()) {
+        let h = band_height(result, band);
+        if h > 0.0 { doc.rect(x0, y_top - h, width, h, Some(rgb(Some(bg), BLACK)), None, None); }
+    }
+    for mi in &band.items { draw_item(doc, result, band, mi, x0, y_top)?; }
+    if st.is_some_and(|s| s.border.is_some()) { draw_borders(doc, x0, y_top, width, section.height.unwrap_or(0.0), st); }
+    Ok(())
+}
+
+fn draw_sub_band(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, x0: f64, y_top: f64, width: f64) -> R<()> {
+    let section = result.section(band.section).ok_or_else(|| EvalError("band without section".into()))?;
+    if let Some(bg) = section.style.as_ref().and_then(|s| s.background_color.as_deref()).filter(|c| !c.is_empty()) {
+        let h = band_height(result, band).max(0.5);
+        doc.rect(x0, y_top - h, width, h, Some(rgb(Some(bg), BLACK)), None, None);
+    }
+    for mi in &band.items { draw_item(doc, result, band, mi, x0, y_top)?; }
+    Ok(())
+}
+
+pub fn render_pdf(result: &LayoutResult) -> R<Vec<u8>> {
+    let m = page_metrics(&result.def);
+    let pg = paginate(result);
+    let mut doc = PdfDoc::new(result.def.name.as_deref().unwrap_or("Report"));
+    for page in &pg.pages {
+        doc.add_page();
+        let top = m.height - m.margin_top;
+        let header_h = page.page_header.as_ref().and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);
+        if let Some(h) = &page.page_header { draw_band(&mut doc, result, h, m.margin_left, top, m.content_width)?; }
+        let mut y = top - header_h;
+        for &bi in &page.bands {
+            let band = &result.bands[bi];
+            let mut h = band_height(result, band);
+            if h <= 0.0 { h = 1.0; }
+            draw_band(&mut doc, result, band, m.margin_left, y, m.content_width)?;
+            y -= h;
+        }
+        let footer_h = page.page_footer.as_ref().and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);
+        if let Some(f) = &page.page_footer { draw_band(&mut doc, result, f, m.margin_left, m.margin_bottom + footer_h, m.content_width)?; }
+    }
+    Ok(doc.build(m.width, m.height))
+}

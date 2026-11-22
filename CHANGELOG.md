@@ -31,3 +31,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Rust: `render_html` plus `charts` (bar, line, area, pie, donut, placeholders for the roadmap chart types, crosstab) and `barcode` (Code 128). Trigonometry uses `libm` so SVG coordinates match V8 bit for bit.
 - The Rust HTML for the invoice sample is identical, byte for byte, to `packages/core/test/golden/invoice.html`.
 - `conformance/layout.json` now also stores the reference HTML of every case, including a new report that uses every item type, style option and chart type; 16 cases, all matching.
+
+## 0.1.4 — Rust PDF writer
+
+- Rust: `pdf` (PDF 1.4 writer, base-14 fonts, metrics, word wrap, transliteration) and `render_pdf`. The invoice PDF is identical, byte for byte, to `packages/core/test/golden/invoice.pdf`.
+- `conformance/layout.json` now stores the reference PDF of every renderable case as well; Rust matches all 16 cases (layout trace, HTML and PDF).
+- Still open from the original step 2: embedded TrueType fonts, Unicode shaping and real font metrics (non-Latin text currently prints as `?`, same as the TypeScript reference).
