@@ -174,6 +174,14 @@ pub enum Item {
 }
 
 impl Item {
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            Item::Text { .. } => "text", Item::Field { .. } => "field", Item::Line { .. } => "line", Item::Box { .. } => "box",
+            Item::Image { .. } => "image", Item::Barcode(_) => "barcode", Item::Qrcode(_) => "qrcode", Item::Chart { .. } => "chart",
+            Item::Subreport { .. } => "subreport", Item::Crosstab { .. } => "crosstab", Item::Richtext { .. } => "richtext",
+            Item::Checkbox { .. } => "checkbox", Item::Sparkline { .. } => "sparkline", Item::Pagebreak { .. } => "pagebreak",
+        }
+    }
     pub fn base(&self) -> &ItemBase {
         match self {
             Item::Text { base, .. } | Item::Field { base, .. } | Item::Line { base, .. } | Item::Box { base } | Item::Image { base, .. }
@@ -268,4 +276,17 @@ pub struct ReportDef {
 
 impl ReportDef {
     pub fn from_json(s: &str) -> Result<ReportDef, serde_json::Error> { serde_json::from_str(s) }
+}
+
+impl Style {
+    /// `{...self, ...over}` — fields set in `over` win (shallow, like the reference)
+    pub fn overlay(&self, over: &Style) -> Style {
+        macro_rules! pick { ($f:ident) => { over.$f.clone().or_else(|| self.$f.clone()) }; }
+        Style {
+            font_family: pick!(font_family), font_size: pick!(font_size), font_weight: pick!(font_weight), font_style: pick!(font_style),
+            text_decoration: pick!(text_decoration), color: pick!(color), background_color: pick!(background_color),
+            horizontal_align: pick!(horizontal_align), vertical_align: pick!(vertical_align), padding: pick!(padding),
+            border: pick!(border), format: pick!(format),
+        }
+    }
 }

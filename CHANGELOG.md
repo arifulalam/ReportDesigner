@@ -18,3 +18,10 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Added `conformance/expressions.json` (698 vectors generated from the TypeScript evaluator, `npm run conformance`) and `conformance/features-invoice.json`.
 - Added Rust workspace `crates/rdnext-core`: JS-faithful `Value`, UTC date arithmetic, expression evaluator, report schema (serde), feature-tier loader/entitlements. `cargo test -p rdnext-core` passes all 698 vectors, parses and round-trips both sample reports, and reproduces `featuresUsedBy`.
 - Known Rust deviations (documented, not covered by vectors): strings sliced inside a surrogate pair become U+FFFD; member access never resolves JavaScript prototype members (`toString`, `constructor`...); `NewId()` is not cryptographic.
+
+## 0.1.2 — Rust layout engine and pagination
+
+- Rust: `data` (inline/memory providers), `layout` (filter, type-aware stable sort, nested groups, scopes, suppression, subreports), `paginate` (height estimation, keep-together, forced breaks, page numbering), `draw` (conditional styles, display text, page metrics). Bands reference their section/items by index, so nothing is cloned per row.
+- `conformance/layout.json`: 14 layout + pagination traces from the TypeScript reference (invoice sample, nested groups, mixed-type sorts, subreports, 6-page report, error cases); Rust matches all of them.
+- Reference change: group keys are now sorted with the same type-aware comparison as detail sorts (previously by string, so 999 sorted after 2026). `compareValues` stringifies Dates in the ISO UTC form.
+- Rust uses its own stable merge sort, because `slice::sort_by` may panic on inconsistent comparators such as mixed-type columns.

@@ -14,7 +14,7 @@
     "test": "npm run typecheck && npm run test:unit",
     "test:update-golden": "UPDATE_GOLDEN=1 npm run test:unit",
     "build": "npm run build --workspaces --if-present",
-    "conformance": "node --experimental-strip-types conformance/generate.ts && node --experimental-strip-types conformance/features.ts",
+    "conformance": "node --experimental-strip-types conformance/generate.ts && node --experimental-strip-types conformance/features.ts && node --experimental-strip-types conformance/layout.ts",
     "test:rust": "cargo test -p rdnext-core"
   },
   "devDependencies": {

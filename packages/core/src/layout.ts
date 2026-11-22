@@ -10,7 +10,7 @@
  */
 
 import type { Item, ReportDef, Section, GroupDef, SubreportItem } from './schema.ts';
-import { evaluate, type EvalContext } from './expression.ts';
+import { evaluate, str, type EvalContext } from './expression.ts';
 import type { DataProvider, Row } from './data.ts';
 import { DefaultDataProvider, resolveRows } from './data.ts';
 import { assertLicensed, type Entitlements } from './features.ts';
@@ -60,14 +60,14 @@ function evalBool(expr: string | undefined, ctx: EvalContext): boolean {
   return v !== false && v != null && v !== 0 && v !== '';
 }
 
-/** type-aware ordering: numbers numerically, dates by time, nulls last, else by code unit */
+/** type-aware ordering: numbers numerically, dates by time, nulls last (first when descending), else by UTF-16 code unit */
 export function compareValues(a: unknown, b: unknown): number {
   if (a === b) return 0;
   if (a == null) return 1;
   if (b == null) return -1;
   if (typeof a === 'number' && typeof b === 'number') return a < b ? -1 : 1;
   if (a instanceof Date && b instanceof Date) return a.getTime() < b.getTime() ? -1 : a.getTime() > b.getTime() ? 1 : 0;
-  const sa = String(a), sb = String(b);
+  const sa = str(a), sb = str(b);
   return sa === sb ? 0 : sa < sb ? -1 : 1;
 }
 
@@ -212,7 +212,7 @@ function buildGroups(rows: Row[], groups: GroupDef[] | undefined): GroupNode[] {
   const keys = [...order];
   if (g.sort) {
     keys.sort((a, b) => {
-      const cmp = a === b ? 0 : String(a) < String(b) ? -1 : 1;
+      const cmp = compareValues(a, b); // type-aware, like the detail sort
       return g.sort === 'desc' ? -cmp : cmp;
     });
   }

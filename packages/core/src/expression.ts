@@ -463,7 +463,7 @@ export function formatNumber(v: any, mask = '#,##0.##', currency = ''): string {
  * String conversion contract: like JS String() except a Date is always its ISO-8601 UTC
  * form (or "Invalid Date"), so output never depends on the machine's timezone or locale.
  */
-function str(v: any): string {
+export function str(v: any): string {
   if (v instanceof Date) return isNaN(v.getTime()) ? 'Invalid Date' : v.toISOString();
   return globalThis.String(v);
 }

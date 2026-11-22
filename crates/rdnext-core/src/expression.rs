@@ -241,7 +241,7 @@ fn index_value(v: &Value, k: &str) -> Value {
     }
 }
 
-fn get_path(obj: &Value, path: &str) -> Value {
+pub(crate) fn get_path(obj: &Value, path: &str) -> Value {
     if obj.is_nullish() { return Value::Undefined; }
     let mut cur = obj.clone();
     for k in path.split('.') {
@@ -260,7 +260,7 @@ fn to_primitive(v: &Value) -> Value {
         o => o.clone(),
     }
 }
-fn utf16_cmp(a: &str, b: &str) -> std::cmp::Ordering { a.encode_utf16().cmp(b.encode_utf16()) }
+pub(crate) fn utf16_cmp(a: &str, b: &str) -> std::cmp::Ordering { a.encode_utf16().cmp(b.encode_utf16()) }
 fn relational(l: &Value, r: &Value, op: &str) -> bool {
     let (lp, rp) = (to_primitive(l), to_primitive(r));
     if let (Value::Str(a), Value::Str(b)) = (&lp, &rp) {
@@ -390,8 +390,8 @@ fn pow10(d: f64) -> f64 {
 }
 
 #[derive(Hash, PartialEq, Eq)]
-enum Key { Undef, Null, Bool(bool), Num(u64), Str(String), Ptr(usize) }
-fn key_of(v: &Value) -> Key {
+pub(crate) enum Key { Undef, Null, Bool(bool), Num(u64), Str(String), Ptr(usize) }
+pub(crate) fn key_of(v: &Value) -> Key {
     match v {
         Value::Undefined => Key::Undef,
         Value::Null => Key::Null,

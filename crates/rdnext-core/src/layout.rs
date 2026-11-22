@@ -1,0 +1,321 @@
+//! Band layout engine (port of layout.ts): data → filter → sort → groups → a flat stream of bands.
+//! Pagination and rendering are separate. Bands refer to their section/items by reference
+//! (`SectionRef` + item index into the owning definition) so nothing is cloned per row.
+use crate::data::{resolve_rows, DefaultDataProvider, Rows};
+use crate::expression::{evaluate, get_path, key_of, utf16_cmp, EvalContext, EvalError, Key};
+use crate::features::Entitlements;
+use crate::schema::{GroupDef, Item, ReportDef, ReportRef, Section};
+use crate::value::{Map, Value};
+use indexmap::IndexMap;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+#[derive(Debug, Clone)]
+pub struct LayoutError(pub String);
+impl std::fmt::Display for LayoutError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(&self.0) }
+}
+impl std::error::Error for LayoutError {}
+impl From<EvalError> for LayoutError { fn from(e: EvalError) -> Self { LayoutError(e.0) } }
+impl From<String> for LayoutError { fn from(e: String) -> Self { LayoutError(e) } }
+impl From<crate::features::NotLicensed> for LayoutError { fn from(e: crate::features::NotLicensed) -> Self { LayoutError(e.to_string()) } }
+type R<T> = Result<T, LayoutError>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BandType { ReportHeader, PageHeader, GroupHeader, Details, GroupFooter, PageFooter, ReportFooter }
+impl BandType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            BandType::ReportHeader => "reportHeader", BandType::PageHeader => "pageHeader", BandType::GroupHeader => "groupHeader",
+            BandType::Details => "details", BandType::GroupFooter => "groupFooter", BandType::PageFooter => "pageFooter", BandType::ReportFooter => "reportFooter",
+        }
+    }
+}
+
+/// which section of the owning definition a band was built from
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SectionRef { ReportHeader, PageHeader, ReportFooter, PageFooter, Details, GroupHeader(usize), GroupFooter(usize) }
+
+#[derive(Clone)]
+pub struct MaterializedItem {
+    /// index into the section's `items`
+    pub index: usize,
+    pub ctx: EvalContext,
+    pub sub: Option<Box<LayoutResult>>,
+}
+
+#[derive(Clone)]
+pub struct Band {
+    pub kind: BandType,
+    pub section: SectionRef,
+    pub group_name: Option<String>,
+    pub group_value: Option<Value>,
+    pub group_level: Option<usize>,
+    /// index of ctx.row within the (filtered, sorted) report rows
+    pub row_index: Option<usize>,
+    pub items: Vec<MaterializedItem>,
+    pub ctx: EvalContext,
+}
+
+#[derive(Clone)]
+pub struct LayoutResult {
+    pub bands: Vec<Band>,
+    pub parameters: IndexMap<String, Value>,
+    pub row_count: usize,
+    pub def: Arc<ReportDef>,
+}
+
+impl LayoutResult {
+    pub fn section(&self, r: SectionRef) -> Option<&Section> {
+        let s = &self.def.sections;
+        match r {
+            SectionRef::ReportHeader => s.report_header.as_ref(),
+            SectionRef::PageHeader => s.page_header.as_ref(),
+            SectionRef::ReportFooter => s.report_footer.as_ref(),
+            SectionRef::PageFooter => s.page_footer.as_ref(),
+            SectionRef::Details => Some(&s.details),
+            SectionRef::GroupHeader(i) => self.def.groups.as_ref()?.get(i)?.header.as_ref(),
+            SectionRef::GroupFooter(i) => self.def.groups.as_ref()?.get(i)?.footer.as_ref(),
+        }
+    }
+    pub fn item(&self, band: &Band, mi: &MaterializedItem) -> Option<&Item> { self.section(band.section)?.items.get(mi.index) }
+}
+
+pub type ReportResolver<'a> = &'a dyn Fn(&str) -> Option<Arc<ReportDef>>;
+
+#[derive(Default)]
+pub struct RenderOptions<'a> {
+    pub parameters: IndexMap<String, Value>,
+    pub memory_data: IndexMap<String, Rows>,
+    /// resolve string subreport references (path/URI) to definitions
+    pub resolver: Option<ReportResolver<'a>>,
+    /// clock for Today()/Now() in ms since the epoch; inject for reproducible output
+    pub now: Option<f64>,
+    /// when set, layout refuses reports that use features outside these entitlements
+    pub entitlements: Option<&'a Entitlements>,
+}
+
+type GroupInfo = (Option<String>, Option<Value>, Option<usize>);
+type EmitFn<'a> = dyn FnMut(&mut Vec<Band>, BandType, SectionRef, Option<&Section>, &EvalContext, GroupInfo, Option<usize>) -> R<()> + 'a;
+
+const MAX_SUBREPORT_DEPTH: usize = 8;
+
+/// type-aware ordering: numbers numerically, dates by time, nulls last (first when descending), else by UTF-16 code unit
+pub fn compare_values(a: &Value, b: &Value) -> i32 {
+    if a.strict_eq(b) { return 0; }
+    if a.is_nullish() { return 1; }
+    if b.is_nullish() { return -1; }
+    match (a, b) {
+        (Value::Num(x), Value::Num(y)) => if x < y { -1 } else { 1 },
+        (Value::Date(x), Value::Date(y)) => if x < y { -1 } else if x > y { 1 } else { 0 },
+        _ => {
+            let (sa, sb) = (a.to_js_string(), b.to_js_string());
+            if sa == sb { 0 } else if utf16_cmp(&sa, &sb) == std::cmp::Ordering::Less { -1 } else { 1 }
+        }
+    }
+}
+
+/// stable merge sort that never panics on an inconsistent comparator (unlike `slice::sort_by`)
+pub fn stable_sort<T: Clone>(v: &mut Vec<T>, cmp: &mut dyn FnMut(&T, &T) -> i32) {
+    if v.len() < 2 { return; }
+    let mid = v.len() / 2;
+    let mut right = v.split_off(mid);
+    stable_sort(v, cmp);
+    stable_sort(&mut right, cmp);
+    let left = std::mem::take(v);
+    let (mut i, mut j) = (0, 0);
+    v.reserve(left.len() + right.len());
+    while i < left.len() && j < right.len() {
+        if cmp(&left[i], &right[j]) > 0 { v.push(right[j].clone()); j += 1; } else { v.push(left[i].clone()); i += 1; }
+    }
+    v.extend_from_slice(&left[i..]);
+    v.extend_from_slice(&right[j..]);
+}
+
+fn eval_bool(expr: Option<&str>, ctx: &EvalContext) -> R<bool> {
+    match expr { Some(e) if !e.is_empty() => Ok(evaluate(e, ctx)?.truthy()), _ => Ok(false) }
+}
+
+fn obj(m: Map) -> Value { Value::Object(Arc::new(m)) }
+
+fn materialize_items(def: &Arc<ReportDef>, section: &Section, ctx: &EvalContext, opts: &RenderOptions, depth: usize) -> R<Vec<MaterializedItem>> {
+    let mut out = vec![];
+    for (index, item) in section.items.iter().enumerate() {
+        let item_ctx = ctx.clone();
+        if eval_bool(item.base().suppress_if.as_deref(), &item_ctx)? { continue; }
+        let mut mi = MaterializedItem { index, ctx: item_ctx, sub: None };
+        if let Item::Subreport { .. } = item {
+            if depth < MAX_SUBREPORT_DEPTH {
+                // a failed subreport renders as an empty placeholder
+                mi.sub = resolve_subreport(item, &mi.ctx, opts, depth).ok().flatten().map(Box::new);
+            }
+        }
+        out.push(mi);
+    }
+    let _ = def;
+    Ok(out)
+}
+
+fn resolve_subreport(item: &Item, ctx: &EvalContext, opts: &RenderOptions, depth: usize) -> R<Option<LayoutResult>> {
+    let Item::Subreport { report, links, .. } = item else { return Ok(None) };
+    let sub_def: Arc<ReportDef> = match report {
+        ReportRef::Path(p) => match opts.resolver.and_then(|r| r(p)) { Some(d) => d, None => return Ok(None) },
+        ReportRef::Inline(d) => Arc::new((**d).clone()),
+    };
+    let mut sub_params: IndexMap<String, Value> = IndexMap::new();
+    for l in links.iter().flatten() { sub_params.insert(l.parameter.clone(), evaluate(&l.expression, ctx)?); }
+    let sub_opts = RenderOptions { parameters: sub_params, memory_data: opts.memory_data.clone(), resolver: opts.resolver, now: opts.now, entitlements: None };
+    layout_sync(sub_def, &sub_opts, depth + 1)
+}
+
+fn layout_sync(def: Arc<ReportDef>, opts: &RenderOptions, depth: usize) -> R<Option<LayoutResult>> {
+    let provider = DefaultDataProvider { memory_data: opts.memory_data.clone() };
+    let name = def.data_source.clone().or_else(|| def.data_sources.first().map(|d| d.name.clone()));
+    if !def.data_sources.iter().any(|d| Some(&d.name) == name.as_ref()) { return Ok(None); }
+    let rows = resolve_rows(&def, &provider, &opts.parameters)?;
+    let mut parameters = opts.parameters.clone();
+    for p in def.parameters.iter().flatten() {
+        if parameters.get(&p.name).is_none_or(|v| matches!(v, Value::Undefined)) {
+            parameters.insert(p.name.clone(), p.default_value.as_ref().map_or(Value::Undefined, Value::from_json));
+        }
+    }
+    build_layout(def, rows, parameters, opts, depth).map(Some)
+}
+
+struct GroupNode { value: Value, rows: Vec<Value>, indices: Vec<usize>, children: Vec<GroupNode>, name: String, level_index: usize }
+
+fn build_groups(rows: Vec<(usize, Value)>, groups: &[GroupDef], level_index: usize) -> R<Vec<GroupNode>> {
+    let Some(g) = groups.first() else { return Ok(vec![]) };
+    let mut buckets: HashMap<Key, usize> = HashMap::new();
+    let mut order: Vec<(Value, Vec<(usize, Value)>)> = vec![];
+    let is_expr = g.field.contains('(') || g.field.contains(' ');
+    for (i, r) in rows {
+        let key = if is_expr { evaluate(&g.field, &EvalContext { row: Some(r.clone()), ..Default::default() })? } else { get_path(&r, &g.field) };
+        let k = key_of(&key);
+        match buckets.get(&k) {
+            Some(&pos) => order[pos].1.push((i, r)),
+            None => { buckets.insert(k, order.len()); order.push((key, vec![(i, r)])); }
+        }
+    }
+    if g.sort.as_deref().is_some_and(|s| !s.is_empty()) {
+        let desc = g.sort.as_deref() == Some("desc");
+        stable_sort(&mut order, &mut |a, b| { let c = compare_values(&a.0, &b.0); if desc { -c } else { c } });
+    }
+    let mut out = vec![];
+    for (value, sub) in order {
+        let children = if groups.len() > 1 { build_groups(sub.clone(), &groups[1..], level_index + 1)? } else { vec![] };
+        out.push(GroupNode {
+            value, indices: sub.iter().map(|x| x.0).collect(), rows: sub.into_iter().map(|x| x.1).collect(), children,
+            name: g.name.clone().unwrap_or_else(|| g.field.clone()), level_index,
+        });
+    }
+    Ok(out)
+}
+
+pub fn layout(def: Arc<ReportDef>, opts: &RenderOptions) -> R<LayoutResult> {
+    if let Some(ent) = opts.entitlements {
+        let resolve = |p: &str| opts.resolver.and_then(|r| r(p)).map(|a| (*a).clone());
+        ent.assert_licensed(&def, Some(&resolve))?;
+    }
+    let provider = DefaultDataProvider { memory_data: opts.memory_data.clone() };
+    let mut parameters = opts.parameters.clone();
+    for p in def.parameters.iter().flatten() {
+        let undef = |m: &IndexMap<String, Value>| m.get(&p.name).is_none_or(|v| matches!(v, Value::Undefined));
+        if undef(&parameters) { parameters.insert(p.name.clone(), p.default_value.as_ref().map_or(Value::Undefined, Value::from_json)); }
+        if p.required == Some(true) && undef(&parameters) { return Err(LayoutError(format!("Required parameter '{}' not supplied", p.name))); }
+    }
+    let rows = resolve_rows(&def, &provider, &parameters)?;
+    build_layout(def, rows, parameters, opts, 0)
+}
+
+fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String, Value>, opts: &RenderOptions, depth: usize) -> R<LayoutResult> {
+    let params_value = obj(parameters.clone().into_iter().collect());
+    let mut rows: Vec<Value> = rows_in.to_vec();
+
+    if let Some(filter) = def.filter.as_deref().filter(|f| !f.is_empty()) {
+        let mut kept = vec![];
+        for r in rows {
+            let ctx = EvalContext { parameters: Some(params_value.clone()), row: Some(r.clone()), ..Default::default() };
+            if eval_bool(Some(filter), &ctx)? { kept.push(r); }
+        }
+        rows = kept;
+    }
+
+    if let Some(sorts) = def.sort.as_ref().filter(|s| !s.is_empty()) {
+        stable_sort(&mut rows, &mut |a, b| {
+            for s in sorts {
+                let c = compare_values(&get_path(a, &s.field), &get_path(b, &s.field));
+                if c != 0 { return if s.direction.as_deref() == Some("desc") { -c } else { c }; }
+            }
+            0
+        });
+    }
+
+    let rows_arc: Rows = Arc::new(rows);
+    let mut vars = Map::new();
+    vars.insert("__reportName".into(), Value::str(def.name.as_deref().unwrap_or("")));
+    if let Some(n) = opts.now { vars.insert("__now".into(), Value::Date(n)); }
+    let mut report_scope: IndexMap<String, Rows> = IndexMap::new();
+    report_scope.insert("report".into(), rows_arc.clone());
+    let base = EvalContext {
+        parameters: Some(params_value),
+        scopes: Some(Arc::new(report_scope)),
+        variables: Some(obj(vars)),
+        group_values: Some(obj(Map::new())),
+        ..Default::default()
+    };
+
+    let mut bands: Vec<Band> = vec![];
+    let report_ctx = EvalContext { rows: Some(rows_arc.clone()), ..base.clone() };
+    let secs = &def.sections;
+    let mut emit = |bands: &mut Vec<Band>, kind: BandType, sref: SectionRef, section: Option<&Section>, ctx: &EvalContext, extra: (Option<String>, Option<Value>, Option<usize>), row_index: Option<usize>| -> R<()> {
+        let Some(section) = section else { return Ok(()) };
+        if eval_bool(section.suppress_if.as_deref(), ctx)? { return Ok(()); }
+        bands.push(Band {
+            kind, section: sref, group_name: extra.0, group_value: extra.1, group_level: extra.2, row_index,
+            items: materialize_items(&def, section, ctx, opts, depth)?, ctx: ctx.clone(),
+        });
+        Ok(())
+    };
+    let none = (None, None, None);
+
+    emit(&mut bands, BandType::ReportHeader, SectionRef::ReportHeader, secs.report_header.as_ref(), &report_ctx, none.clone(), None)?;
+
+    let groups: &[GroupDef] = def.groups.as_deref().unwrap_or(&[]);
+    if groups.is_empty() {
+        for (i, row) in rows_arc.iter().enumerate() {
+            let ctx = EvalContext { row: Some(row.clone()), rows: Some(rows_arc.clone()), ..base.clone() };
+            emit(&mut bands, BandType::Details, SectionRef::Details, Some(&secs.details), &ctx, none.clone(), Some(i))?;
+        }
+    } else {
+        let tree = build_groups(rows_arc.iter().cloned().enumerate().collect(), groups, 0)?;
+        #[allow(clippy::too_many_arguments)]
+        fn walk(node: &GroupNode, level: usize, parent: &EvalContext, rows_arc: &Rows, groups: &[GroupDef], secs: &crate::schema::Sections, bands: &mut Vec<Band>,
+                emit: &mut EmitFn) -> R<()> {
+            let mut scopes: IndexMap<String, Rows> = parent.scopes.as_ref().map(|s| (**s).clone()).unwrap_or_default();
+            scopes.insert("report".into(), rows_arc.clone());
+            scopes.insert(node.name.clone(), Arc::new(node.rows.clone()));
+            let mut gv: Map = match &parent.group_values { Some(Value::Object(m)) => (**m).clone(), _ => Map::new() };
+            gv.insert(node.name.clone(), node.value.clone());
+            let ctx = EvalContext { scopes: Some(Arc::new(scopes)), group_values: Some(obj(gv)), rows: Some(Arc::new(node.rows.clone())), ..parent.clone() };
+            let gdef = &groups[node.level_index];
+            let extra = || (Some(node.name.clone()), Some(node.value.clone()), Some(level));
+            emit(bands, BandType::GroupHeader, SectionRef::GroupHeader(node.level_index), gdef.header.as_ref(), &ctx, extra(), None)?;
+            if !node.children.is_empty() {
+                for c in &node.children { walk(c, level + 1, &ctx, rows_arc, groups, secs, bands, emit)?; }
+            } else {
+                let node_rows = ctx.rows.clone();
+                for (k, row) in node.rows.iter().enumerate() {
+                    let dctx = EvalContext { row: Some(row.clone()), rows: node_rows.clone(), ..ctx.clone() };
+                    emit(bands, BandType::Details, SectionRef::Details, Some(&secs.details), &dctx, (None, None, None), Some(node.indices[k]))?;
+                }
+            }
+            emit(bands, BandType::GroupFooter, SectionRef::GroupFooter(node.level_index), gdef.footer.as_ref(), &ctx, extra(), None)?;
+            Ok(())
+        }
+        for node in &tree { walk(node, 1, &base, &rows_arc, groups, secs, &mut bands, &mut emit)?; }
+    }
+
+    emit(&mut bands, BandType::ReportFooter, SectionRef::ReportFooter, secs.report_footer.as_ref(), &report_ctx, none, None)?;
+    Ok(LayoutResult { bands, parameters, row_count: rows_arc.len(), def })
+}
