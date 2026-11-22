@@ -1,0 +1,242 @@
+# Modern Report Designer — Development Plan
+
+A cross-platform report design and rendering engine covering the full Crystal Reports feature set plus modern capabilities it lacks.
+
+---
+
+## 1. Vision & Goals
+
+Build a report engine with:
+
+- **Pixel-perfect paginated output** (Crystal/SSRS strength) AND **HTML-native responsive output** (modern requirement)
+- **A browser-based designer** that also runs embedded in desktop apps
+- **A text-based, Git-friendly report format** (JSON/XML, not binary .rpt)
+- **Multi-runtime SDKs**: .NET (WinForms/WPF/ASP.NET/Blazor), Node.js, PHP, Java, Rust, Python
+- **Any data source**: SQL, NoSQL, REST, GraphQL, files, in-memory objects
+
+---
+
+## 2. Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    DESIGNERS                             │
+│  Web Designer (React)  │  Desktop (Electron/Tauri/WebView)│
+│  Embedded Widget (JS)  │  VS Code Extension               │
+└────────────────────────┬────────────────────────────────┘
+                         │ Report Definition (JSON)
+┌────────────────────────▼────────────────────────────────┐
+│                 REPORT ENGINE CORE                       │
+│  Parser → Data Resolver → Layout Engine → Renderers      │
+│  (Written in Rust — single core, bindings everywhere)    │
+└──────┬──────────┬──────────┬──────────┬─────────────────┘
+       │          │          │          │
+   PDF/Print   HTML/JS    Excel/Word   Image/SVG
+       │          │          │          │
+┌──────▼──────────▼──────────▼──────────▼─────────────────┐
+│              RUNTIME SDKs / BINDINGS                     │
+│  .NET (C#/VB) │ Node │ PHP │ Java │ Rust │ Python       │
+└─────────────────────────────────────────────────────────┘
+         ▲                        ▲
+         │                        │
+┌────────┴───────────┐  ┌─────────┴──────────────┐
+│  DATA CONNECTORS   │  │  REPORT SERVER (opt.)  │
+│  SQL/NoSQL/REST/   │  │  Scheduling, bursting, │
+│  GraphQL/files     │  │  versioning, security  │
+└────────────────────┘  └────────────────────────┘
+```
+
+**Key architectural decision (final)**: Write the layout/rendering core **once in Rust**, expose via C ABI + WASM. Every SDK becomes a thin wrapper — this is the only realistic way to guarantee identical output across .NET (including .NET Framework 4.x), Java, Node, PHP, Python and the browser. Rust also gives mature font parsing, subsetting and complex-script shaping (Bengali, Arabic, RTL).
+
+The TypeScript code in `packages/core` is the **reference prototype / executable spec**, not the product. It defines the JSON schema, the expression semantics and the golden fixtures (`packages/core/test/golden`) that the Rust core must reproduce byte for byte before it replaces the prototype.
+
+**Pure core, data outside**: the core takes `report definition + data (JSON) + parameters` and returns PDF/HTML/image bytes. It contains no database drivers. Each SDK reads rows through its host language's own drivers (ADO.NET, JDBC, PDO, DB-API, Node drivers) behind a `DataProvider` interface and passes them in. This keeps the C ABI to a few functions and gives every platform the same database support.
+
+---
+
+## 3. Report Definition Format (RDL-Next)
+
+JSON-based, human-readable, diffable:
+
+```json
+{
+  "version": "1.0",
+  "dataSources": [{ "name": "main", "type": "sql", "connection": "{{env.DB_MAIN}}", "query": "..." }],
+  "parameters": [{ "name": "FromDate", "type": "date", "cascade": {...} }],
+  "sections": {
+    "reportHeader": { "height": 40, "items": [...] },
+    "groups": [{ "field": "Region", "header": {...}, "footer": {...} }],
+    "details": { "items": [...] },
+    "reportFooter": {...}
+  },
+  "styles": {...},
+  "scripts": { "onDetailFormat": "..." }
+}
+```
+
+- JSON Schema published; validates in designer and CI
+- Import converters: `.rpt` (via OLE/COM extraction — hard, offer "best effort" importer), `.rdl`, `.jrxml`, `.frx`
+
+---
+
+## 3a. Editions & Feature Tiers (open core)
+
+Licence: **Apache-2.0** for the public core. Community is free; Pro and Enterprise add paid features. **Any feature must be movable between tiers at any time**, so tiering is data, not code.
+
+**Mechanism**
+- `packages/core/src/features.manifest.json` is the single source of truth: every feature has a stable key (`item.barcode`, `chart.sankey`, `export.pdfa`, `server.scheduling`), a `tier` (`community | pro | enterprise`), a `module` (`core` = public repo, `pro` = private repo) and a `status`. The Rust core and every SDK read the same file.
+- Every schema construct (item type, chart type, data source type, group/conditional/script/underlay features) maps to a feature key in `features.ts`; the mappings are typed so a new construct cannot ship without a key and a tier.
+- `featuresUsedBy(report)` lists the features a definition needs. `Entitlements` (a whole tier and/or per-feature grants, later from a signed licence key verified offline, Ed25519) decide what is allowed. The engine fails with a clear `FeatureNotLicensedError` naming each feature and tier; the designer greys out unlicensed items.
+- The report file format is never gated: any definition can be opened, diffed and stored by anyone.
+- Extension points (`Exporter`, `Renderer`, `DataProvider`, chart type) are interfaces in the public core; premium modules in the private repo implement the same interfaces and register themselves.
+
+**Enforced rule**: tier `community` requires `module: core`; `pro`/`enterprise` require `module: pro`. A runtime check on public code cannot be enforced, so premium code is physically absent from the public build. `validateManifest` and CI fail on a mismatch.
+
+**Moving a feature**
+- *Premium → free*: change the tier, move the module to the public repo. Always safe.
+- *Free → premium*: change the tier and move the module to the private repo. Safe for features not yet released. For a released free feature, the old versions stay Apache-2.0 forever, so the paid tier applies to new versions only. Prefer shipping new advanced features as Pro first and opening them later.
+- Every tier change is recorded in an ADR and in `CHANGELOG.md`; contributors sign a CLA so relicensing stays possible.
+- Tests (`packages/core/test/features.test.ts`) prove both directions work with no code change.
+
+**Packages**: public `RdNext` / `rdnext` crates and packages; private `RdNext.Pro` and equivalents layered on top.
+
+---
+
+## 4. Feature Checklist
+
+### 4.1 Layout & Design (Crystal parity)
+- [ ] Sections: Report Header/Footer, Page Header/Footer, Group H/F (unlimited nesting), Details
+- [ ] Multiple sub-sections per band with conditional suppression
+- [ ] Items: Text, Field, Line, Box, Image (embedded/URL/file/DB blob), Barcode (all symbologies native — not font hacks), QR, Chart, Subreport, Cross-Tab, Rich Text, Checkbox, Shape, Sparkline, Table/grid element
+- [ ] Conditional formatting on every property via expressions
+- [ ] Keep-together, page-break-before/after, can-grow/can-shrink, underlay-following-sections (watermarks)
+- [ ] Snapping, guides, rulers, zoom, multi-select, align/distribute, layers/z-order
+- [ ] Master reports / report templates / style sheets (shared style libraries)
+- [ ] Report parts library — save reusable fragments (header block, KPI card) to a palette
+
+### 4.2 Data
+- [ ] Connectors: SQL Server, Oracle, MySQL, PostgreSQL, SQLite, DB2, ODBC, OLE DB — plus MongoDB, Redis, Elasticsearch, Cassandra
+- [ ] REST/JSON, GraphQL, gRPC, OData as first-class sources
+- [ ] Files: CSV, Excel, JSON, XML, Parquet
+- [ ] In-memory: POCO/DataTable (.NET), JS objects, PHP arrays, Java collections
+- [ ] Multi-source reports with cross-source joins (federation engine in core)
+- [ ] Custom SQL, stored procedures, parameterized queries
+- [ ] Semantic layer: named datasets + relationships + measures (self-service friendly)
+- [ ] Data preview inside designer with sample/live data toggle
+
+### 4.3 Expressions & Scripting
+- [ ] Expression language (Crystal-syntax-inspired, PLUS JavaScript-compatible mode)
+- [ ] Full script hooks per section/item (JS via embedded QuickJS/V8 isolate in core)
+- [ ] Aggregates: all Crystal summary types + custom aggregate functions
+- [ ] Running totals, group/total scoping
+- [ ] Variables: global/shared/local; subreport value passing
+- [ ] User function library (reusable, versioned packages)
+
+### 4.4 Parameters & Interactivity
+- [ ] Static, dynamic (query-backed), cascading, multi-value, range, optional
+- [ ] Interactive sort, drill-down, drill-through (to another report or URL)
+- [ ] Report alerts, bookmarks, TOC/document map
+- [ ] Viewer search, parameters panel with validation
+
+### 4.5 Charts & Visualization
+- [ ] Full set: bar/line/area/pie/donut/scatter/bubble/radar/funnel/gauge/Gantt/stock/box/histogram/heatmap/treemap/sankey/waterfall/sparkline/KPI card
+- [ ] Vector (SVG) charts in PDF, canvas/SVG in HTML
+- [ ] Geo maps (GeoJSON layers, no external tile dependency optional)
+
+### 4.6 Output & Rendering
+- [ ] PDF/A, PDF/UA (accessibility), tagged PDF — embedded fonts, subsetting
+- [ ] Excel (data + formatted), Word/DOCX, PowerPoint, CSV, XML, JSON, TXT
+- [ ] HTML: paginated AND continuous-scroll responsive modes
+- [ ] Image/SVG per page; print via browser print or direct printer API
+- [ ] Streaming render for very large reports (page-by-page, low memory)
+
+### 4.7 Modern Gaps Filled
+- [ ] **Web-native designer**: drag-drop in browser, embeddable as a JS web component in customer apps (end-user report design!)
+- [ ] **REST API**: render report → POST definition + params → PDF/URL. SDKs all call this too.
+- [ ] **Real-time/live data**: WebSocket-backed datasets, auto-refresh in HTML viewer
+- [ ] **Report-as-code**: build definitions programmatically in any SDK; full testability
+- [ ] **Multi-tenant embedding**: row-level security rules, per-tenant data source routing
+- [ ] **AI-assisted authoring** (phase 3): natural language → report draft
+- [ ] **Accessibility**: WCAG-compliant HTML output, screen-reader tagged PDF
+- [ ] **i18n**: RTL support, per-locale resource strings in report
+- [ ] **Dark mode / theming** for HTML output
+
+### 4.8 Server (optional product tier)
+- [ ] Scheduling (cron, event-driven), distribution (email/webhook/file/FTP), bursting
+- [ ] Report catalog, versioning, rollback, permissions, audit log
+- [ ] Cached snapshots, saved-data reports
+- [ ] Horizontal scale-out render workers
+
+---
+
+## 5. Phased Roadmap
+
+**Phase 0 — Foundations (Months 0–3)**
+- [x] Step 1 — Freeze the contract (TypeScript reference): `tsc` clean, real test suite (27 tests), golden HTML/PDF fixtures, injectable clock, numeric sort fix, subreport 1:1 contract, feature manifest and entitlements
+- [ ] Step 2 — Rust core: expression evaluator, grouping and band layout, pagination with real font metrics, PDF with embedded fonts and Unicode shaping; must reproduce the golden fixtures
+- [ ] Step 3 — WASM build and browser preview
+- [ ] Step 4 — C ABI and .NET SDK (`netstandard2.0`, x86 + x64 native libraries for .NET Framework 4.x and .NET 6+), `DataProvider` with SQL Server and SQLite providers
+- [ ] Step 5 — Node, Python, Java SDKs; PHP via FFI with REST/CLI fallback
+- Milestone: hand-written JSON → identical PDF in .NET and browser
+
+**Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
+- React designer: canvas, toolbox, property grid, section editor, undo/redo
+- Data connectors: SQL Server, Postgres, MySQL, SQLite, CSV, JSON, REST
+- Formulas, grouping, sorting, parameters (static + dynamic)
+- Charts (top 8 types), subreports, cross-tabs
+- Renderers: PDF, HTML, Excel, image
+- .NET + Node SDKs; JS web-component viewer with parameters/drill-down
+- Milestone: design + preview + export a grouped invoice report end-to-end
+
+**Phase 2 — Parity Push (Months 8–14)**
+- Cascading params, running totals, alerts, document map
+- Word/PPTX/CSV/XML exports; PDF/A + tagged PDF
+- Remaining connectors (Oracle, ODBC, Mongo, GraphQL, Excel, Parquet)
+- Java + PHP + Rust + Python SDKs (all thin wrappers on core/REST)
+- Desktop designer shell (Tauri), VS Code extension (JSON edit + preview)
+- Barcodes/QR, maps, remaining chart types, conditional everything
+- Importers: .rdl and .jrxml (best-effort), .rpt extractor
+- Report parts library, templates, i18n/RTL
+
+**Phase 3 — Server & Intelligence (Months 14–20)**
+- Report Server: catalog, scheduling, bursting, auth, snapshots
+- Row-level security + multi-tenant routing
+- Live data / WebSocket datasets
+- AI authoring assistant; natural-language parameter filters
+- Horizontal render farm; usage analytics
+- GA hardening: docs, migration guides, sample report library
+
+---
+
+## 6. Tech Stack
+
+| Layer | Choice | Rationale |
+|---|---|---|
+| Core engine | Rust | Single codebase → native + WASM, fast PDF/layout |
+| PDF | Custom over `printpdf`/`typst` subset or genpdf | Control over pagination precision |
+| Scripting | QuickJS embedded | Sandboxed JS expressions everywhere |
+| Designer | React + TypeScript, custom canvas (not DOM drag) | Embeddable web component |
+| Desktop | Tauri (Rust shell, reuses core) | Not Electron — shares core natively |
+| .NET SDK | C# P/Invoke → core; also pure-managed render path optional | C#/VB/WinForms/WPF/ASP.NET |
+| Server | ASP.NET Core or Node (both ship; same core) | Cover both enterprise camps |
+| Schema | JSON Schema + TS types generated | Single source of truth |
+
+## 7. Risks
+
+- **Cross-runtime fidelity** — mitigated by single Rust core (never port layout logic)
+- **.rpt import completeness** — position as "best-effort migration tool," not full parity
+- **Scope** — ~2 years to parity; MVP should ship at month 8 and gather feedback
+- **Designer UX complexity** — study Crystal/SSRS pain points; hire UX early
+
+## 8. Decisions
+
+Decided:
+- **Core language**: Rust, one core for native + WASM. TypeScript is the reference prototype only.
+- **.NET Framework 4.x** must be supported (NuGet `netstandard2.0`, 32-bit and 64-bit native libraries, static C runtime, `net48` test app in CI).
+- **Databases**: first providers SQL Server and SQLite; then MySQL, PostgreSQL, Oracle, MS Access (ODBC/OLE DB), MongoDB, Firebase. Connectors live in the SDKs, not in the core.
+- **Licensing**: open core, Apache-2.0, with movable free/premium tiers (section 3a).
+
+Still open:
+- Exact first premium set (the manifest lists suggested defaults: Word/PowerPoint export, PDF/A, tagged PDF, white-label designer, AI authoring, row-level security, report server).
+- OEM licence terms for the white-label designer.
+- Where the private `pro` repository and licence-key issuing live.

@@ -1,0 +1,11 @@
+{
+  "name": "@rdnext/sample",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "sample": "node --experimental-strip-types render-sample.ts"
+  },
+  "dependencies": {
+    "@rdnext/core": "0.1.0"
+  }
+}

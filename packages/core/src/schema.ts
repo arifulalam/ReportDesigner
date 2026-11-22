@@ -1,0 +1,240 @@
+/**
+ * Report Definition Schema — TypeScript types (source of truth for JSON Schema v1)
+ *
+ * A report definition is a plain JSON object. These types mirror the JSON so the
+ * same file can be authored by hand, generated programmatically, or produced by
+ * the visual designer.
+ */
+
+// ---------- Data sources ----------
+
+export type DataSourceType =
+  | 'sql'
+  | 'json'          // inline or URL-returned JSON array
+  | 'inline'        // literal rows embedded in the definition
+  | 'rest'
+  | 'graphql'
+  | 'memory';       // provided programmatically by the host app
+
+export interface DataSourceDef {
+  name: string;
+  type: DataSourceType;
+  /** Connection string, URL, or env placeholder like {{env.DB_MAIN}} */
+  connection?: string;
+  /** SQL text, or a JMESPath/JSONPath-ish extraction for json/rest */
+  query?: string;
+  /** For type=inline: the actual rows */
+  rows?: Record<string, unknown>[];
+  /** Field name of the row's unique children array when nested data is used */
+  childrenField?: string;
+}
+
+// ---------- Parameters ----------
+
+export type ParameterType =
+  | 'string' | 'number' | 'integer' | 'date' | 'datetime'
+  | 'boolean' | 'currency';
+
+export interface ParameterDef {
+  name: string;
+  type: ParameterType;
+  prompt?: string;
+  required?: boolean;
+  defaultValue?: unknown;
+  /** allow multiple selection */
+  multiValue?: boolean;
+  /** allow a {min,max} range instead of single value */
+  allowRange?: boolean;
+  /** static list or query-backed values */
+  values?: { label: string; value: unknown }[];
+  /** dynamic values: { source: "dsName", labelField, valueField, dependsOn?: ["otherParam"] } */
+  dynamicValues?: {
+    source: string;
+    labelField: string;
+    valueField: string;
+    dependsOn?: string[];
+  };
+}
+
+// ---------- Style ----------
+
+export interface Style {
+  fontFamily?: string;
+  fontSize?: number;          // pt
+  fontWeight?: 'normal' | 'bold' | number;
+  fontStyle?: 'normal' | 'italic';
+  textDecoration?: 'none' | 'underline' | 'line-through';
+  color?: string;
+  backgroundColor?: string;
+  horizontalAlign?: 'left' | 'center' | 'right' | 'justify';
+  verticalAlign?: 'top' | 'middle' | 'bottom';
+  padding?: number | [number, number, number, number]; // pt or [t,r,b,l]
+  border?: Border | { top?: Border; right?: Border; bottom?: Border; left?: Border };
+  format?: string;            // display format mask e.g. "#,##0.00", "yyyy-MM-dd"
+}
+
+export interface Border {
+  style?: 'none' | 'solid' | 'dashed' | 'dotted' | 'double';
+  width?: number;             // pt
+  color?: string;
+}
+
+// ---------- Items ----------
+
+export type ItemType =
+  | 'text' | 'field' | 'line' | 'box' | 'image' | 'barcode' | 'qrcode'
+  | 'chart' | 'subreport' | 'crosstab' | 'richtext' | 'checkbox'
+  | 'sparkline' | 'pagebreak';
+
+interface ItemBase {
+  id?: string;
+  type: ItemType;
+  /** absolute position inside the section, pt */
+  x?: number; y?: number;
+  width?: number; height?: number;
+  style?: Style;
+  /** conditional formatting — property overrides when expression is truthy */
+  conditional?: { expression: string; style: Style }[];
+  /** suppression condition — hide when truthy */
+  suppressIf?: string;
+}
+
+export interface TextItem extends ItemBase { type: 'text'; text: string; }
+export interface FieldItem extends ItemBase {
+  type: 'field';
+  /** field path "Customer.Name" or aggregate "Sum(Amount)" or "RunningSum(Amount)" */
+  value: string;
+  /** aggregate scope: "report" | group name; default nearest enclosing group or report */
+  aggregateScope?: string;
+}
+export interface LineItem extends ItemBase { type: 'line'; direction?: 'horizontal' | 'vertical'; }
+export interface BoxItem extends ItemBase { type: 'box'; }
+export interface ImageItem extends ItemBase {
+  type: 'image';
+  source: string;             // URL, base64, or field expression {Field}
+  sizing?: 'clip' | 'fit' | 'stretch' | 'fitProportional';
+}
+export interface BarcodeItem extends ItemBase {
+  type: 'barcode' | 'qrcode';
+  value: string;              // field/expression
+  symbology?: 'code39' | 'code128' | 'ean13' | 'qr';
+}
+export interface ChartItem extends ItemBase {
+  type: 'chart';
+  chartType: 'bar' | 'line' | 'pie' | 'area' | 'donut' | 'scatter' | 'radar'
+    | 'funnel' | 'gauge' | 'gantt' | 'histogram' | 'heatmap' | 'treemap'
+    | 'sankey' | 'waterfall';
+  /** category field, series groupings, value expression */
+  categoryField: string;
+  seriesField?: string;
+  valueExpression: string;    // usually an aggregate like "Sum(Amount)"
+  title?: string;
+}
+export interface SubreportItem extends ItemBase {
+  type: 'subreport';
+  /** nested report definition or path/URI to one */
+  report: ReportDef | string;
+  /** map parent fields/expressions to subreport parameters */
+  links?: { parameter: string; expression: string }[];
+  onDemand?: boolean;
+}
+export interface CrosstabItem extends ItemBase {
+  type: 'crosstab';
+  rows: { field: string; label?: string }[];
+  columns: { field: string; label?: string }[];
+  values: { expression: string; label?: string }[];
+}
+export interface RichTextItem extends ItemBase { type: 'richtext'; html: string; }
+export interface CheckboxItem extends ItemBase { type: 'checkbox'; value: string; }
+export interface SparklineItem extends ItemBase {
+  type: 'sparkline';
+  valueField: string;
+  sparkType?: 'line' | 'bar' | 'winloss';
+}
+export interface PageBreakItem extends ItemBase { type: 'pagebreak'; }
+
+export type Item =
+  | TextItem | FieldItem | LineItem | BoxItem | ImageItem | BarcodeItem
+  | ChartItem | SubreportItem | CrosstabItem | RichTextItem
+  | CheckboxItem | SparklineItem | PageBreakItem;
+
+// ---------- Sections ----------
+
+export type SectionType =
+  | 'reportHeader' | 'pageHeader'
+  | 'groupHeader' | 'details' | 'groupFooter'
+  | 'pageFooter' | 'reportFooter';
+
+export interface Section {
+  /** explicit type when defined standalone; groups carry their own headers/footers */
+  height?: number;            // pt — auto-grow when omitted
+  minHeight?: number;
+  canGrow?: boolean;          // default true
+  canShrink?: boolean;
+  keepTogether?: boolean;
+  newPageBefore?: boolean;
+  newPageAfter?: boolean;
+  /** underlay following sections (watermark/overlay effect) */
+  underlayFollowing?: boolean;
+  suppressIf?: string;
+  style?: Style;
+  items: Item[];
+}
+
+export interface GroupDef {
+  /** group key — field path or expression */
+  field: string;
+  name?: string;
+  sort?: 'asc' | 'desc';
+  /** keep whole group on one page if it fits */
+  keepTogether?: boolean;
+  /** top-N filtering e.g. { n: 5, aggregate: "Sum(Amount)", otherLabel: "Others" } */
+  topN?: { n: number; aggregate: string; otherLabel?: string };
+  header?: Section;
+  footer?: Section;
+}
+
+// ---------- Report ----------
+
+export interface PageSetup {
+  size?: 'A4' | 'Letter' | 'Legal' | 'A3' | 'custom';
+  width?: number; height?: number;      // pt for custom
+  orientation?: 'portrait' | 'landscape';
+  margins?: { top: number; right: number; bottom: number; left: number }; // pt
+}
+
+export interface SortDef { field: string; direction?: 'asc' | 'desc'; }
+
+export interface ReportDef {
+  version: '1.0';
+  name?: string;
+  /** data source backing the details band */
+  dataSource?: string;
+  dataSources: DataSourceDef[];
+  parameters?: ParameterDef[];
+  pageSetup?: PageSetup;
+
+  sections: {
+    reportHeader?: Section;
+    pageHeader?: Section;
+    reportFooter?: Section;
+    pageFooter?: Section;
+    details: Section;
+  };
+
+  groups?: GroupDef[];                  // outermost first
+  sort?: SortDef[];
+
+  /** record selection — expression evaluated per row, false drops the row */
+  filter?: string;
+
+  /** named style library */
+  styles?: Record<string, Style>;
+
+  /** script hooks (JS expressions) — evaluated in sandbox */
+  scripts?: {
+    onReportStart?: string;
+    onReportEnd?: string;
+    onDetailFormat?: string;
+  };
+}

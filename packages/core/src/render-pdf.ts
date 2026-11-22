@@ -1,0 +1,230 @@
+/**
+ * Report → PDF renderer. Uses paginate() + PdfDoc to produce print-ready
+ * output that matches the HTML renderer's data resolution (shared draw.ts).
+ */
+
+import type { Item, Style } from './schema.ts';
+import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
+import { paginate, subreportHeight } from './paginate.ts';
+import { PdfDoc, resolveFont, type PdfFontName } from './pdf.ts';
+import {
+  mergedStyle, textDisplayText, fieldDisplayText, hexToRgb, borderSides, pageMetrics, truthy,
+} from './draw.ts';
+import { evaluate, type EvalContext } from './expression.ts';
+import { code128Rects } from './barcode.ts';
+
+type RGB = [number, number, number];
+
+const BLACK: RGB = [0, 0, 0];
+const rgb = (c: string | undefined, fallback: RGB = BLACK): RGB => hexToRgb(c) ?? fallback;
+
+/** height of a band in pt (declared or grown by item extents) */
+function bandHeight(band: Band): number {
+  let h = band.section.height ?? 0;
+  for (const mi of band.items) {
+    let ih = mi.item.height ?? 0;
+    if (mi.item.type === 'subreport' && (mi as { sub?: LayoutResult }).sub) {
+      ih = subreportHeight((mi as { sub: LayoutResult }).sub, mi.item.width ?? 100);
+    }
+    const bottom = (mi.item.y ?? 0) + ih;
+    if (bottom > h) h = bottom;
+  }
+  return h;
+}
+
+function fontFor(style: Style | undefined): PdfFontName {
+  const fam = style?.fontFamily;
+  const bold = style?.fontWeight;
+  const italic = style?.fontStyle === 'italic';
+  return resolveFont(fam, bold, italic);
+}
+
+function sizeFor(style: Style | undefined): number {
+  return style?.fontSize ?? 10;
+}
+
+function drawBorders(doc: PdfDoc, x: number, yTop: number, w: number, h: number, style: Style | undefined): void {
+  const sides = borderSides(style);
+  if (!sides) return;
+  const yBot = yTop - h; // PDF origin bottom-left
+  const draw = (b: { style?: string; width?: number; color?: string } | undefined, x1: number, y1: number, x2: number, y2: number) => {
+    if (!b || b.style === 'none') return;
+    doc.line(x1, y1, x2, y2, rgb(b.color), b.width ?? 1);
+  };
+  draw(sides.top, x, yTop, x + w, yTop);
+  draw(sides.bottom, x, yBot, x + w, yBot);
+  draw(sides.left, x, yTop, x, yBot);
+  draw(sides.right, x + w, yTop, x + w, yBot);
+}
+
+/** draw one materialized item; yTop = band top in PDF coords */
+function drawItem(doc: PdfDoc, mi: MaterializedItem, x0: number, yTop: number): void {
+  const item = mi.item;
+  const ctx = mi.ctx;
+  const st = mergedStyle(item, ctx);
+  const ix = x0 + (item.x ?? 0);
+  const iw = item.width ?? 100;
+
+  switch (item.type) {
+    case 'text': {
+      const s = textDisplayText(item, ctx);
+      const size = sizeFor(st);
+      const font = fontFor(st);
+      const ih = item.height ?? size * 1.35;
+      doc.text({
+        text: s, x: ix, y: yTop - (item.y ?? 0) - size, font, size,
+        color: rgb(st?.color), align: st?.horizontalAlign === 'right' ? 'right'
+          : st?.horizontalAlign === 'center' ? 'center' : 'left',
+        width: iw, wrap: true, maxHeight: ih,
+      });
+      drawBorders(doc, ix, yTop - (item.y ?? 0), iw, ih, st);
+      break;
+    }
+    case 'field': {
+      const s = fieldDisplayText(item, ctx, st);
+      const size = sizeFor(st);
+      const font = fontFor(st);
+      const ih = item.height ?? size * 1.35;
+      doc.text({
+        text: s, x: ix, y: yTop - (item.y ?? 0) - size, font, size,
+        color: rgb(st?.color), align: st?.horizontalAlign === 'right' ? 'right'
+          : st?.horizontalAlign === 'center' ? 'center' : 'left',
+        width: iw,
+      });
+      drawBorders(doc, ix, yTop - (item.y ?? 0), iw, ih, st);
+      break;
+    }
+    case 'line': {
+      const y = yTop - (item.y ?? 0);
+      const color = rgb(st?.color);
+      const lw = (st?.border && 'width' in st.border ? st.border.width : undefined) ?? 1;
+      if ((item as { direction?: string }).direction === 'vertical') {
+        doc.line(ix, y, ix, y - (item.height ?? 10), color, lw);
+      } else {
+        doc.line(ix, y, ix + iw, y, color, lw);
+      }
+      break;
+    }
+    case 'box': {
+      const ih = item.height ?? 20;
+      doc.rect(ix, yTop - (item.y ?? 0) - ih, iw, ih, {
+        fill: st?.backgroundColor ? rgb(st.backgroundColor) : undefined,
+        stroke: rgb(st?.border && 'color' in (st.border as object) ? (st.border as { color?: string }).color : undefined, [0, 0, 0]),
+        strokeWidth: 1,
+      });
+      break;
+    }
+    case 'image': case 'chart': case 'crosstab': case 'sparkline': {
+      // placeholder box until each module lands (charts/crosstab vector rendering next)
+      const ih = item.height ?? 30;
+      const y = yTop - (item.y ?? 0) - ih;
+      doc.rect(ix, y, iw, ih, { stroke: [0.6, 0.6, 0.6], strokeWidth: 0.5 });
+      const label = item.type === 'chart' ? `[${(item as { chartType?: string }).chartType} chart]`
+        : `[${item.type}]`;
+      doc.text({ text: label, x: ix + 4, y: y + ih / 2 - 3, size: 7, color: [0.45, 0.45, 0.45] });
+      break;
+    }
+    case 'subreport': {
+      const sub = (mi as { sub?: LayoutResult }).sub;
+      const yItem = yTop - (item.y ?? 0);
+      // border frame
+      const frameH = mi.sub ? subreportHeight(mi.sub, iw) : (item.height ?? 40);
+      if (mi.sub) {
+        // nested bands stacked 1:1 inside the item box (see subreportHeight contract)
+        let yb = yItem;
+        for (const b of mi.sub.bands) {
+          const bh = Math.max(1, bandHeight(b));
+          drawSubBand(doc, b, ix, yb, iw);
+          yb -= bh;
+        }
+      } else {
+        const y = yItem - frameH;
+        doc.rect(ix, y, iw, frameH, { stroke: [0.6, 0.6, 0.8], strokeWidth: 0.5 });
+        doc.text({ text: '[subreport unavailable]', x: ix + 4, y: y + frameH / 2 - 3, size: 7, color: [0.45, 0.45, 0.6] });
+      }
+      drawBorders(doc, ix, yItem, iw, frameH, { border: { style: 'solid', width: 0.8, color: '#b8c2dd' } });
+      break;
+    }
+    case 'barcode': {
+      const v = String(evaluate((item as { value: string }).value, ctx) ?? '');
+      const ih = item.height ?? 24;
+      const yBarTop = yTop - (item.y ?? 0);
+      for (const r of code128Rects(v, ix, yBarTop, iw, ih)) {
+        doc.rect(r.x, yBarTop - ih, r.w, ih, { fill: BLACK });
+      }
+      // human readable text below
+      doc.text({ text: v, x: ix, y: yBarTop - ih - 7, size: 6, width: iw, align: 'center', color: [0.2, 0.2, 0.2] });
+      break;
+    }
+    case 'qrcode': {
+      const ih = item.height ?? 30;
+      const y = yTop - (item.y ?? 0) - ih;
+      doc.rect(ix, y, iw, ih, { stroke: [0.6, 0.6, 0.6], strokeWidth: 0.5 });
+      const v = String(evaluate((item as { value: string }).value, ctx) ?? '');
+      doc.text({ text: `[QR] ${v}`, x: ix + 4, y: y + ih / 2 - 3, size: 7, color: [0.45, 0.45, 0.45] });
+      break;
+    }
+    case 'checkbox': {
+      const v = evaluate((item as { value: string }).value, ctx);
+      const ih = item.height ?? 12;
+      doc.rect(ix, yTop - (item.y ?? 0) - ih, 10, 10, { stroke: BLACK, strokeWidth: 0.8 });
+      if (truthy(v)) doc.line(ix + 2, yTop - (item.y ?? 0) - 5, ix + 8, yTop - (item.y ?? 0) - 9, BLACK, 1.2);
+      break;
+    }
+    case 'richtext': case 'pagebreak':
+      break; // no-op in PDF for now
+  }
+}
+
+function drawBand(doc: PdfDoc, band: Band, x0: number, yTop: number, width: number): void {
+  const st = band.section.style;
+  if (st?.backgroundColor) {
+    const h = bandHeight(band);
+    if (h > 0) doc.rect(x0, yTop - h, width, h, { fill: rgb(st.backgroundColor) });
+  }
+  for (const mi of band.items) drawItem(doc, mi, x0, yTop);
+  if (st?.border) drawBorders(doc, x0, yTop, width, band.section.height ?? 0, st);
+}
+
+/** draw a subreport band 1:1 inside a parent item box */
+function drawSubBand(doc: PdfDoc, band: Band, x0: number, yTop: number, width: number): void {
+  const st = band.section.style;
+  if (st?.backgroundColor) {
+    const h = Math.max(0.5, bandHeight(band));
+    doc.rect(x0, yTop - h, width, h, { fill: rgb(st.backgroundColor) });
+  }
+  for (const mi of band.items) drawItem(doc, mi, x0, yTop);
+}
+
+export function renderPdf(result: LayoutResult): Uint8Array {
+  const metrics = pageMetrics(result.def);
+  const { pages } = paginate(result);
+
+  const doc = new PdfDoc(result.def.name ?? 'Report');
+  for (const page of pages) {
+    doc.addPage();
+    // PDF origin is bottom-left; we compute from the top downward.
+    const topContent = metrics.height - metrics.margins.top;
+
+    const headerH = page.pageHeader?.section.height ?? 0;
+    if (page.pageHeader) {
+      drawBand(doc, page.pageHeader, metrics.margins.left, topContent, metrics.contentWidth);
+    }
+
+    // flow content bands downward from below header
+    let y = topContent - headerH;
+    for (const band of page.bands) {
+      let h = bandHeight(band);
+      if (h <= 0) h = 1;
+      drawBand(doc, band, metrics.margins.left, y, metrics.contentWidth);
+      y -= h;
+    }
+
+    const footerH = page.pageFooter?.section.height ?? 0;
+    if (page.pageFooter) {
+      drawBand(doc, page.pageFooter, metrics.margins.left, metrics.margins.bottom + footerH, metrics.contentWidth);
+    }
+  }
+
+  return doc.build({ width: metrics.width, height: metrics.height });
+}
