@@ -1,0 +1,25 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown, components: clippy }
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-core
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: RDNEXT_TEST_FONT=/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf cargo test
+      - name: Build WebAssembly
+        run: |
+          cargo install wasm-pack --locked
+          apps/preview/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: rdnext-wasm, path: apps/preview/pkg }
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm test && npm run conformance && git diff --exit-code conformance

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReportDesigner preview</title>
+<style>
+  :root{--bg:#f6f7fb;--fg:#1b2033;--card:#fff;--line:#d9ddea;--acc:#2f54d6}
+  @media(prefers-color-scheme:dark){:root{--bg:#12151f;--fg:#e8eaf3;--card:#1b2030;--line:#303650;--acc:#7d97ff}}
+  *{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+  header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  h1{font-size:16px;margin:0;margin-right:auto}
+  main{display:grid;grid-template-columns:minmax(280px,420px) 1fr;gap:12px;padding:12px;height:calc(100vh - 56px)}
+  @media(max-width:800px){main{grid-template-columns:1fr;height:auto}}
+  .col{display:flex;flex-direction:column;gap:8px;min-height:0}
+  label{font-weight:600;font-size:12px}
+  textarea{width:100%;flex:1;min-height:110px;font:12px ui-monospace,monospace;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px}
+  button,input[type=file]{font:inherit}
+  button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:7px 12px;cursor:pointer}
+  button.sec{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+  iframe{flex:1;width:100%;min-height:480px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  #status{font-size:12px;opacity:.8}#status.err{color:#d33;opacity:1}
+</style></head>
+<body>
+<header>
+  <h1>ReportDesigner preview <span style="opacity:.6;font-weight:400">· Rust engine in WebAssembly</span></h1>
+  <span id="status">loading engine…</span>
+  <button id="html">Render HTML</button><button id="pdf" class="sec">Render PDF</button>
+</header>
+<main>
+  <div class="col">
+    <label for="report">Report definition (JSON)</label><textarea id="report" spellcheck="false"></textarea>
+    <label for="data">Data — { "dataSourceName": [rows] }</label><textarea id="data" spellcheck="false"></textarea>
+    <label for="params">Parameters</label><textarea id="params" spellcheck="false" style="flex:0;min-height:60px">{}</textarea>
+    <label>Embed a font (.ttf/.otf) for Bengali, Arabic, … — then set <code>fontFamily</code> in the report</label>
+    <input id="font" type="file" accept=".ttf,.otf">
+  </div>
+  <div class="col"><iframe id="out" title="Rendered report"></iframe></div>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const status = (t, err) => { $('status').textContent = t; $('status').className = err ? 'err' : ''; };
+let engine, featuresUsed;
+try {
+  const m = await import('./pkg/rdnext_wasm.js');
+  await m.default();
+  engine = new m.Engine(); featuresUsed = m.featuresUsed;
+  status('engine ready');
+} catch (e) { status('engine not built — run apps/preview/build.sh (see README)', true); console.error(e); }
+
+// sample report + data, served from the repo root (e.g. `npx serve .` then open /apps/preview/)
+try {
+  const r = await (await fetch('../../packages/sample/invoice.report.json')).text();
+  const l = await (await fetch('../../conformance/layout.json')).json();
+  $('report').value = r; $('data').value = JSON.stringify(l.cases[0].memoryData, null, 1);
+  $('params').value = '{ "MinAmount": 500, "Region": "" }';
+} catch { /* paste your own */ }
+
+$('font').onchange = async e => {
+  const f = e.target.files[0]; if (!f || !engine) return;
+  try { engine.addFont(new Uint8Array(await f.arrayBuffer()), undefined); status('font added: ' + f.name); }
+  catch (er) { status(String(er.message || er), true); }
+};
+
+const request = () => JSON.stringify({
+  report: JSON.parse($('report').value), data: JSON.parse($('data').value || '{}'),
+  parameters: JSON.parse($('params').value || '{}'), now: new Date().toISOString(),
+  subreports: window.subreports || {}
+});
+let url;
+const run = (kind) => () => {
+  if (!engine) return status('engine not built', true);
+  try {
+    const t = performance.now(), req = request();
+    if (kind === 'html') { $('out').removeAttribute('src'); $('out').srcdoc = engine.renderHtml(req); }
+    else { const b = new Blob([engine.renderPdf(req)], { type: 'application/pdf' }); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); $('out').removeAttribute('srcdoc'); $('out').src = url; }
+    status(`${kind.toUpperCase()} in ${(performance.now() - t).toFixed(0)} ms`);
+  } catch (er) { status(String(er.message || er), true); }
+};
+$('html').onclick = run('html'); $('pdf').onclick = run('pdf');
+</script>
+</body></html>

@@ -194,7 +194,7 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 - [x] Step 1 — Freeze the contract (TypeScript reference): `tsc` clean, real test suite (27 tests), golden HTML/PDF fixtures, injectable clock, numeric sort fix, subreport 1:1 contract, feature manifest and entitlements
 - [x] Step 2 — Rust core reaches parity with the TypeScript reference: expression language (698 vectors), data binding, sort, groups, pagination, HTML and PDF renderers (golden invoice HTML/PDF byte-identical, 16 conformance cases)
 - [x] Step 2b — Fonts (Rust): host-registered TrueType/OpenType fonts, subsetted and embedded as CID fonts, OpenType shaping (rustybuzz) for Bengali/Arabic/Indic, real metrics for wrapping and alignment, ActualText for copy/search. Base-14 output unchanged when no font is needed (goldens identical). Open follow-ups: per-character fallback inside one line, bidi for mixed LTR/RTL lines, HTML renderer font embedding (@font-face), bundling an OFL font (Noto) for CI
-- [ ] Step 3 — WASM build and browser preview
+- [~] Step 3 — WASM build and browser preview: code complete and natively tested (`rdnext_core::api` JSON request → HTML/PDF, `crates/rdnext-wasm`, `apps/preview`, CI workflow). Not yet compiled to `.wasm`: the authoring sandbox cannot download the wasm32 standard library; run `apps/preview/build.sh` or let CI build it. Mark done once the preview renders the invoice in a browser
 - [ ] Step 4 — C ABI and .NET SDK (`netstandard2.0`, x86 + x64 native libraries for .NET Framework 4.x and .NET 6+), `DataProvider` with SQL Server and SQLite providers
 - [ ] Step 5 — Node, Python, Java SDKs; PHP via FFI with REST/CLI fallback
 - Milestone: hand-written JSON → identical PDF in .NET and browser

@@ -435,7 +435,19 @@ fn to_date(v: &Value) -> f64 {
 }
 fn clock(ctx: &EvalContext) -> f64 {
     if let Some(Value::Object(m)) = &ctx.variables { if let Some(Value::Date(t)) = m.get("__now") { return *t; } }
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as f64).unwrap_or(0.0)
+    (wall_clock_nanos() / 1_000_000) as f64
+}
+
+static ENTROPY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// Seed for `NewId()` where there is no wall clock (WASM): hosts pass e.g. `Math.random()` bits.
+pub fn set_entropy(seed: u64) { ENTROPY.store(seed, std::sync::atomic::Ordering::Relaxed); }
+
+/// `SystemTime::now()` panics on wasm32-unknown-unknown, so there the clock is 0 and hosts must pass `now`.
+fn wall_clock_nanos() -> u64 {
+    #[cfg(not(target_arch = "wasm32"))]
+    { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0) }
+    #[cfg(target_arch = "wasm32")]
+    { 0 }
 }
 fn num_out(x: Option<i64>) -> Value { Value::Num(x.map_or(f64::NAN, |v| v as f64)) }
 
@@ -551,7 +563,7 @@ fn var_or(ctx: &EvalContext, k: &str, d: Value) -> Value {
 fn new_id() -> String {
     use std::sync::atomic::{AtomicU64, Ordering};
     static CTR: AtomicU64 = AtomicU64::new(0x9E37_79B9_7F4A_7C15);
-    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
+    let t = wall_clock_nanos() ^ ENTROPY.load(Ordering::Relaxed);
     let mut z = t ^ CTR.fetch_add(0x9E37_79B9_7F4A_7C15, Ordering::Relaxed);
     let mut next = || { z = z.wrapping_add(0x9E37_79B9_7F4A_7C15); let mut x = z; x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9); x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB); x ^ (x >> 31) };
     let (a, b) = (next(), next());

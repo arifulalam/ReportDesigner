@@ -45,3 +45,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Shaping with `rustybuzz` (conjuncts, reordered vowel signs, Arabic joining/RTL). Wrapping, right and centre alignment use the shaped width.
 - Tests (`tests/fonts_pdf.rs`) use a system font (`RDNEXT_TEST_FONT` or FreeSerif) and skip if none is found; we do not bundle GPL fonts in this Apache-2.0 repo.
 - Limits: one face per line (no per-character fallback), no bidi reordering of mixed-direction lines.
+
+## 0.1.6 — step 3: WebAssembly bindings and browser preview
+
+- Added `rdnext_core::api`: one JSON request (report, data, parameters, subreports, `now`, tier/grants, format) in, HTML string or PDF bytes out; `features_used` for licence checks. Reproduces both golden files byte-for-byte (`tests/api.rs`). The C ABI (step 4) will wrap the same module.
+- Added `crates/rdnext-wasm` (wasm-bindgen: `Engine.addFont/renderHtml/renderPdf`, `featuresUsed`) and `apps/preview` (editor + iframe preview, font upload, `build.sh`).
+- Fixed: `SystemTime::now()` panics on wasm32; the clock fallback is now 0 there (hosts pass `now`) and `NewId()` can be seeded with `set_entropy`.
+- Added `.github/workflows/ci.yml` (clippy, tests with Noto Bengali, WASM build artifact, TypeScript conformance drift check).
+- Not verified here: the actual `.wasm` build and in-browser run (no wasm32 std in the authoring sandbox). The preview page was smoke-tested against a stub engine.
