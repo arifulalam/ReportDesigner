@@ -13,7 +13,7 @@ jobs:
       - name: Build WebAssembly
         run: |
           cargo install wasm-pack --locked
-          apps/preview/build.sh
+          bash apps/preview/build.sh
       - uses: actions/upload-artifact@v4
         with: { name: rdnext-wasm, path: apps/preview/pkg }
   conformance:
@@ -78,4 +78,4 @@ jobs:
         with: { php-version: "8.3", extensions: ffi }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - run: sdk/test-all.sh
+      - run: bash sdk/test-all.sh

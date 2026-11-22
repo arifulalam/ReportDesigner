@@ -16,6 +16,10 @@
     <ProjectReference Include="../../src/ReportDesigner/ReportDesigner.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- .NET Framework: xunit shadow-copies assemblies to a temp folder, which loses the native x64/ folders (rdnext.dll, e_sqlite3.dll) -->
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- the native engine next to the test binaries (CI stages it into dotnet/native/<rid>/) -->
     <None Include="$(NativeDir)/win-x64/rdnext.dll"     Condition="Exists('$(NativeDir)/win-x64/rdnext.dll')"     Link="x64/rdnext.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(NativeDir)/win-x64/rdnext.dll"     Condition="Exists('$(NativeDir)/win-x64/rdnext.dll')"     Link="rdnext.dll"     CopyToOutputDirectory="PreserveNewest" />
