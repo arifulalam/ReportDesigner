@@ -4,6 +4,7 @@ use rdnext_core::draw::{field_display_text, merged_style, text_display_text};
 use rdnext_core::expression::evaluate;
 use rdnext_core::layout::{layout, Band, LayoutResult, MaterializedItem, RenderOptions};
 use rdnext_core::paginate::{estimate_band_height, paginate};
+use rdnext_core::render_html::render_html;
 use rdnext_core::schema::{Item, ReportDef};
 use rdnext_core::value::number_to_string;
 use rdnext_core::Value;
@@ -114,7 +115,16 @@ fn layout_conformance() {
         opts.memory_data = c["memoryData"].as_object().unwrap().iter().map(|(k, v)| (k.clone(), Arc::new(v.as_array().unwrap().iter().map(Value::from_json).collect()))).collect();
         opts.resolver = Some(&resolver);
         opts.now = Some(dates::parse_iso(c["now"].as_str().unwrap()));
-        let got = match layout(Arc::new(def), &opts) { Ok(r) => layout_trace(&r, true), Err(_) => json!({"error": true}) };
+        let laid = layout(Arc::new(def), &opts);
+        if let Ok(r) = &laid {
+            match (render_html(r), c["html"].as_str()) {
+                (Ok(h), Some(want)) => { if h != want { let at = h.bytes().zip(want.bytes()).position(|(a, b)| a != b).unwrap_or(h.len().min(want.len())); fails.push((format!("{name} (html)"), format!("differs at byte {at}: rust {:?} vs ts {:?}", h.chars().skip(at.saturating_sub(60)).take(140).collect::<String>(), want.chars().skip(at.saturating_sub(60)).take(140).collect::<String>()))); } }
+                (Err(_), None) => {}
+                (Ok(_), None) => fails.push((format!("{name} (html)"), "rust rendered but the reference failed".into())),
+                (Err(e), Some(_)) => fails.push((format!("{name} (html)"), format!("rust failed: {e}"))),
+            }
+        }
+        let got = match laid { Ok(r) => layout_trace(&r, true), Err(_) => json!({"error": true}) };
         let want = norm(c["expected"].clone());
         let got = norm(got);
         if got != want { fails.push((name.to_string(), first_diff("", &want, &got))); }

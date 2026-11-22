@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { layout, type Band, type LayoutResult, type MaterializedItem } from '../packages/core/src/layout.ts';
 import { paginate, estimateBandHeight } from '../packages/core/src/paginate.ts';
+import { renderHtml } from '../packages/core/src/render-html.ts';
 import { mergedStyle, textDisplayText, fieldDisplayText } from '../packages/core/src/draw.ts';
 import { evaluate } from '../packages/core/src/expression.ts';
 import type { ReportDef } from '../packages/core/src/schema.ts';
@@ -183,6 +184,59 @@ cases.push({
   } as unknown as ReportDef },
   memoryData: { d: rowsMixed.slice(0, 3), s: rowsMixed },
 });
+const sales = [
+  { Region: 'North', Q: 'Q1', Amt: 120.5, Flag: true, Img: 'a&b.png', Code: 'AB-12' },
+  { Region: 'South', Q: 'Q1', Amt: 80, Flag: false, Img: 'x.png', Code: 'CD-34' },
+  { Region: 'North', Q: 'Q2', Amt: 2300, Flag: true, Img: 'y.png', Code: 'EF-56' },
+  { Region: 'East <1>', Q: 'Q2', Amt: 1500000, Flag: false, Img: 'z.png', Code: 'GH-78' },
+  { Region: 'South', Q: 'Q3', Amt: 45.25, Flag: true, Img: 'q.png', Code: 'IJ-90' },
+  { Region: 'West', Q: 'Q3', Amt: 0, Flag: false, Img: 'r.png', Code: 'KL-11' },
+  { Region: 'West', Q: 'Q4', Amt: 987654.321, Flag: true, Img: 's.png', Code: 'MN-22' },
+  { Region: 'a', Q: 'Q4', Amt: 1, Flag: true, Img: 't.png', Code: 'OP-33' },
+];
+const chart = (chartType: string, extra: object = {}) => ({ type: 'chart', chartType, x: 0, y: 0, width: 220, height: 130, categoryField: 'Region', valueExpression: 'Sum(Amt)', title: 'T & <' + chartType + '>', ...extra });
+cases.push({
+  name: 'all-item-types-html',
+  report: {
+    version: '1.0', name: 'All <items> & "quotes"', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A3', orientation: 'portrait', margins: { top: 20, right: 25, bottom: 30, left: 35 } },
+    sections: {
+      reportHeader: { height: 150, style: { backgroundColor: '#eef', padding: [1, 2, 3, 4], border: { top: { style: 'solid', width: 2, color: '#f00' }, bottom: { style: 'none' }, left: { width: 0.5 } } }, items: [
+        chart('bar'), { ...chart('bar', { seriesField: 'Q', title: undefined }), x: 230 }, { ...chart('line', { seriesField: 'Q', categoryField: 'Q' }), x: 460 },
+        { ...chart('area'), x: 690 }, { ...chart('pie', { categoryField: 'Q' }), y: 140 }, { ...chart('donut'), x: 230, y: 140 }, { ...chart('radar'), x: 460, y: 140 },
+        { ...chart('funnel', { title: undefined }), x: 690, y: 140 }, { ...chart('pie', { valueExpression: 'Sum(Missing)' }), y: 280 },
+        { ...chart('bar', { categoryField: 'Region', valueExpression: 'Amt' }), x: 230, y: 280 },
+        { ...chart('line', { categoryField: 'Q', valueExpression: 'Avg(Amt)' }), x: 460, y: 280 },
+      ] },
+      details: { height: 18, items: [
+        t('Row {Region} / {Q} \u2014 \u09ac\u09be\u0982\u09b2\u09be', 0, { style: { fontFamily: 'Arial', fontSize: 11, fontWeight: 700, fontStyle: 'italic', textDecoration: 'underline', color: '#123', backgroundColor: '#ffe', horizontalAlign: 'justify', verticalAlign: 'middle', padding: 2 } }),
+        f('Amt', 210, { style: { format: '#,##0.00', horizontalAlign: 'right', verticalAlign: 'bottom', border: { style: 'dashed', width: 1.5, color: '#0a0' } } }),
+        f('Flag', 300), f('Missing', 330), f('Amt', 360, { style: { format: 'yyyy-MM-dd' } }),
+        { type: 'line', x: 0, y: 14, width: 100, style: { color: '#f0f' } }, { type: 'line', direction: 'vertical', x: 110, y: 0, height: 14 },
+        { type: 'box', x: 120, y: 0, width: 20, height: 10 }, { type: 'box', x: 150, y: 0, width: 20, height: 10, style: { border: { style: 'dotted', width: 1, color: '#00f' } } },
+        { type: 'box', x: 180, y: 0, width: 20, height: 10, style: { border: { width: 3 } } },
+        { type: 'image', x: 400, y: 0, width: 20, height: 10, source: '{Img}', sizing: 'fit' }, { type: 'image', x: 430, y: 0, width: 20, height: 10, source: 'static "q".png', sizing: 'stretch' },
+        { type: 'image', x: 460, y: 0, width: 20, height: 10, source: '{Missing}' },
+        { type: 'checkbox', x: 490, y: 0, width: 12, height: 12, value: 'Flag' }, { type: 'checkbox', x: 505, y: 0, width: 12, height: 12, value: 'Amt' },
+        { type: 'barcode', x: 520, y: 0, width: 80, height: 14, value: 'Code' }, { type: 'qrcode', x: 610, y: 0, width: 40, height: 14, value: 'Code + "<&>"' },
+        { type: 'richtext', x: 660, y: 0, width: 50, height: 14, html: '<b>bold</b> & <i>it</i>' }, { type: 'sparkline', x: 720, y: 0, width: 30, height: 10, valueField: 'Amt' },
+        { type: 'pagebreak', x: 0, y: 0 },
+        { ...f('Amt', 760, { width: 0, height: 0 }), conditional: [{ expression: 'Amt > 1000', style: { color: '#c00', fontWeight: 'bold', border: { bottom: { style: 'solid', width: 1, color: '#000' } } } }, { expression: 'Amt == 0', style: { backgroundColor: '#ddd' } }] },
+      ] },
+      reportFooter: { height: 90, items: [
+        { type: 'crosstab', x: 0, y: 0, width: 300, height: 80, rows: [{ field: 'Region', label: 'Reg <ion>' }], columns: [{ field: 'Q' }], values: [{ expression: 'Sum(Amt)' }] },
+        { type: 'crosstab', x: 320, y: 0, width: 300, height: 80, rows: [{ field: 'Q' }], columns: [{ field: 'Region' }], values: [{ expression: 'Avg(Amt)', label: 'Avg' }] },
+        { type: 'crosstab', x: 640, y: 0, width: 200, height: 80, rows: [{ field: 'Region' }], columns: [{ field: 'Q' }], values: [] },
+      ] },
+    },
+    groups: [{ field: 'Region', header: { height: 14, items: [t('G {Groups.Region}')] } }],
+  } as unknown as ReportDef,
+  memoryData: { d: sales },
+});
+cases.push({
+  name: 'errors-barcode-empty',
+  report: { version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'inline', rows: [{ A: 'ok' }, { A: '' }] }], sections: { details: { height: 10, items: [{ type: 'barcode', x: 0, y: 0, width: 50, height: 10, value: 'A' }] } } } as unknown as ReportDef,
+});
 cases.push({
   name: 'errors-required-param',
   report: { version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }], parameters: [{ name: 'Must', type: 'string', required: true }], sections: { details: { height: 10, items: [] } } } as unknown as ReportDef,
@@ -209,14 +263,16 @@ cases.push({
 const out: unknown[] = [];
 for (const c of cases) {
   let expected: Record<string, unknown>;
+  let html: string | null = null;
   try {
     const result = await layout(c.report, {
       parameters: c.parameters, memoryData: c.memoryData as any, now: new Date(NOW),
       reportResolver: ref => c.reports?.[ref],
     });
     expected = layoutTrace(result, true);
+    try { html = renderHtml(result); } catch { html = null; }
   } catch { expected = { error: true }; }
-  out.push({ name: c.name, report: c.report, reports: c.reports ?? {}, memoryData: c.memoryData ?? {}, parameters: c.parameters ?? {}, now: NOW, expected });
+  out.push({ name: c.name, report: c.report, reports: c.reports ?? {}, memoryData: c.memoryData ?? {}, parameters: c.parameters ?? {}, now: NOW, expected, html });
 }
 writeFileSync(join(here, 'layout.json'), JSON.stringify({ _comment: 'Generated by conformance/layout.ts from the TypeScript reference. Do not edit by hand.', cases: out }, null, 1) + '\n');
 console.log(`${out.length} layout cases written (${out.filter((o: any) => o.expected.error).length} expected errors)`);

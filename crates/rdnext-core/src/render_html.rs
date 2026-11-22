@@ -1,0 +1,166 @@
+//! HTML renderer (port of render-html.ts). Output must match the TypeScript renderer byte for byte.
+use crate::barcode;
+use crate::charts::{chart_svg, crosstab_html, esc, esc_value};
+use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
+use crate::expression::{evaluate, EvalError};
+use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
+use crate::paginate::{paginate, Page};
+use crate::schema::{Border, BorderDef, FontWeight, Item, Padding, Style};
+use crate::value::number_to_string as n;
+use crate::value::Value;
+
+type R<T> = Result<T, EvalError>;
+
+fn border_css(b: Option<&Border>, side: Option<&str>) -> String {
+    let Some(b) = b else { return String::new() };
+    if b.style.as_deref() == Some("none") { return String::new(); }
+    let target = side.map_or("border".to_string(), |s| format!("border-{s}"));
+    format!("{target}:{}pt {} {};", n(b.width.unwrap_or(1.0)), b.style.as_deref().unwrap_or("solid"), b.color.as_deref().unwrap_or("#000"))
+}
+
+fn style_css(s: Option<&Style>) -> String {
+    let Some(s) = s else { return String::new() };
+    let mut css = String::new();
+    if let Some(v) = s.font_family.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("font-family:{v};")); }
+    if let Some(v) = s.font_size.filter(|v| *v != 0.0) { css.push_str(&format!("font-size:{}pt;", n(v))); }
+    match &s.font_weight {
+        Some(FontWeight::Keyword(k)) if !k.is_empty() => css.push_str(&format!("font-weight:{k};")),
+        Some(FontWeight::Number(w)) if *w != 0.0 => css.push_str(&format!("font-weight:{};", n(*w))),
+        _ => {}
+    }
+    if let Some(v) = s.font_style.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("font-style:{v};")); }
+    if let Some(v) = s.text_decoration.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("text-decoration:{v};")); }
+    if let Some(v) = s.color.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("color:{v};")); }
+    if let Some(v) = s.background_color.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("background-color:{v};")); }
+    if let Some(v) = s.horizontal_align.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("text-align:{v};")); }
+    if let Some(v) = s.vertical_align.as_deref().filter(|v| !v.is_empty()) {
+        let j = match v { "middle" => "center", "bottom" => "flex-end", _ => "flex-start" };
+        css.push_str(&format!("display:flex;flex-direction:column;justify-content:{j};"));
+    }
+    match &s.padding {
+        Some(Padding::Sides(p)) => css.push_str(&format!("padding:{};", p.iter().map(|x| format!("{}pt", n(*x))).collect::<Vec<_>>().join(" "))),
+        Some(Padding::All(p)) => css.push_str(&format!("padding:{}pt;", n(*p))),
+        None => {}
+    }
+    match &s.border {
+        Some(BorderDef::Uniform(b)) => {
+            // an empty object has none of style/width/color, so the reference treats it as "sides"
+            if b.style.is_some() || b.width.is_some() || b.color.is_some() { css.push_str(&border_css(Some(b), None)); }
+        }
+        Some(BorderDef::Sides(b)) => {
+            css.push_str(&border_css(b.top.as_ref(), Some("top")));
+            css.push_str(&border_css(b.right.as_ref(), Some("right")));
+            css.push_str(&border_css(b.bottom.as_ref(), Some("bottom")));
+            css.push_str(&border_css(b.left.as_ref(), Some("left")));
+        }
+        None => {}
+    }
+    css
+}
+
+fn item_html(item: &Item, mi: &MaterializedItem) -> R<String> {
+    let ctx = &mi.ctx;
+    let st = merged_style(item, ctx)?;
+    let base = item.base();
+    let mut css = format!("position:absolute;left:{}pt;top:{}pt;", n(base.x.unwrap_or(0.0)), n(base.y.unwrap_or(0.0)));
+    if let Some(w) = base.width.filter(|w| *w != 0.0) { css.push_str(&format!("width:{}pt;", n(w))); }
+    if let Some(h) = base.height.filter(|h| *h != 0.0) { css.push_str(&format!("min-height:{}pt;", n(h))); }
+    css.push_str(&style_css(st.as_ref()));
+
+    Ok(match item {
+        Item::Text { text, .. } => format!("<div style=\"{css}\">{}</div>", esc(&text_display_text(text, ctx)?)),
+        Item::Field { value, .. } => format!("<div style=\"{css}\">{}</div>", esc(&field_display_text(value, ctx, st.as_ref())?)),
+        Item::Line { .. } => format!("<div style=\"{css}border-top:1pt solid {};\"></div>", st.as_ref().and_then(|s| s.color.as_deref()).unwrap_or("#000")),
+        Item::Box { .. } => {
+            let has_style_key = matches!(st.as_ref().and_then(|s| s.border.as_ref()), Some(BorderDef::Uniform(b)) if b.style.is_some());
+            format!("<div style=\"{css}border:{}\"></div>", if has_style_key { "" } else { "1pt solid #000" })
+        }
+        Item::Image { source, sizing, .. } => {
+            let src = if source.starts_with('{') { evaluate(&source[1..source.len().saturating_sub(1).max(1)], ctx)? } else { Value::str(source) };
+            let fit = match sizing.as_deref() { Some("fit") => "contain", Some("stretch") => "fill", _ => "cover" };
+            format!("<img src=\"{}\" style=\"{css}object-fit:{fit};\"/>", esc_value(&src))
+        }
+        Item::Checkbox { value, .. } => format!("<div style=\"{css}\">{}</div>", if evaluate(value, ctx)?.js_truthy() { "☑" } else { "☐" }),
+        Item::Barcode(b) => {
+            let v = evaluate(&b.value, ctx)?;
+            let s = if v.is_nullish() { String::new() } else { v.to_js_string() };
+            let svg = barcode::svg(&s, b.base.width.unwrap_or(120.0), b.base.height.unwrap_or(24.0)).map_err(EvalError)?;
+            format!("<div style=\"{css}\">{svg}</div>")
+        }
+        Item::Qrcode(b) => format!("<div style=\"{css}font-family:monospace;border:1pt dashed #999;text-align:center;\">[QR] {}</div>", esc_value(&evaluate(&b.value, ctx)?)),
+        Item::Chart { .. } => format!("<div style=\"{css}\">{}</div>", chart_svg(item, ctx, base.width.unwrap_or(300.0), base.height.unwrap_or(180.0))?),
+        Item::Crosstab { .. } => format!("<div style=\"{css}\">{}</div>", crosstab_html(item, ctx)?),
+        Item::Subreport { .. } => match &mi.sub {
+            None => format!("<div style=\"{css}border:1pt dotted #99c;color:#99c;font-size:8pt;\">[subreport unavailable]</div>"),
+            Some(sub) => {
+                let sub_w = base.width.unwrap_or_else(|| page_metrics(&sub.def).content_width);
+                let inner = sub.bands.iter().map(|b| band_html(sub, b, sub_w)).collect::<R<Vec<_>>>()?.join("\n");
+                format!("<div style=\"{css}border:1pt solid #b8c2dd;overflow:hidden;\">\n        <div style=\"width:{}pt;\">{inner}</div>\n      </div>", n(sub_w))
+            }
+        },
+        Item::Sparkline { .. } => format!("<div style=\"{css}\">[sparkline]</div>"),
+        Item::Richtext { html, .. } => format!("<div style=\"{css}\">{html}</div>"),
+        Item::Pagebreak { .. } => "<div style=\"page-break-after:always;\"></div>".to_string(),
+    })
+}
+
+fn band_class(t: BandType) -> &'static str {
+    match t {
+        BandType::ReportHeader => "rdn-report-header", BandType::PageHeader => "rdn-page-header", BandType::GroupHeader => "rdn-group-header",
+        BandType::Details => "rdn-details", BandType::GroupFooter => "rdn-group-footer", BandType::PageFooter => "rdn-page-footer", BandType::ReportFooter => "rdn-report-footer",
+    }
+}
+
+fn band_html(result: &LayoutResult, band: &Band, page_width: f64) -> R<String> {
+    let section = result.section(band.section).ok_or_else(|| EvalError("band without section".into()))?;
+    let mut h = section.height.unwrap_or(0.0);
+    for mi in &band.items {
+        let Some(it) = section.items.get(mi.index) else { continue };
+        let ih = if matches!(it, Item::Subreport { .. }) && mi.sub.is_some() { 0.0 } else { it.base().height.unwrap_or(0.0) };
+        let bottom = it.base().y.unwrap_or(0.0) + ih;
+        if bottom > h { h = bottom; }
+    }
+    let section_css = format!("position:relative;width:{}pt;min-height:{}pt;{}", n(page_width), n(h), style_css(section.style.as_ref()));
+    let mut parts = vec![];
+    for mi in &band.items {
+        let Some(it) = section.items.get(mi.index) else { continue };
+        parts.push(item_html(it, mi)?);
+    }
+    let body = parts.join("\n      ");
+    let g_attr = match band.group_name.as_deref().filter(|g| !g.is_empty()) {
+        Some(g) => format!(" data-group=\"{}\" data-value=\"{}\"", esc(g), esc_value(band.group_value.as_ref().unwrap_or(&Value::Undefined))),
+        None => String::new(),
+    };
+    Ok(format!("    <div class=\"rdn-band {}\"{g_attr} style=\"{section_css}\">\n      {body}\n    </div>", band_class(band.kind)))
+}
+
+fn page_html(result: &LayoutResult, page: &Page, content_w: f64) -> R<String> {
+    let mut parts: Vec<String> = vec![];
+    if let Some(h) = &page.page_header { parts.push(band_html(result, h, content_w)?); }
+    parts.push(page.bands.iter().map(|&i| band_html(result, &result.bands[i], content_w)).collect::<R<Vec<_>>>()?.join("\n"));
+    if let Some(f) = &page.page_footer { parts.push(band_html(result, f, content_w)?); }
+    Ok(format!("  <div class=\"rdn-page\" data-page=\"{}\">\n{}\n  </div>", page.number, parts.join("\n")))
+}
+
+pub fn render_html(result: &LayoutResult) -> R<String> {
+    let m = page_metrics(&result.def);
+    let pg = paginate(result);
+    let pages = pg.pages.iter().map(|p| page_html(result, p, m.content_width)).collect::<R<Vec<_>>>()?.join("\n");
+    let title = esc(result.def.name.as_deref().unwrap_or("Report"));
+    Ok(format!("<!DOCTYPE html>
+<html><head><meta charset=\"utf-8\">
+<title>{title}</title>
+<style>
+  body {{ background:#eee; margin:0; padding:16pt; font-family:'Segoe UI',Arial,sans-serif; }}
+  .rdn-page {{ background:#fff; margin:0 auto 16pt; box-shadow:0 1pt 4pt rgba(0,0,0,.3);
+              width:{w}pt; height:{h}pt; box-sizing:border-box;
+              padding:{mt}pt {mr}pt {mb}pt {ml}pt;
+              display:flex; flex-direction:column; overflow:hidden; }}
+  .rdn-band {{ overflow:hidden; page-break-inside:avoid; }}
+  .rdn-details {{ border-bottom:0.25pt solid #eee; }}
+  .rdn-page-footer {{ margin-top:auto; }}
+  @media print {{ body {{ background:#fff; padding:0; }} .rdn-page {{ box-shadow:none; margin:0; page-break-after:always; }} }}
+</style></head><body>
+{pages}
+</body></html>", w = n(m.width), h = n(m.height), mt = n(m.margin_top), mr = n(m.margin_right), mb = n(m.margin_bottom), ml = n(m.margin_left)))
+}

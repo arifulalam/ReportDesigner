@@ -25,3 +25,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - `conformance/layout.json`: 14 layout + pagination traces from the TypeScript reference (invoice sample, nested groups, mixed-type sorts, subreports, 6-page report, error cases); Rust matches all of them.
 - Reference change: group keys are now sorted with the same type-aware comparison as detail sorts (previously by string, so 999 sorted after 2026). `compareValues` stringifies Dates in the ISO UTC form.
 - Rust uses its own stable merge sort, because `slice::sort_by` may panic on inconsistent comparators such as mixed-type columns.
+
+## 0.1.3 — Rust HTML renderer
+
+- Rust: `render_html` plus `charts` (bar, line, area, pie, donut, placeholders for the roadmap chart types, crosstab) and `barcode` (Code 128). Trigonometry uses `libm` so SVG coordinates match V8 bit for bit.
+- The Rust HTML for the invoice sample is identical, byte for byte, to `packages/core/test/golden/invoice.html`.
+- `conformance/layout.json` now also stores the reference HTML of every case, including a new report that uses every item type, style option and chart type; 16 cases, all matching.

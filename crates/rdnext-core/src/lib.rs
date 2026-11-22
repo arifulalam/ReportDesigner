@@ -1,5 +1,7 @@
 //! ReportDesigner core (Rust). Behaviour is specified by the TypeScript reference
 //! implementation and the vectors in `conformance/`.
+pub mod barcode;
+pub mod charts;
 pub mod data;
 pub mod dates;
 pub mod draw;
@@ -7,6 +9,7 @@ pub mod expression;
 pub mod features;
 pub mod layout;
 pub mod paginate;
+pub mod render_html;
 pub mod schema;
 pub mod value;
 

@@ -1,0 +1,266 @@
+//! SVG charts and crosstab (port of charts.ts). Trig comes from `libm` (fdlibm-derived, like V8).
+use crate::expression::{evaluate, get_path, interpolate, key_of, EvalContext, EvalError, Key};
+use crate::schema::Item;
+use crate::value::{js_to_fixed, number_to_string as n, Value};
+use std::collections::HashMap;
+use std::sync::Arc;
+
+type R<T> = Result<T, EvalError>;
+
+pub fn esc(s: &str) -> String { s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;") }
+/// esc(String(v ?? ''))
+pub fn esc_value(v: &Value) -> String { if v.is_nullish() { String::new() } else { esc(&v.to_js_string()) } }
+
+pub struct ChartData { pub categories: Vec<String>, pub series: Vec<(String, Vec<f64>)> }
+
+fn row_ctx(ctx: &EvalContext, r: &Value) -> EvalContext { EvalContext { row: Some(r.clone()), ..ctx.clone() } }
+fn rows_ctx(ctx: &EvalContext, rows: Vec<Value>) -> EvalContext { EvalContext { rows: Some(Arc::new(rows)), ..ctx.clone() } }
+fn key_value(field: &str, r: &Value, ctx: &EvalContext) -> R<Value> {
+    if field.contains('(') { evaluate(field, &row_ctx(ctx, r)) } else { Ok(get_path(r, field)) }
+}
+fn num_or_zero(v: f64) -> f64 { if v.is_nan() { 0.0 } else { v } }
+
+pub fn chart_data(category_field: &str, series_field: Option<&str>, value_expression: &str, ctx: &EvalContext) -> R<ChartData> {
+    let rows: Vec<Value> = ctx.rows.as_ref().map(|r| r.to_vec()).unwrap_or_default();
+    let mut cat_order: Vec<Value> = vec![];
+    let mut cat_rows: Vec<Vec<Value>> = vec![];
+    let mut cat_idx: HashMap<Key, usize> = HashMap::new();
+    for r in &rows {
+        let key = key_value(category_field, r, ctx)?;
+        let k = key_of(&key);
+        match cat_idx.get(&k) {
+            Some(&i) => cat_rows[i].push(r.clone()),
+            None => { cat_idx.insert(k, cat_order.len()); cat_order.push(key); cat_rows.push(vec![r.clone()]); }
+        }
+    }
+    let series_field = series_field.filter(|s| !s.is_empty());
+    let mut series_names: Vec<Value> = vec![];
+    let mut seen: HashMap<Key, ()> = HashMap::new();
+    for bucket in &cat_rows {
+        for r in bucket {
+            let skey = match series_field { Some(f) => key_value(f, r, ctx)?, None => Value::str("__single__") };
+            if seen.insert(key_of(&skey), ()).is_none() { series_names.push(skey); }
+            // evaluated for its errors only: the per-bucket pass below recomputes the values
+            evaluate(value_expression, &rows_ctx(&row_ctx(ctx, r), vec![r.clone()]))?;
+        }
+    }
+    let mut series = vec![];
+    for sname in &series_names {
+        let mut values = vec![];
+        for bucket in &cat_rows {
+            let mut s_rows = vec![];
+            match series_field {
+                Some(f) => { for r in bucket { if key_value(f, r, ctx)?.strict_eq(sname) { s_rows.push(r.clone()); } } }
+                None => s_rows = bucket.clone(),
+            }
+            let agg: f64 = if value_expression.contains('(') {
+                num_or_zero(evaluate(value_expression, &rows_ctx(ctx, s_rows))?.to_number())
+            } else {
+                let first = s_rows.first().cloned().unwrap_or_else(|| Value::Object(Arc::new(Default::default())));
+                let x = get_path(&first, value_expression).to_number();
+                if x.is_nan() || x == 0.0 { 0.0 } else { x }
+            };
+            values.push(agg);
+        }
+        series.push((sname.to_js_string(), values));
+    }
+    Ok(ChartData { categories: cat_order.iter().map(|c| c.to_js_string()).collect(), series })
+}
+
+const PALETTE: [&str; 10] = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#ff9da7", "#9c755f", "#bab0ac"];
+fn pal(i: usize) -> &'static str { PALETTE[i % PALETTE.len()] }
+
+pub fn chart_svg(item: &Item, ctx: &EvalContext, w: f64, h: f64) -> R<String> {
+    let Item::Chart { chart_type, category_field, series_field, value_expression, title, .. } = item else { return Ok(String::new()) };
+    let data = chart_data(category_field, series_field.as_deref(), value_expression, ctx)?;
+    let title = match title.as_deref().filter(|t| !t.is_empty()) { Some(t) => interpolate(t, ctx)?, None => String::new() };
+    Ok(match chart_type.as_str() {
+        "pie" | "donut" => pie_svg(&data, w, h, &title, chart_type == "donut"),
+        "line" | "area" => line_svg(&data, w, h, &title, chart_type == "area"),
+        "radar" | "scatter" | "funnel" | "gauge" | "gantt" | "histogram" | "heatmap" | "treemap" | "sankey" | "waterfall" => placeholder_svg(w, h, &format!("{} chart (roadmap)", chart_type), &title),
+        _ => bar_svg(&data, w, h, &title),
+    })
+}
+
+fn header(title: &str, w: f64) -> String {
+    if title.is_empty() { String::new() } else { format!("<text x=\"{}\" y=\"14\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"bold\" fill=\"#333\">{}</text>", n(w / 2.0), esc(title)) }
+}
+
+fn fmt_tick(v: f64) -> String {
+    if v.abs() >= 1_000_000.0 { return format!("{}M", js_to_fixed(v / 1_000_000.0, 1)); }
+    if v.abs() >= 1_000.0 { return format!("{}k", js_to_fixed(v / 1_000.0, 1)); }
+    n(crate::expression::js_round(v * 100.0) / 100.0)
+}
+
+fn max_abs(data: &ChartData) -> f64 {
+    let mut m = 1e-9f64;
+    for (_, vs) in &data.series { for v in vs { let a = v.abs(); if a.is_nan() { return f64::NAN; }
+            if a > m { m = a; } } }
+    m
+}
+
+fn x_labels(g: &mut String, data: &ChartData, nats: usize, xs: impl Fn(usize) -> f64, base: f64) {
+    let rot = nats > 6;
+    for (ci, c) in data.categories.iter().enumerate() {
+        let x = xs(ci);
+        if rot {
+            g.push_str(&format!("<text x=\"{x}\" y=\"{y}\" text-anchor=\"end\" font-size=\"8\" fill=\"#444\" transform=\"rotate(-40 {x} {y})\">{c}</text>", x = n(x), y = n(base + 8.0), c = esc(c)));
+        } else {
+            g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#444\">{}</text>", n(x), n(base + 12.0), esc(c)));
+        }
+    }
+}
+
+fn bar_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
+    let (mt, mr, mb, ml) = (if title.is_empty() { 10.0 } else { 24.0 }, 12.0, 34.0, 46.0);
+    let iw = 10f64.max(w - ml - mr);
+    let ih = 10f64.max(h - mt - mb);
+    let ncats = data.categories.len().max(1);
+    let max_v = max_abs(data);
+    let slot = iw / ncats as f64;
+    let bar_w = 4f64.max((slot * 0.7) / data.series.len() as f64);
+    let ticks = 4;
+    let mut g = String::new();
+    for t in 0..=ticks {
+        let v = (max_v / ticks as f64) * t as f64;
+        let y = mt + ih - (v / max_v) * ih;
+        g.push_str(&format!("<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#e5e5e5\" stroke-width=\"1\"/>", n(ml), n(y), n(ml + iw), n(y)));
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"end\" font-size=\"8\" fill=\"#666\">{}</text>", n(ml - 4.0), n(y + 3.0), fmt_tick(v)));
+    }
+    for (si, (_, vs)) in data.series.iter().enumerate() {
+        for (ci, v) in vs.iter().enumerate() {
+            let x = ml + ci as f64 * slot + slot * 0.15 + si as f64 * bar_w;
+            let bh = (v.abs() / max_v) * ih;
+            g.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", n(x), n(mt + ih - bh), n(bar_w - 1.0), n(0.5f64.max(bh)), pal(si)));
+        }
+    }
+    x_labels(&mut g, data, ncats, |ci| ml + ci as f64 * slot + slot / 2.0, mt + ih);
+    if data.series.len() > 1 { g.push_str(&legend(&data.series.iter().map(|s| s.0.clone()).collect::<Vec<_>>(), ml, mt + ih + 24.0)); }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">{}{}</svg>", header(title, w), g, w = n(w), h = n(h))
+}
+
+fn line_svg(data: &ChartData, w: f64, h: f64, title: &str, area: bool) -> String {
+    let (mt, mr, mb, ml) = (if title.is_empty() { 10.0 } else { 24.0 }, 12.0, 34.0, 46.0);
+    let iw = 10f64.max(w - ml - mr);
+    let ih = 10f64.max(h - mt - mb);
+    let ncats = data.categories.len().max(1);
+    let max_v = max_abs(data);
+    let px = |ci: usize| ml + if ncats == 1 { iw / 2.0 } else { (ci as f64 / (ncats - 1) as f64) * iw };
+    let py = |v: f64| mt + ih - (v / max_v) * ih;
+    let mut g = String::new();
+    for t in 0..=4 {
+        let v = (max_v / 4.0) * t as f64;
+        g.push_str(&format!("<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#e5e5e5\"/>", n(ml), n(py(v)), n(ml + iw), n(py(v))));
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"end\" font-size=\"8\" fill=\"#666\">{}</text>", n(ml - 4.0), n(py(v) + 3.0), fmt_tick(v)));
+    }
+    for (si, (_, vs)) in data.series.iter().enumerate() {
+        let pts = vs.iter().enumerate().map(|(ci, v)| format!("{},{}", n(px(ci)), n(py(*v)))).collect::<Vec<_>>().join(" ");
+        if area { g.push_str(&format!("<polygon points=\"{},{} {} {},{}\" fill=\"{}\" opacity=\"0.25\"/>", n(ml), n(mt + ih), pts, n(ml + iw), n(mt + ih), pal(si))); }
+        g.push_str(&format!("<polyline points=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\"/>", pts, pal(si)));
+        for (ci, v) in vs.iter().enumerate() { g.push_str(&format!("<circle cx=\"{}\" cy=\"{}\" r=\"2.5\" fill=\"{}\"/>", n(px(ci)), n(py(*v)), pal(si))); }
+    }
+    x_labels(&mut g, data, ncats, px, mt + ih);
+    if data.series.len() > 1 { g.push_str(&legend(&data.series.iter().map(|s| s.0.clone()).collect::<Vec<_>>(), ml, mt + ih + 24.0)); }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">{}{}</svg>", header(title, w), g, w = n(w), h = n(h))
+}
+
+fn pie_svg(data: &ChartData, w: f64, h: f64, title: &str, donut: bool) -> String {
+    let empty = vec![];
+    let vals = data.series.first().map_or(&empty, |s| &s.1);
+    let total = vals.iter().fold(0.0, |a, b| a + b.abs());
+    let cx = w / 2.0;
+    let cy = if title.is_empty() { h / 2.0 } else { h / 2.0 + 8.0 };
+    let r = w.min(h) / 2.0 - 20.0;
+    let mut g = header(title, w);
+    if total <= 0.0 { return format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g); }
+    let mut a0 = -std::f64::consts::PI / 2.0;
+    for (i, v) in vals.iter().enumerate() {
+        let frac = v.abs() / total;
+        let a1 = a0 + frac * 2.0 * std::f64::consts::PI;
+        let large = if frac > 0.5 { 1 } else { 0 };
+        let (x0, y0) = (cx + r * libm::cos(a0), cy + r * libm::sin(a0));
+        let (x1, y1) = (cx + r * libm::cos(a1), cy + r * libm::sin(a1));
+        if donut {
+            let r_in = r * 0.55;
+            let (xi1, yi1) = (cx + r_in * libm::cos(a1), cy + r_in * libm::sin(a1));
+            let (xi0, yi0) = (cx + r_in * libm::cos(a0), cy + r_in * libm::sin(a0));
+            g.push_str(&format!("<path d=\"M {} {} A {r} {r} 0 {large} 1 {} {} L {} {} A {ri} {ri} 0 {large} 0 {} {} Z\" fill=\"{}\"/>", n(x0), n(y0), n(x1), n(y1), n(xi1), n(yi1), n(xi0), n(yi0), pal(i), r = n(r), ri = n(r_in)));
+        } else {
+            g.push_str(&format!("<path d=\"M {} {} L {} {} A {r} {r} 0 {large} 1 {} {} Z\" fill=\"{}\"/>", n(cx), n(cy), n(x0), n(y0), n(x1), n(y1), pal(i), r = n(r)));
+        }
+        let am = (a0 + a1) / 2.0;
+        let (lx, ly) = (cx + (r + 12.0) * libm::cos(am), cy + (r + 12.0) * libm::sin(am));
+        let label = data.categories.get(i).map_or(String::new(), |c| esc(c));
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"{}\" font-size=\"8\" fill=\"#444\">{} {}%</text>", n(lx), n(ly), if libm::cos(am) > 0.0 { "start" } else { "end" }, label, n(crate::expression::js_round(frac * 100.0))));
+        a0 = a1;
+    }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+fn legend(names: &[String], x: f64, y: f64) -> String {
+    names.iter().enumerate().map(|(i, nm)| format!("<rect x=\"{}\" y=\"{}\" width=\"8\" height=\"8\" fill=\"{}\"/><text x=\"{}\" y=\"{}\" font-size=\"8\" fill=\"#444\">{}</text>", n(x + i as f64 * 90.0), n(y), pal(i), n(x + i as f64 * 90.0 + 12.0), n(y + 8.0), esc(nm))).collect()
+}
+
+fn placeholder_svg(w: f64, h: f64, label: &str, title: &str) -> String {
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">\n  <rect x=\"0.5\" y=\"0.5\" width=\"{}\" height=\"{}\" fill=\"#fafafa\" stroke=\"#ccc\"/>\n  {}\n  <text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"10\" fill=\"#999\">{}</text></svg>",
+        n(w - 1.0), n(h - 1.0), header(title, w), n(w / 2.0), n(h / 2.0), esc(label), w = n(w), h = n(h))
+}
+
+// ---------- crosstab ----------
+pub struct Crosstab { pub columns: Vec<String>, pub rows: Vec<(String, Vec<f64>, f64)>, pub col_totals: Vec<f64>, pub grand_total: f64 }
+
+pub fn crosstab_data(item: &Item, ctx: &EvalContext) -> R<Crosstab> {
+    let Item::Crosstab { rows: rdefs, columns: cdefs, values, .. } = item else { return Ok(Crosstab { columns: vec![], rows: vec![], col_totals: vec![], grand_total: 0.0 }) };
+    let rows: Vec<Value> = ctx.rows.as_ref().map(|r| r.to_vec()).unwrap_or_default();
+    let row_field = rdefs.first().map_or("", |r| r.field.as_str());
+    let col_field = cdefs.first().map_or("", |c| c.field.as_str());
+    let val_expr = values.first().map_or("Count()", |v| v.expression.as_str());
+
+    let mut row_keys: Vec<Value> = vec![];
+    let mut col_keys: Vec<Value> = vec![];
+    let mut col_idx: HashMap<Key, usize> = HashMap::new();
+    let mut row_idx: HashMap<Key, usize> = HashMap::new();
+    let mut cells: Vec<HashMap<usize, Vec<Value>>> = vec![];
+    for r in &rows {
+        let rk = key_value(row_field, r, ctx)?;
+        let ck = key_value(col_field, r, ctx)?;
+        let ri = *row_idx.entry(key_of(&rk)).or_insert_with(|| { row_keys.push(rk.clone()); cells.push(HashMap::new()); row_keys.len() - 1 });
+        let ci = *col_idx.entry(key_of(&ck)).or_insert_with(|| { col_keys.push(ck.clone()); col_keys.len() - 1 });
+        cells[ri].entry(ci).or_default().push(r.clone());
+    }
+    let mut t = Crosstab { columns: col_keys.iter().map(|c| c.to_js_string()).collect(), rows: vec![], col_totals: vec![0.0; col_keys.len()], grand_total: 0.0 };
+    for (ri, rk) in row_keys.iter().enumerate() {
+        let mut cs = vec![];
+        for ci in 0..col_keys.len() {
+            let bucket = cells[ri].get(&ci).cloned().unwrap_or_default();
+            let v = if val_expr.contains('(') {
+                let x = evaluate(val_expr, &rows_ctx(ctx, bucket))?.to_number();
+                if x.is_nan() || x == 0.0 { 0.0 } else { x }
+            } else {
+                let first = bucket.first().cloned().unwrap_or_else(|| Value::Object(Arc::new(Default::default())));
+                let x = get_path(&first, val_expr).to_number();
+                if x.is_nan() || x == 0.0 { 0.0 } else { x }
+            };
+            cs.push(v);
+        }
+        let total = cs.iter().fold(0.0, |a, b| a + b);
+        for (i, c) in cs.iter().enumerate() { t.col_totals[i] += c; }
+        t.grand_total += total;
+        t.rows.push((rk.to_js_string(), cs, total));
+    }
+    Ok(t)
+}
+
+pub fn crosstab_html(item: &Item, ctx: &EvalContext) -> R<String> {
+    let Item::Crosstab { rows: rdefs, columns: cdefs, .. } = item else { return Ok(String::new()) };
+    let t = crosstab_data(item, ctx)?;
+    let fmt = |v: f64| if v.fract() == 0.0 && v.is_finite() { n(v) } else { js_to_fixed(v, 2) };
+    let label = |d: Option<&crate::schema::CrosstabAxis>| d.map_or(String::new(), |a| esc(a.label.as_deref().unwrap_or(&a.field)));
+    let th = format!("<th style=\"background:#eef1f8;border:0.5pt solid #b8c2dd;padding:3pt 6pt;font-size:9pt;text-align:left;\">{} \\ {}</th>", label(rdefs.first()), label(cdefs.first()));
+    let col_head: String = t.columns.iter().map(|c| format!("<th style=\"background:#eef1f8;border:0.5pt solid #b8c2dd;padding:3pt 6pt;font-size:9pt;text-align:right;\">{}</th>", esc(c))).collect();
+    let body: String = t.rows.iter().map(|(k, cells, total)| format!("\n    <tr><td style=\"border:0.5pt solid #ccc;padding:3pt 6pt;font-size:9pt;font-weight:bold;\">{}</td>{}<td style=\"border:0.5pt solid #ccc;padding:3pt 6pt;font-size:9pt;text-align:right;background:#f6f8fd;font-weight:bold;\">{}</td></tr>",
+        esc(k), cells.iter().map(|c| format!("<td style=\"border:0.5pt solid #ccc;padding:3pt 6pt;font-size:9pt;text-align:right;\">{}</td>", fmt(*c))).collect::<String>(), fmt(*total))).collect();
+    let totals = format!("<tr><td style=\"border:0.5pt solid #b8c2dd;padding:3pt 6pt;font-size:9pt;font-weight:bold;background:#eef1f8;\">Total</td>{}<td style=\"border:0.5pt solid #b8c2dd;padding:3pt 6pt;font-size:9pt;text-align:right;background:#e2e8f7;font-weight:bold;\">{}</td></tr>",
+        t.col_totals.iter().map(|c| format!("<td style=\"border:0.5pt solid #b8c2dd;padding:3pt 6pt;font-size:9pt;text-align:right;background:#eef1f8;font-weight:bold;\">{}</td>", fmt(*c))).collect::<String>(), fmt(t.grand_total));
+    Ok(format!("<table style=\"border-collapse:collapse;\">{th}{col_head}{body}{totals}</table>"))
+}

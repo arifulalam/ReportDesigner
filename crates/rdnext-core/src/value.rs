@@ -44,6 +44,11 @@ impl Value {
         }
     }
 
+    /// plain JavaScript truthiness (NaN is falsy here, unlike `truthy()` used by the expression evaluator)
+    pub fn js_truthy(&self) -> bool {
+        match self { Value::Num(n) => *n != 0.0 && !n.is_nan(), o => o.truthy() }
+    }
+
     /// JS `Number(v)`
     pub fn to_number(&self) -> f64 {
         match self {
@@ -182,4 +187,11 @@ pub fn to_fixed(x: f64, dec: usize) -> String {
         }
     }
     format!("{:.*}", dec, x)
+}
+
+/// JS `x.toFixed(d)` for any finite or non-finite x (d in 0..=100)
+pub fn js_to_fixed(x: f64, d: usize) -> String {
+    if x.is_nan() { return "NaN".into(); }
+    if x.abs() >= 1e21 || x.is_infinite() { return number_to_string(x); }
+    if x < 0.0 { format!("-{}", to_fixed(-x, d)) } else { to_fixed(x, d) }
 }
