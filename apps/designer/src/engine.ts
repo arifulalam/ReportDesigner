@@ -33,11 +33,18 @@ function tsEngine(): Engine {
 
 async function wasmEngine(): Promise<Engine | null> {
   try {
-    const url = `${import.meta.env.BASE_URL}pkg/rdnext_wasm.js`;
-    const head = await fetch(url, { method: 'HEAD' });
-    if (!head.ok || (head.headers.get('content-type') ?? '').includes('text/html')) return null; // SPA fallback page, not the module
-    const m = await import(/* @vite-ignore */ url);
-    await m.default();
+    const base = `${import.meta.env.BASE_URL}pkg/`;
+    // Vite refuses `import()` of files in /public, so fetch the glue code and import it from a Blob URL;
+    // the .wasm file is then passed to init() explicitly (import.meta.url is the blob URL there).
+    const res = await fetch(`${base}rdnext_wasm.js`);
+    const type = res.headers.get('content-type') ?? '';
+    if (!res.ok || type.includes('text/html')) return null; // missing: the dev server answered with the SPA page
+    const code = await res.text();
+    if (code.trimStart().startsWith('<')) return null;
+    const blob = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    const m = await import(/* @vite-ignore */ blob);
+    URL.revokeObjectURL(blob);
+    await m.default({ module_or_path: new URL(`${base}rdnext_wasm_bg.wasm`, window.location.href) });
     const e = new m.Engine();
     const body = (r: RenderRequest) => JSON.stringify({ report: r.report, data: r.data, parameters: r.parameters, subreports: r.subreports, now: r.now ?? new Date().toISOString() });
     return {
@@ -46,7 +53,7 @@ async function wasmEngine(): Promise<Engine | null> {
       pdf: async (r) => e.renderPdf(body(r)),
       addFont: (bytes, family) => e.addFont(bytes, family),
     };
-  } catch { return null; }
+  } catch (err) { console.warn('WebAssembly engine not loaded, using the TypeScript reference engine:', err); return null; }
 }
 
 export async function loadEngine(): Promise<Engine> {
