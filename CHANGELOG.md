@@ -92,3 +92,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - Subreport items: choose or create a subreport, edit parameter links, mark on-demand, and open the subreport in the same designer (banner with "Back to report"; changes are written back to the subreport list).
 - Crosstab items: row, column and value editors. Sparkline: value field and style.
+
+## 0.2.3 — release pipeline
+
+- `.github/workflows/release.yml`: native libraries for linux-x64/arm64, win-x64/x86, osx-arm64/x64; packages with bundled libraries (npm, PyPI, NuGet, Java jar, PHP zip); install-and-render verification on three operating systems; GitHub release and opt-in registry publishing on a `v*` tag.
+- `scripts/stage-natives.mjs`, `scripts/set-version.mjs`, `sdk/smoke/*`, `RELEASING.md`.
+- .NET package now also carries linux-arm64 and osx-x64; Python picks the 32-bit library on 32-bit Python under 64-bit Windows.

@@ -20,4 +20,15 @@ The data-source callback receives the source definition and the report parameter
 
 Library lookup order: `RDNEXT_LIB` env var, then `native/<platform>-<arch>/` next to the package, then `target/release/` (repo checkout), then the system search path.
 
+## Installing a release
+
+Packages carry the native library for Windows (x64, x86), Linux (x64, arm64) and macOS (arm64, x64); nothing else to install.
+
+```
+npm install @reportdesigner/node          # Node 18+
+pip install reportdesigner                # Python 3.8+
+dotnet add package ReportDesigner         # .NET Framework 4.6.1+ / .NET 6+
+```
+Java: add the jar from the GitHub release (JNA is its only dependency). PHP: unzip `reportdesigner-php-<version>.zip` and `require` its `src/`, or `composer require reportdesigner/reportdesigner` and copy the zip's `native/` folder next to it. See `RELEASING.md` for how releases are made.
+
 Run everything: `cargo build -p rdnext-capi --release && sdk/test-all.sh`

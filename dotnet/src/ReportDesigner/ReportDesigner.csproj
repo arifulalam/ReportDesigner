@@ -22,7 +22,9 @@
     <None Include="$(NativeDir)/win-x64/rdnext.dll"       Condition="Exists('$(NativeDir)/win-x64/rdnext.dll')"       Pack="true" PackagePath="runtimes/win-x64/native/" />
     <None Include="$(NativeDir)/win-x86/rdnext.dll"       Condition="Exists('$(NativeDir)/win-x86/rdnext.dll')"       Pack="true" PackagePath="runtimes/win-x86/native/" />
     <None Include="$(NativeDir)/linux-x64/librdnext.so"   Condition="Exists('$(NativeDir)/linux-x64/librdnext.so')"   Pack="true" PackagePath="runtimes/linux-x64/native/" />
+    <None Include="$(NativeDir)/linux-arm64/librdnext.so" Condition="Exists('$(NativeDir)/linux-arm64/librdnext.so')" Pack="true" PackagePath="runtimes/linux-arm64/native/" />
     <None Include="$(NativeDir)/osx-arm64/librdnext.dylib" Condition="Exists('$(NativeDir)/osx-arm64/librdnext.dylib')" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
+    <None Include="$(NativeDir)/osx-x64/librdnext.dylib" Condition="Exists('$(NativeDir)/osx-x64/librdnext.dylib')" Pack="true" PackagePath="runtimes/osx-x64/native/" />
     <!-- .NET Framework projects do not understand runtimes/: this target copies x86/ and x64/ next to the app -->
     <None Include="build/ReportDesigner.targets" Pack="true" PackagePath="build/" />
   </ItemGroup>

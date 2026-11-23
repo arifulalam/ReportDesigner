@@ -6,6 +6,7 @@ import datetime as _dt
 import json
 import os
 import platform
+import struct
 import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Union
@@ -30,6 +31,8 @@ def _find_library() -> str:
         return os.environ["RDNEXT_LIB"]
     name = {"win32": "rdnext.dll", "darwin": "librdnext.dylib"}.get(sys.platform, "librdnext.so")
     arch = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64", "i686": "x86", "x86": "x86"}.get(platform.machine().lower(), platform.machine().lower())
+    if sys.platform == "win32" and struct.calcsize("P") == 4:
+        arch = "x86"  # 32-bit Python on 64-bit Windows still reports machine() == AMD64
     here = Path(__file__).resolve().parent
     for p in (here / "native" / f"{sys.platform}-{arch}" / name, here / "native" / name,
               here.parent.parent.parent / "target" / "release" / name):

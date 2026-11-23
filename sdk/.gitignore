@@ -1,0 +1,9 @@
+# native libraries are staged by scripts/stage-natives.mjs (CI) and never committed
+node/native/
+python/reportdesigner/native/
+php/native/
+java/src/main/resources/*/
+*.tgz
+python/dist/
+python/build/
+python/*.egg-info/

@@ -1,0 +1,162 @@
+# Builds the native library for every platform, packs every SDK with the libraries bundled, installs the packed packages
+# on Linux, Windows and macOS and renders the golden invoice from them, then (on a version tag) publishes.
+#   release:  git tag v0.3.0 && git push origin v0.3.0
+#   dry run:  Actions -> release -> Run workflow (builds and verifies, publishes nothing)
+# Publishing is opt-in per registry: NPM_TOKEN and NUGET_API_KEY secrets; PyPI uses trusted publishing, enabled by the
+# repository variable PUBLISH_PYPI=true. Without them the packages are only attached to the GitHub release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version for a dry run (e.g. 0.3.0-rc1)", required: true, default: "0.0.0-rc1" }
+permissions:
+  contents: read
+jobs:
+  natives:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04,     rid: linux-x64,   target: x86_64-unknown-linux-gnu,  lib: librdnext.so }
+          - { os: ubuntu-22.04-arm, rid: linux-arm64, target: aarch64-unknown-linux-gnu, lib: librdnext.so }
+          - { os: windows-latest,   rid: win-x64,     target: x86_64-pc-windows-msvc,    lib: rdnext.dll }
+          - { os: windows-latest,   rid: win-x86,     target: i686-pc-windows-msvc,      lib: rdnext.dll }
+          - { os: macos-latest,     rid: osx-arm64,   target: aarch64-apple-darwin,      lib: librdnext.dylib }
+          - { os: macos-latest,     rid: osx-x64,     target: x86_64-apple-darwin,       lib: librdnext.dylib }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "${{ matrix.target }}" }
+      - run: cargo build -p rdnext-capi --release --target ${{ matrix.target }}
+      - shell: bash
+        run: mkdir -p out/${{ matrix.rid }} && cp target/${{ matrix.target }}/release/${{ matrix.lib }} out/${{ matrix.rid }}/
+      - uses: actions/upload-artifact@v4
+        with: { name: "native-${{ matrix.rid }}", path: "out/${{ matrix.rid }}/${{ matrix.lib }}" }
+
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - run: cargo install wasm-pack --locked && bash apps/preview/build.sh
+      - run: tar -czf rdnext-wasm.tar.gz -C apps/preview/pkg .
+      - uses: actions/upload-artifact@v4
+        with: { name: wasm, path: rdnext-wasm.tar.gz }
+
+  package:
+    needs: [natives, wasm]
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - id: v
+        run: |
+          V="${{ github.event.inputs.version }}"
+          if [ -z "$V" ]; then V="${GITHUB_REF_NAME#v}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with: { path: natives, pattern: "native-*" }
+      - name: Stage native libraries into every SDK and stamp the version
+        run: |
+          node scripts/stage-natives.mjs natives
+          node scripts/set-version.mjs "${{ steps.v.outputs.version }}"
+      - name: Pack
+        run: |
+          mkdir -p dist
+          (cd sdk/node && npm pack --pack-destination ../../dist)
+          python -m pip install --upgrade pip build
+          (cd sdk/python && python -m build --wheel --outdir ../../dist)
+          (cd sdk/java && mvn -B -q package -DskipTests && cp target/reportdesigner-*.jar ../../dist/)
+          dotnet pack dotnet/src/ReportDesigner -c Release -o dist
+          (cd sdk/php && zip -qr ../../dist/reportdesigner-php-${{ steps.v.outputs.version }}.zip src native composer.json)
+      - uses: actions/download-artifact@v4
+        with: { name: wasm, path: dist }
+      - name: Check that the packages really contain every native library
+        run: |
+          ls -la dist
+          for rid in linux-x64 linux-arm64 win32-x64 win32-ia32 darwin-arm64 darwin-x64; do tar -tzf dist/reportdesigner-node-*.tgz | grep -q "native/$rid/" || { echo "node package lacks $rid"; exit 1; }; done
+          for rid in linux-x64 linux-arm64 win32-x64 win32-x86 darwin-arm64 darwin-x64; do unzip -l dist/reportdesigner-*.whl | grep -q "native/$rid/" || { echo "wheel lacks $rid"; exit 1; }; done
+          for p in linux-x86-64 linux-aarch64 win32-x86-64 win32-x86 darwin-aarch64 darwin-x86-64; do unzip -l dist/reportdesigner-*.jar | grep -q "$p/" || { echo "jar lacks $p"; exit 1; }; done
+          for rid in linux-x64 linux-arm64 win-x64 win-x86 osx-arm64 osx-x64; do unzip -l dist/ReportDesigner.*.nupkg | grep -q "runtimes/$rid/native/" || { echo "nupkg lacks $rid"; exit 1; }; done
+          for rid in linux-x64 linux-arm64 windows-x64 windows-x86 darwin-arm64 darwin-x64; do unzip -l dist/reportdesigner-php-*.zip | grep -q "native/$rid/" || { echo "php zip lacks $rid"; exit 1; }; done
+      - uses: actions/upload-artifact@v4
+        with: { name: packages, path: dist }
+      - uses: actions/upload-artifact@v4
+        with: { name: fixtures, path: sdk/fixtures }
+      - uses: actions/upload-artifact@v4
+        with: { name: smoke, path: sdk/smoke }
+
+  verify:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-22.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: packages, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: fixtures, path: fixtures }
+      - uses: actions/download-artifact@v4
+        with: { name: smoke, path: smoke }
+      - name: Node package (installed from the tarball into an empty project)
+        run: |
+          mkdir node-check && cd node-check && npm init -y >/dev/null
+          npm install ../dist/reportdesigner-node-*.tgz
+          cp ../smoke/node-smoke.mjs . && node node-smoke.mjs ../fixtures
+      - name: Python wheel (installed into a fresh virtual environment)
+        run: |
+          python -m venv venv
+          if [ -d venv/Scripts ]; then PY=venv/Scripts/python; else PY=venv/bin/python; fi
+          $PY -m pip install dist/reportdesigner-*.whl
+          $PY -I smoke/python-smoke.py fixtures
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [package, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: packages, path: dist }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+      - name: npm
+        if: env.NPM_TOKEN != ''
+        run: |
+          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+          npm publish dist/reportdesigner-node-*.tgz --access public
+      - name: NuGet
+        if: env.NUGET_API_KEY != ''
+        run: dotnet nuget push "dist/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+      - name: PyPI (trusted publishing)
+        if: vars.PUBLISH_PYPI == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with: { packages-dir: dist/, skip-existing: true }
