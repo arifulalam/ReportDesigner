@@ -80,6 +80,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: bash sdk/test-all.sh
   designer:
+    needs: rust
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -89,7 +90,14 @@ jobs:
       - run: npm run test -w @rdnext/designer-model
       - run: npm run build -w @rdnext/designer
       - run: npm i --no-save playwright && npx playwright install --with-deps chromium
-      - run: npm run test:e2e -w @rdnext/designer
+      - name: Browser test with the TypeScript reference engine
+        run: npm run test:e2e -w @rdnext/designer
+        env: { E2E_ENGINE: TypeScript }
+      - uses: actions/download-artifact@v4
+        with: { name: rdnext-wasm, path: apps/designer/public/pkg }
+      - name: Browser test with the Rust WebAssembly engine
+        run: npm run test:e2e -w @rdnext/designer
+        env: { E2E_ENGINE: Rust }
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: designer-failure, path: /tmp/designer-fail.png }

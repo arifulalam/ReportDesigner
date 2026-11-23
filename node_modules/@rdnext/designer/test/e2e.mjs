@@ -28,6 +28,9 @@ try {
 
   await t('loads the sample and the engine', async () => {
     await page.waitForFunction(() => document.querySelector('[data-testid="engine"]')?.textContent?.includes('Engine: T') || document.querySelector('[data-testid="engine"]')?.textContent?.includes('Engine: R'));
+    const eng = await page.getByTestId('engine').textContent();
+    console.log('     engine:', eng);
+    if (process.env.E2E_ENGINE) assert.ok(eng.includes(process.env.E2E_ENGINE), `expected ${process.env.E2E_ENGINE} engine, got ${eng}`);
     assert.ok((await itemCount()) >= 4, 'details band has the sample items');
     assert.ok(await page.getByTestId('explorer').getByText('Customer').first().isVisible(), 'field explorer lists data fields');
   });
