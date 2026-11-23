@@ -70,3 +70,14 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Java is compile-checked against JNA stubs only and has JUnit tests that have not been run (no Maven Central access in the authoring sandbox); the `sdks` CI job runs all four.
 - `sdk/test-all.sh` runs every SDK locally.
 - Known limits: Node rendering is synchronous (use a worker thread for heavy reports); PHP needs `ffi.enable=1` for web SAPIs; no packages are published yet and native libraries are not bundled in them yet.
+
+## 0.1.9 — CI fixes
+
+- Windows: static CRT; test scripts run through `bash`; net48 tests no longer shadow-copy assemblies (`xunit.runner.json`), so the native library is found. All CI jobs green.
+
+## 0.2.0 — step 6: designer MVP
+
+- Added `@rdnext/designer-model`: framework-free report editing model (immutable ops, history with coalescing, snapping and guides, hit testing, field inference, validation).
+- Added `@rdnext/designer` (React + Vite): canvas, toolbox, field explorer, property grid, groups and sorting, data/parameter/JSON panels, problems list, live preview (Rust WASM when `pkg/` is present, else TypeScript reference), PDF download.
+- Playwright end-to-end test and a `designer` CI job.
+

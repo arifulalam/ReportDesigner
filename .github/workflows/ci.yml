@@ -79,3 +79,17 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: bash sdk/test-all.sh
+  designer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run test -w @rdnext/designer-model
+      - run: npm run build -w @rdnext/designer
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run test:e2e -w @rdnext/designer
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: designer-failure, path: /tmp/designer-fail.png }

@@ -5,7 +5,8 @@
   "type": "module",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "typecheck": "tsc -p packages/core/tsconfig.json",
@@ -15,7 +16,9 @@
     "test:update-golden": "UPDATE_GOLDEN=1 npm run test:unit",
     "build": "npm run build --workspaces --if-present",
     "conformance": "node --experimental-strip-types conformance/generate.ts && node --experimental-strip-types conformance/features.ts && node --experimental-strip-types conformance/layout.ts",
-    "test:rust": "cargo test -p rdnext-core"
+    "test:rust": "cargo test -p rdnext-core",
+    "test:designer": "npm test -w @rdnext/designer-model && npm run build -w @rdnext/designer",
+    "designer": "npm run dev -w @rdnext/designer"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

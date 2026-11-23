@@ -1,0 +1,26 @@
+{
+  "name": "@rdnext/designer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ReportDesigner web designer (React). Preview runs the Rust engine as WebAssembly when built, else the TypeScript reference engine.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "wasm": "node scripts/copy-wasm.mjs",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "dependencies": {
+    "@rdnext/core": "*",
+    "@rdnext/designer-model": "*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}
