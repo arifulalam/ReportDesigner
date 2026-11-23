@@ -1,0 +1,11 @@
+{
+  "name": "@rdnext/designer-model",
+  "version": "0.1.0",
+  "description": "Framework-free document model for the report designer: operations, history, snapping, validation",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "node --experimental-strip-types --test test/*.test.ts", "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": { "@rdnext/core": "*" }
+}

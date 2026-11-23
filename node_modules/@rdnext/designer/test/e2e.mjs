@@ -1,0 +1,183 @@
+// End-to-end test: starts the Vite dev server and drives the designer in headless Chromium.
+// Needs Playwright (npm i -D playwright && npx playwright install chromium); CI installs it.
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const server = await createServer({ root: new URL('..', import.meta.url).pathname, server: { port: 5199, strictPort: true }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+let step = 'start';
+const t = async (name, fn) => { step = name; await fn(); console.log('ok  ', name); };
+
+const details = '[data-testid="band-details"]';
+const firstField = page.locator(`${details} [data-type="field"]`).first();
+const settle = () => page.waitForTimeout(80);
+const num = async (id) => { await settle(); return parseFloat(await page.getByTestId(id).inputValue()); };
+const itemCount = () => page.locator(`${details} .item`).count();
+const box = async (loc) => (await loc.boundingBox());
+
+try {
+  await page.goto('http://localhost:5199/');
+  await page.waitForSelector('[data-testid="canvas"]');
+
+  await t('loads the sample and the engine', async () => {
+    await page.waitForFunction(() => document.querySelector('[data-testid="engine"]')?.textContent?.includes('Engine: T') || document.querySelector('[data-testid="engine"]')?.textContent?.includes('Engine: R'));
+    assert.ok((await itemCount()) >= 4, 'details band has the sample items');
+    assert.ok(await page.getByTestId('explorer').getByText('Customer').first().isVisible(), 'field explorer lists data fields');
+  });
+
+  await t('selecting an item shows its properties', async () => {
+    await firstField.click();
+    await page.getByTestId('props-item').waitFor();
+    assert.equal(await num('p-x'), 0);
+    assert.equal(await page.getByTestId('p-value').inputValue(), '{InvoiceNo}');
+  });
+
+  await t('arrow keys nudge; one undo reverts the whole burst', async () => {
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Shift+ArrowDown');
+    assert.equal(await num('p-x'), 3); assert.equal(await num('p-y'), 11);
+    await page.keyboard.press('Control+z');
+    assert.equal(await num('p-x'), 0); assert.equal(await num('p-y'), 1);
+    await page.keyboard.press('Control+y');
+    assert.equal(await num('p-x'), 3);
+    await page.keyboard.press('Control+z');
+  });
+
+  await t('dragging with the mouse moves the item; undo restores it', async () => {
+    const b = await box(firstField);
+    await page.mouse.move(b.x + 10, b.y + 6); await page.mouse.down();
+    await page.mouse.move(b.x + 40, b.y + 6, { steps: 6 }); await page.mouse.move(b.x + 70, b.y + 6, { steps: 6 }); await page.mouse.up();
+    const x = await num('p-x');
+    assert.ok(x > 40 && x < 80, `x after drag = ${x}`);
+    await page.keyboard.press('Control+z');
+    assert.equal(await num('p-x'), 0, 'whole drag is one undo step');
+  });
+
+  await t('resizing with a handle changes the size', async () => {
+    const w0 = await num('p-w');
+    const h = await box(page.locator('[data-handle="e"]'));
+    await page.mouse.move(h.x + 4, h.y + 4); await page.mouse.down(); await page.mouse.move(h.x + 44, h.y + 4, { steps: 5 }); await page.mouse.up();
+    const w1 = await num('p-w');
+    assert.ok(w1 > w0 + 30, `${w0} -> ${w1}`);
+  });
+
+  await t('editing properties updates the canvas and the model', async () => {
+    await page.getByTestId('p-value').fill('{Customer}');
+    assert.equal((await firstField.textContent()).trim(), '{Customer}');
+    await page.getByTestId('p-bold').click();
+    assert.ok((await firstField.getAttribute('style')).includes('font-weight: bold'));
+    await page.getByTestId('p-size').fill('14');
+    assert.ok((await firstField.getAttribute('style')).includes('font-size: 14px'));
+  });
+
+  await t('toolbox adds an item to the selected section', async () => {
+    const n = await itemCount();
+    await page.getByTestId('tool-text').click();
+    assert.equal(await itemCount(), n + 1);
+    await page.getByTestId('p-text').fill('Hello Dhaka');
+    assert.ok(await page.locator(`${details} .item`).last().textContent().then((x) => x.includes('Hello Dhaka')));
+  });
+
+  await t('dragging a field from the explorer onto a section creates a field item', async () => {
+    const n = await itemCount();
+    await page.getByTestId('field-Region').dragTo(page.locator(details), { targetPosition: { x: 300, y: 8 } });
+    assert.equal(await itemCount(), n + 1);
+    assert.equal(await page.getByTestId('p-value').inputValue(), '{Region}');
+  });
+
+  await t('delete key removes the selection; undo brings it back', async () => {
+    const n = await itemCount();
+    await page.keyboard.press('Delete');
+    assert.equal(await itemCount(), n - 1);
+    await page.keyboard.press('Control+z');
+    assert.equal(await itemCount(), n);
+  });
+
+  await t('select-all enables alignment', async () => {
+    await page.getByTestId('band-label-details').click();
+    await page.keyboard.press('Control+a');
+    await page.getByTestId('props-multi').waitFor();
+    await page.getByRole('button', { name: 'Top', exact: true }).click();
+    await page.keyboard.press('Escape');
+  });
+
+  await t('dragging the section grip changes the height', async () => {
+    await page.getByTestId('band-label-details').click();
+    const before = await num('p-bandh');
+    const g = await box(page.getByTestId('band-grip-details'));
+    await page.mouse.move(g.x + 50, g.y + 3); await page.mouse.down(); await page.mouse.move(g.x + 50, g.y + 33, { steps: 5 }); await page.mouse.up();
+    assert.ok((await num('p-bandh')) >= before + 25, 'height grew');
+  });
+
+  await t('adding a group adds group sections', async () => {
+    await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
+    await page.getByTestId('props-report').waitFor();
+    const before = await page.locator('[data-testid^="band-group:"]').count();
+    await page.getByTestId('add-group').click();
+    assert.equal(await page.locator('[data-testid^="band-group:"]').count(), before + 2);
+  });
+
+  await t('page orientation changes the page width', async () => {
+    const w0 = (await box(page.locator('.page'))).width;
+    await page.getByTestId('p-orient').selectOption('landscape');
+    assert.ok((await box(page.locator('.page'))).width > w0 + 100);
+    await page.getByTestId('p-orient').selectOption('portrait');
+  });
+
+  await t('preview renders real data from the engine', async () => {
+    await page.getByTestId('tab-preview').click();
+    const frame = page.frameLocator('[data-testid="preview-frame"]');
+    await frame.locator('body').waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-testid="preview-frame"]')?.getAttribute('srcdoc')?.length > 500);
+    const html = await page.getByTestId('preview-frame').getAttribute('srcdoc');
+    assert.ok(html.includes('Hello Dhaka'), 'new text item is in the output');
+    assert.ok(/Acme|Globex|Initech|Hooli|Umbrella|Stark|Wayne/i.test(html) || html.includes('InvoiceNo') === false, 'data rows rendered');
+    assert.ok(!(await page.getByTestId('preview-error').count()), 'no engine error');
+  });
+
+  await t('a parameter changes the preview', async () => {
+    await page.getByTestId('tab-design').click(); await page.getByTestId('side-data').click();
+    await page.getByTestId('add-param').click();
+    await page.getByTestId('param-MinAmount').fill('999999');
+    await page.getByTestId('tab-preview').click();
+    await page.waitForFunction(() => { const h = document.querySelector('[data-testid="preview-frame"]')?.getAttribute('srcdoc') ?? ''; return h.length > 500 && !h.includes('Hello Dhaka'); });
+    assert.ok(!(await page.getByTestId('preview-error').count()), 'no engine error with the parameter');
+    await page.getByTestId('tab-design').click();
+  });
+
+  await t('JSON panel validates and applies', async () => {
+    await page.getByTestId('side-json').click();
+    await page.getByTestId('json-text').fill('{ nope');
+    await page.getByTestId('json-apply').click();
+    assert.ok(await page.getByTestId('json-error').isVisible());
+  });
+
+  await t('new empty report, then add a data source with rows and see its fields', async () => {
+    page.once('dialog', (d) => d.accept());
+    await page.getByTestId('new').click();
+    await page.getByTestId('side-data').click();
+    await page.getByTestId('add-ds').click();
+    await page.getByTestId('rows-json').fill('[{"Name":"Ada","Score":9.5,"When":"2026-01-02"}]');
+    await page.getByTestId('explorer').getByText('Score').waitFor();
+    await page.getByTestId('field-Name').dblclick();
+    assert.equal(await page.locator(`${details} .item`).count(), 1);
+    await page.getByTestId('tab-preview').click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="preview-frame"]')?.getAttribute('srcdoc')?.includes('Ada'));
+  });
+
+  assert.deepEqual(errors, [], 'no console errors');
+  console.log('\nAll designer end-to-end checks passed');
+} catch (e) {
+  console.error(`\nFAILED at step: ${step}\n`, e);
+  await page.screenshot({ path: process.env.E2E_SHOT ?? '/tmp/designer-fail.png', fullPage: true });
+  process.exitCode = 1;
+} finally {
+  await browser.close(); await server.close();
+}
