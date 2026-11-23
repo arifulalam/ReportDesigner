@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { ReportDef } from '@rdnext/core';
-import { canRedo, canUndo, deleteItems, duplicateItems, fieldsFor, getSection, moveItems, type ItemRef, type SectionPath } from '@rdnext/designer-model';
+import { canRedo, canUndo, copyItems, deleteItems, duplicateItems, fieldsFor, getSection, moveItems, pasteItems, type ClipItem, type ItemRef, type SectionPath } from '@rdnext/designer-model';
 import { Canvas } from './Canvas.tsx';
 import { DataPanel, FieldExplorer, JsonPanel, Problems, Toolbox } from './Panels.tsx';
 import { Preview } from './Preview.tsx';
@@ -23,6 +23,7 @@ export default function App() {
   const [side, setSide] = useState<'props' | 'data' | 'json'>('props');
   const [note, setNote] = useState('');
   const sRef = useRef(s); sRef.current = s;
+  const clip = useRef<{ items: ClipItem[]; n: number }>({ items: [], n: 0 });
   const def = s.h.present;
   const fields = useMemo(() => fieldsFor(def, s.data), [def, s.data]);
 
@@ -38,6 +39,19 @@ export default function App() {
     if (mod && key === 'z') { e.preventDefault(); dispatch({ type: e.shiftKey ? 'redo' : 'undo' }); return; }
     if (mod && key === 'y') { e.preventDefault(); dispatch({ type: 'redo' }); return; }
     if (mod && key === 'd' && st.sel.length) { e.preventDefault(); const r = duplicateItems(st.h.present, st.sel); dispatch({ type: 'edit', fn: () => r.def }); dispatch({ type: 'select', refs: r.refs }); return; }
+    if (mod && (key === 'c' || key === 'x') && st.sel.length) {
+      e.preventDefault();
+      clip.current = { items: copyItems(st.h.present, st.sel), n: 0 };
+      if (key === 'x') { const refs = st.sel; dispatch({ type: 'edit', fn: (d) => deleteItems(d, refs) }); dispatch({ type: 'select', refs: [] }); }
+      return;
+    }
+    if (mod && key === 'v' && clip.current.items.length) {
+      e.preventDefault();
+      const c = clip.current; c.n += 1;
+      const r = pasteItems(st.h.present, c.items, st.band, 10 * c.n, 10 * c.n);
+      dispatch({ type: 'edit', fn: () => r.def }); dispatch({ type: 'select', refs: r.refs });
+      return;
+    }
     if (mod && key === 'a') {
       e.preventDefault();
       const path: SectionPath = st.band ?? st.sel[0]?.section ?? 'details';

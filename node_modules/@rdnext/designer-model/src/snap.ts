@@ -33,3 +33,9 @@ export function hitTest(items: (Rect & { id?: string })[], x: number, y: number,
   }
   return -1;
 }
+
+/** Ids of the items that touch the marquee rectangle (corner order does not matter). */
+export function itemsInRect<T extends Rect & { id?: string }>(items: T[], a: { x: number; y: number }, b: { x: number; y: number }): string[] {
+  const x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x), y1 = Math.min(a.y, b.y), y2 = Math.max(a.y, b.y);
+  return items.filter((i) => i.id && i.x <= x2 && i.x + i.width >= x1 && i.y <= y2 && i.y + i.height >= y1).map((i) => i.id!);
+}

@@ -81,3 +81,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Added `@rdnext/designer` (React + Vite): canvas, toolbox, field explorer, property grid, groups and sorting, data/parameter/JSON panels, problems list, live preview (Rust WASM when `pkg/` is present, else TypeScript reference), PDF download.
 - Playwright end-to-end test and a `designer` CI job.
 
+
+## 0.2.1 — designer: clipboard, marquee, conditional formatting
+
+- Designer loads the WebAssembly engine through a Blob import (Vite refuses `import()` from `public/`); CI runs the browser test with both engines.
+- Copy, cut and paste (Ctrl+C/X/V; paste goes to the selected section, each paste offset further), marquee selection (Shift adds), and a conditional-formatting rule editor (expression, text colour, fill, bold).
+- Model: `copyItems`, `pasteItems`, `itemsInRect`, `setConditional` (16 tests).

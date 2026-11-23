@@ -1,7 +1,7 @@
 import { useRef, useState, type Dispatch, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
 import type { Item, ReportDef } from '@rdnext/core';
 import {
-  addItem, findItem, getSection, makeItem, moveItems, moveToSection, pageWidth, sectionLabel, sectionOrder, setItemRect, setSectionProps, snapRect,
+  addItem, findItem, getSection, itemsInRect, makeItem, moveItems, moveToSection, pageWidth, sectionLabel, sectionOrder, setItemRect, setSectionProps, snapRect,
   type Guide, type ItemRef, type SectionPath, type Rect,
 } from '@rdnext/designer-model';
 import type { Action, DocState } from './state.ts';
@@ -17,6 +17,7 @@ export function Canvas({ s, dispatch }: { s: DocState; dispatch: Dispatch<Action
   const def = s.h.present;
   const z = s.zoom;
   const sRef = useRef(s); sRef.current = s;
+  const [marquee, setMarquee] = useState<{ section: SectionPath; x: number; y: number; width: number; height: number } | null>(null);
   const [guides, setGuides] = useState<{ section: SectionPath; list: Guide[] } | null>(null);
   const pageW = pageWidth(def);
   const m = def.pageSetup?.margins ?? { top: 36, right: 36, bottom: 36, left: 36 };
@@ -31,6 +32,29 @@ export function Canvas({ s, dispatch }: { s: DocState; dispatch: Dispatch<Action
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       onUp(ev); setGuides(null); dispatch({ type: 'gestureEnd' });
     };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+
+  /** Drag on an empty part of a section to select the items it touches (Shift adds to the selection). */
+  function startMarquee(e: RPointerEvent, path: SectionPath) {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const r0 = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const z0 = sRef.current.zoom, sx = e.clientX, sy = e.clientY;
+    const base = e.shiftKey ? sRef.current.sel : [];
+    dispatch({ type: 'select', refs: base, band: path });
+    let moved = false;
+    const local = (cx: number, cy: number) => ({ x: (cx - r0.left) / z0, y: (cy - r0.top) / z0 });
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return;
+      moved = true;
+      const a = local(sx, sy), b = local(ev.clientX, ev.clientY);
+      setMarquee({ section: path, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
+      const items = (getSection(sRef.current.h.present, path)?.items ?? []).map((i) => ({ ...rectOf(i), id: i.id }));
+      const ids = itemsInRect(items, a, b).filter((id) => !base.some((r) => r.section === path && r.id === id));
+      dispatch({ type: 'select', refs: [...base, ...ids.map((id) => ({ section: path, id }))], band: path });
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); setMarquee(null); };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   }
 
@@ -151,7 +175,7 @@ export function Canvas({ s, dispatch }: { s: DocState; dispatch: Dispatch<Action
             <div key={path} className={`band${bandSel ? ' band-selected' : ''}`} style={{ width: usable * z }}>
               <div className="band-label" data-testid={`band-label-${path}`} onPointerDown={(e) => { e.stopPropagation(); dispatch({ type: 'select', refs: [], band: path }); }}>{label}</div>
               <div className="band-body" data-body="" data-section={path} data-testid={`band-${path}`} style={{ height: h }}
-                onPointerDown={(e) => { e.stopPropagation(); dispatch({ type: 'select', refs: [], band: path }); }}
+                onPointerDown={(e) => startMarquee(e, path)}
                 onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_MIME)) e.preventDefault(); }}
                 onDrop={(e) => onDrop(e, path)}>
                 {section.items.map((it) => (
@@ -163,6 +187,7 @@ export function Canvas({ s, dispatch }: { s: DocState; dispatch: Dispatch<Action
                   if (!it) return null;
                   return HANDLES.map((hd) => <Grip key={hd} handle={hd} item={it} z={z} onPointerDown={(e) => startResize(e, s.sel[0]!, hd)} />);
                 })()}
+                {marquee?.section === path && <div className="marquee" data-testid="marquee" style={{ left: marquee.x * z, top: marquee.y * z, width: marquee.width * z, height: marquee.height * z }} />}
                 {guides?.section === path && guides.list.map((g, i) => (
                   <div key={i} className="guide" style={g.axis === 'x' ? { left: g.at * z, top: 0, bottom: 0, width: 1 } : { top: g.at * z, left: 0, right: 0, height: 1 }} />
                 ))}

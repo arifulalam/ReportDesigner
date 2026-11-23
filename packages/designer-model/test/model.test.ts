@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import type { ReportDef } from '@rdnext/core';
 import {
-  addGroup, addItem, align, canRedo, canUndo, commit, createHistory, deleteItems, distribute, duplicateItems, ensureIds, fieldsFor, findItem,
+  addGroup, addItem, align, copyItems, itemsInRect, pasteItems, setConditional, canRedo, canUndo, commit, createHistory, deleteItems, distribute, duplicateItems, ensureIds, fieldsFor, findItem,
   hitTest, inferFields, makeItem, moveItems, moveToSection, redo, removeGroup, reorder, sectionOrder, setItemRect, setSectionProps, snapRect,
   undo, updateItem, validate, type ItemRef,
 } from '../src/index.ts';
@@ -126,4 +126,36 @@ test('validation finds real problems and stays quiet on the sample', () => {
   bad = addGroup(bad, '');
   const msgs = validate(bad, fields.length ? fields : [{ name: 'Amount', type: 'number' }]).map((i) => i.message).join('\n');
   assert.match(msgs, /unknown field 'NoSuchColumn'/); assert.match(msgs, /is empty/); assert.match(msgs, /beyond the page width/); assert.match(msgs, /has no field/);
+});
+
+test('copy and paste: new ids, offset, original untouched, can target another section', () => {
+  const d = sample();
+  const refs = detailsRefs(d).slice(0, 2);
+  const clip = copyItems(d, refs);
+  const a = pasteItems(d, clip, null);
+  assert.equal(a.def.sections.details.items.length, d.sections.details.items.length + 2);
+  assert.equal(new Set(a.def.sections.details.items.map((i) => i.id)).size, a.def.sections.details.items.length);
+  const orig = findItem(d, refs[0]!)!; const copy = findItem(a.def, a.refs[0]!)!;
+  assert.equal(copy.x, (orig.x ?? 0) + 10); assert.equal(copy.value, orig.value);
+  assert.equal(findItem(d, a.refs[0]!), undefined, 'the original report is unchanged');
+  const b = pasteItems(d, clip, 'reportFooter', 0, 0);
+  assert.equal(b.refs[0]!.section, 'reportFooter'); assert.ok(findItem(b.def, b.refs[0]!));
+  // pasting twice from one clipboard gives distinct items
+  const c = pasteItems(a.def, clip, null);
+  assert.notEqual(c.refs[0]!.id, a.refs[0]!.id);
+});
+
+test('marquee selects items touching the rectangle, any corner order', () => {
+  const items = [{ id: 'a', x: 0, y: 0, width: 50, height: 10 }, { id: 'b', x: 100, y: 0, width: 50, height: 10 }, { id: 'c', x: 0, y: 40, width: 50, height: 10 }];
+  assert.deepEqual(itemsInRect(items, { x: 120, y: 20 }, { x: 10, y: -5 }), ['a', 'b']);
+  assert.deepEqual(itemsInRect(items, { x: 200, y: 200 }, { x: 300, y: 300 }), []);
+});
+
+test('conditional rules can be set, changed and removed', () => {
+  const d = sample(); const ref = detailsRefs(d)[0]!;
+  const a = setConditional(d, ref, [{ expression: 'Amount > 100', style: { color: '#c00', fontWeight: 'bold' } }]);
+  assert.equal(findItem(a, ref)!.conditional!.length, 1);
+  assert.equal(findItem(d, ref)!.conditional?.length ?? 0, 0, 'the input is not mutated');
+  const b = setConditional(a, ref, []);
+  assert.equal(findItem(b, ref)!.conditional, undefined);
 });

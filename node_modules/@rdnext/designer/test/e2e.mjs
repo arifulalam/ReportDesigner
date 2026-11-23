@@ -80,6 +80,20 @@ try {
     assert.ok((await firstField.getAttribute('style')).includes('font-size: 14px'));
   });
 
+  await t('conditional formatting rule is stored and reaches the preview', async () => {
+    await page.getByText('Conditional formatting', { exact: true }).click();
+    await page.getByTestId('add-rule').click();
+    await page.getByTestId('rule-expr-0').fill('true');
+    await page.getByTestId('rule-bold-0').check();
+    assert.equal((await page.getByTestId('rule-expr-0').inputValue()), 'true');
+    await page.getByTestId('tab-preview').click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="preview-frame"]')?.getAttribute('srcdoc')?.includes('c00000'), null, { timeout: 15000 });
+    await page.getByTestId('tab-design').click();
+    await page.getByTestId('rule-del-0').waitFor();
+    await page.getByTestId('rule-del-0').click();
+    assert.equal(await page.getByTestId('rule-expr-0').count(), 0, 'rule removed');
+  });
+
   await t('toolbox adds an item to the selected section', async () => {
     const n = await itemCount();
     await page.getByTestId('tool-text').click();
@@ -93,6 +107,25 @@ try {
     await page.getByTestId('field-Region').dragTo(page.locator(details), { targetPosition: { x: 300, y: 8 } });
     assert.equal(await itemCount(), n + 1);
     assert.equal(await page.getByTestId('p-value').inputValue(), '{Region}');
+  });
+
+  await t('copy and paste duplicate the selection with new ids', async () => {
+    const n = await itemCount();
+    await page.keyboard.press('Control+c'); await page.keyboard.press('Control+v');
+    assert.equal(await itemCount(), n + 1);
+    await page.keyboard.press('Control+v');
+    assert.equal(await itemCount(), n + 2, 'pasting again adds another copy');
+    await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z');
+    assert.equal(await itemCount(), n);
+  });
+
+  await t('cut removes the item, paste restores it', async () => {
+    await page.locator(`${details} .item`).last().click({ position: { x: 2, y: 2 } });
+    const n = await itemCount();
+    await page.keyboard.press('Control+x');
+    assert.equal(await itemCount(), n - 1);
+    await page.keyboard.press('Control+v');
+    assert.equal(await itemCount(), n);
   });
 
   await t('delete key removes the selection; undo brings it back', async () => {
@@ -160,6 +193,21 @@ try {
     await page.getByTestId('json-text').fill('{ nope');
     await page.getByTestId('json-apply').click();
     assert.ok(await page.getByTestId('json-error').isVisible());
+  });
+
+  await t('marquee selects every item it touches', async () => {
+    await page.getByTestId('band-label-details').click();
+    await page.keyboard.press('Control+a'); await page.keyboard.press('Delete');
+    await page.getByTestId('tool-text').click(); await page.getByTestId('tool-box').click();
+    await page.keyboard.press('Escape');
+    const b = await box(page.locator(details));
+    await page.mouse.move(b.x + b.width - 3, b.y + 3); await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + 3, { steps: 4 }); await page.mouse.move(b.x + 2, b.y + 8, { steps: 4 });
+    assert.ok(await page.getByTestId('marquee').isVisible(), 'rubber band is drawn');
+    await page.mouse.up();
+    assert.equal(await page.locator(`${details} .item-selected`).count(), await itemCount(), 'all items selected');
+    await page.getByTestId('side-props').click();
+    assert.ok(await page.getByTestId('props-multi').isVisible());
   });
 
   await t('new empty report, then add a data source with rows and see its fields', async () => {

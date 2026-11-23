@@ -1,7 +1,7 @@
 import type { Dispatch } from 'react';
 import type { Item, ReportDef, Style } from '@rdnext/core';
 import {
-  addGroup, align, deleteItems, distribute, duplicateItems, findItem, getSection, removeGroup, removeSection, reorder, sectionLabel, setItemRect,
+  addGroup, align, deleteItems, distribute, duplicateItems, findItem, getSection, removeGroup, removeSection, reorder, sectionLabel, setConditional, setItemRect,
   setPageSetup, setReportProps, setSectionProps, updateGroup, updateItem, validate, type AlignMode, type FieldInfo, type ItemRef, type SectionPath,
 } from '@rdnext/designer-model';
 import type { Action, DocState } from './state.ts';
@@ -104,7 +104,9 @@ function ItemProps({ item, refItem, s, dispatch, fields }: P & { item: Item; ref
       </Section>
       <Section title="Conditions" open={false}>
         <Row label="Hide if" wide><Txt testid="p-suppress" value={item.suppressIf} onChange={(v) => set({ suppressIf: v || undefined }, 'sup')} placeholder="expression, e.g. Amount < 0" /></Row>
-        <p className="hint">Conditional formatting rules ({item.conditional?.length ?? 0}) are edited in the JSON view for now.</p>
+      </Section>
+      <Section title="Conditional formatting" open={!!item.conditional?.length}>
+        <Rules rules={item.conditional ?? []} onChange={(r, k) => edit(dispatch, (d) => setConditional(d, refItem, r), key(k))} />
       </Section>
       {problems.length > 0 && <ul className="problems">{problems.map((p, i) => <li key={i} className={p.severity}>{p.message}</li>)}</ul>}
       <div className="btns">
@@ -220,6 +222,35 @@ function ReportProps({ s, dispatch, fields }: P) {
         ))}
         <button disabled={!names.length} onClick={() => rset({ sort: [...sort, { field: names[0]!, direction: 'asc' }] }, 'sort')}>+ Sort by…</button>
       </Section>
+    </div>
+  );
+}
+
+type Rule = { expression: string; style: Style };
+
+/** Style overrides applied when an expression is true; later matching rules win. */
+function Rules({ rules, onChange }: { rules: Rule[]; onChange: (r: Rule[], k: string) => void }) {
+  const patch = (i: number, p: Partial<Rule> | { style: Style }, k: string) => onChange(rules.map((r, j) => (j === i ? { ...r, ...p } : r)), `rule${i}:${k}`);
+  return (
+    <div data-testid="rules">
+      {rules.map((r, i) => {
+        const bold = r.style.fontWeight === 'bold';
+        const clean = (st: Style): Style => Object.fromEntries(Object.entries(st).filter(([, v]) => v !== undefined)) as Style;
+        return (
+          <div className="rule" key={i}>
+            <Txt testid={`rule-expr-${i}`} value={r.expression} onChange={(v) => patch(i, { expression: v }, 'expr')} placeholder="when… e.g. Amount > 1000" />
+            <div className="rule-row">
+              <span className="plabel">Text</span>
+              <input type="color" data-testid={`rule-color-${i}`} value={r.style.color ?? '#000000'} onChange={(e) => patch(i, { style: { ...r.style, color: e.target.value } }, 'color')} />
+              <span className="plabel">Fill</span>
+              <input type="color" data-testid={`rule-fill-${i}`} value={r.style.backgroundColor ?? '#ffffff'} onChange={(e) => patch(i, { style: { ...r.style, backgroundColor: e.target.value } }, 'fill')} />
+              <label><input type="checkbox" data-testid={`rule-bold-${i}`} checked={bold} onChange={(e) => patch(i, { style: clean({ ...r.style, fontWeight: e.target.checked ? 'bold' : undefined }) }, 'bold')} /> bold</label>
+              <button className="mini danger" data-testid={`rule-del-${i}`} onClick={() => onChange(rules.filter((_, j) => j !== i), 'del')}>remove</button>
+            </div>
+          </div>
+        );
+      })}
+      <button data-testid="add-rule" onClick={() => onChange([...rules, { expression: '', style: { color: '#c00000' } }], 'add')}>+ Add rule</button>
     </div>
   );
 }

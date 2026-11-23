@@ -205,3 +205,32 @@ export function setPageSetup(def: ReportDef, patch: Record<string, unknown>): Re
   r.pageSetup = ps as ReportDef['pageSetup'];
   return r;
 }
+
+/** A copied item together with the section it came from. */
+export interface ClipItem { section: SectionPath; item: Item }
+
+/** Snapshot the items for the clipboard (deep copies, original ids kept until pasted). */
+export function copyItems(def: ReportDef, refs: ItemRef[]): ClipItem[] {
+  const out: ClipItem[] = [];
+  for (const ref of refs) { const it = findItem(def, ref); if (it) out.push({ section: ref.section, item: clone(it) }); }
+  return out;
+}
+
+/** Paste into `target` (or each item's original section when null). Items get new ids and are offset by (dx,dy). */
+export function pasteItems(def: ReportDef, clip: ClipItem[], target: SectionPath | null, dx = 10, dy = 10): { def: ReportDef; refs: ItemRef[] } {
+  const r = clone(def);
+  const refs: ItemRef[] = [];
+  for (const c of clip) {
+    const path = target ?? c.section;
+    const sec = getSection(r, path) ?? (target === null ? undefined : ensureSection(r, path));
+    if (!sec) continue;
+    const it = clone(c.item); it.id = newId(); it.x = round((it.x ?? 0) + dx); it.y = round((it.y ?? 0) + dy);
+    sec.items.push(it); refs.push({ section: path, id: it.id });
+  }
+  return { def: r, refs };
+}
+
+/** Conditional formatting rules of an item: replace the whole list (empty removes it). */
+export function setConditional(def: ReportDef, ref: ItemRef, rules: { expression: string; style: Style }[]): ReportDef {
+  return updateItem(def, ref, { conditional: rules.length ? rules : undefined });
+}
