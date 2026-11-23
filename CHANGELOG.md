@@ -87,3 +87,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Designer loads the WebAssembly engine through a Blob import (Vite refuses `import()` from `public/`); CI runs the browser test with both engines.
 - Copy, cut and paste (Ctrl+C/X/V; paste goes to the selected section, each paste offset further), marquee selection (Shift adds), and a conditional-formatting rule editor (expression, text colour, fill, bold).
 - Model: `copyItems`, `pasteItems`, `itemsInRect`, `setConditional` (16 tests).
+
+## 0.2.2 — designer: subreport, crosstab and sparkline editors
+
+- Subreport items: choose or create a subreport, edit parameter links, mark on-demand, and open the subreport in the same designer (banner with "Back to report"; changes are written back to the subreport list).
+- Crosstab items: row, column and value editors. Sparkline: value field and style.

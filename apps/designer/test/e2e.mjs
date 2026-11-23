@@ -167,6 +167,47 @@ try {
     await page.getByTestId('p-orient').selectOption('portrait');
   });
 
+  await t('subreport: link editor, open for editing, change, return', async () => {
+    await page.locator('[data-type="subreport"]').first().click({ position: { x: 5, y: 3 } });
+    await page.getByTestId('side-props').click();
+    assert.equal(await page.getByTestId('sub-ref').inputValue(), 'region-customers.subreport.json');
+    assert.equal(await page.getByTestId('sub-link-param-0').inputValue(), 'Region');
+    assert.equal(await page.getByTestId('sub-link-expr-0').inputValue(), 'Groups.Region');
+    await page.getByTestId('sub-open').click();
+    await page.getByTestId('subbar').waitFor();
+    const subItems = () => page.locator('[data-testid="band-details"] .item').count();
+    assert.equal(await subItems(), 2, 'the subreport details band is shown');
+    await page.getByTestId('tool-text').click();
+    assert.equal(await subItems(), 3);
+    await page.getByTestId('back-to-parent').click();
+    assert.equal(await page.getByTestId('subbar').count(), 0);
+    await page.locator('[data-type="subreport"]').first().click({ position: { x: 5, y: 3 } });
+    await page.getByTestId('sub-open').click();
+    assert.equal(await subItems(), 3, 'the change was kept in the subreport');
+    await page.getByTestId('back-to-parent').click();
+  });
+
+  await t('subreport: a new subreport can be created and linked', async () => {
+    await page.locator('[data-type="subreport"]').first().click({ position: { x: 5, y: 3 } });
+    await page.getByTestId('sub-new').click();
+    assert.match(await page.getByTestId('sub-ref').inputValue(), /^subreport1\.subreport\.json$/);
+    await page.getByTestId('sub-add-link').click();
+    await page.getByTestId('sub-link-param-1').fill('X');
+    assert.equal(await page.getByTestId('sub-link-param-1').inputValue(), 'X');
+  });
+
+  await t('crosstab editor changes rows, columns and values', async () => {
+    await page.locator('[data-type="crosstab"]').first().click();
+    assert.equal(await page.getByTestId('xt-rows-0').inputValue(), 'Region');
+    assert.equal(await page.getByTestId('xt-columns-0').inputValue(), 'Month');
+    await page.getByTestId('xt-add-value').click();
+    await page.getByTestId('xt-value-1').fill('Count()');
+    assert.equal(await page.getByTestId('xt-value-1').inputValue(), 'Count()');
+    await page.getByTestId('xt-columns-0').selectOption('Customer');
+    assert.equal(await page.getByTestId('xt-columns-0').inputValue(), 'Customer');
+    await page.keyboard.press('Control+z');
+  });
+
   await t('preview renders real data from the engine', async () => {
     await page.getByTestId('tab-preview').click();
     const frame = page.frameLocator('[data-testid="preview-frame"]');

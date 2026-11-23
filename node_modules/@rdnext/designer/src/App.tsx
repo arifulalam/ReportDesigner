@@ -117,6 +117,12 @@ export default function App() {
         <FieldExplorer s={s} dispatch={dispatch} fields={fields} />
       </aside>
       <main className="center">
+        {s.parent && (
+          <div className="subbar" data-testid="subbar">
+            Editing subreport <b>{s.parent.key}</b>
+            <button data-testid="back-to-parent" onClick={() => dispatch({ type: 'closeSub' })}>← Back to report</button>
+          </div>
+        )}
         {s.tab === 'design' ? <Canvas s={s} dispatch={dispatch} /> : <Preview s={s} engine={engine} />}
       </main>
       <aside className="right">

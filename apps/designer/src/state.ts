@@ -16,12 +16,15 @@ export interface DocState {
   params: Record<string, unknown>;
   subreports: Record<string, ReportDef>;
   fileName: string;
+  /** set while a subreport is open for editing: the parent document to return to */
+  parent: { h: History<ReportDef>; key: string; fileName: string } | null;
 }
 
 export type Action =
   | { type: 'edit'; fn: (d: ReportDef) => ReportDef; key?: string }
   | { type: 'select'; refs: ItemRef[]; band?: SectionPath | null }
   | { type: 'undo' } | { type: 'redo' }
+  | { type: 'openSub'; key: string } | { type: 'closeSub' }
   | { type: 'gestureStart' } | { type: 'gesturePreview'; def: ReportDef } | { type: 'gestureEnd' }
   | { type: 'set'; patch: Partial<Pick<DocState, 'zoom' | 'snap' | 'grid' | 'tab' | 'data' | 'params' | 'subreports' | 'fileName'>> }
   | { type: 'load'; report: ReportDef; data?: Record<string, Rows>; params?: Record<string, unknown>; subreports?: Record<string, ReportDef>; fileName?: string };
@@ -32,7 +35,7 @@ export const emptyReport = (): ReportDef => ({
 });
 
 export function initialState(report: ReportDef = emptyReport(), extra: Partial<DocState> = {}): DocState {
-  return { h: createHistory(ensureIds(report)), base: null, sel: [], band: null, zoom: 1, snap: true, grid: false, tab: 'design', data: {}, params: {}, subreports: {}, fileName: 'report.json', ...extra };
+  return { h: createHistory(ensureIds(report)), base: null, sel: [], band: null, zoom: 1, snap: true, grid: false, tab: 'design', data: {}, params: {}, subreports: {}, fileName: 'report.json', parent: null, ...extra };
 }
 
 export function reducer(s: DocState, a: Action): DocState {
@@ -44,6 +47,15 @@ export function reducer(s: DocState, a: Action): DocState {
     case 'select': return { ...s, sel: a.refs, band: a.band === undefined ? (a.refs[0]?.section ?? s.band) : a.band };
     case 'undo': { const h = undo(s.h); return { ...s, h, sel: pruneSel(s.sel, h.present) }; }
     case 'redo': { const h = redo(s.h); return { ...s, h, sel: pruneSel(s.sel, h.present) }; }
+    case 'openSub': {
+      const sub = s.subreports[a.key];
+      if (!sub || s.parent) return s;
+      return { ...s, parent: { h: s.h, key: a.key, fileName: s.fileName }, h: createHistory(ensureIds(structuredClone(sub))), base: null, sel: [], band: null, tab: 'design', fileName: a.key };
+    }
+    case 'closeSub': {
+      if (!s.parent) return s;
+      return { ...s, subreports: { ...s.subreports, [s.parent.key]: s.h.present }, h: s.parent.h, base: null, sel: [], band: null, fileName: s.parent.fileName, parent: null };
+    }
     case 'gestureStart': return { ...s, base: s.h };
     case 'gesturePreview': return s.base ? { ...s, h: replace(s.base, a.def) } : s;
     case 'gestureEnd': {

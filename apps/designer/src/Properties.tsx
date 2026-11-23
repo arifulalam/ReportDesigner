@@ -4,7 +4,7 @@ import {
   addGroup, align, deleteItems, distribute, duplicateItems, findItem, getSection, removeGroup, removeSection, reorder, sectionLabel, setConditional, setItemRect,
   setPageSetup, setReportProps, setSectionProps, updateGroup, updateItem, validate, type AlignMode, type FieldInfo, type ItemRef, type SectionPath,
 } from '@rdnext/designer-model';
-import type { Action, DocState } from './state.ts';
+import { emptyReport, type Action, type DocState } from './state.ts';
 import { Area, Check, Num, Pick, Row, Section, Toggle, Txt } from './ui.tsx';
 
 interface P { s: DocState; dispatch: Dispatch<Action>; fields: FieldInfo[] }
@@ -73,7 +73,12 @@ function ItemProps({ item, refItem, s, dispatch, fields }: P & { item: Item; ref
           <Row label="Title" wide><Txt value={item.title} onChange={(v) => set({ title: v || undefined }, 'title')} /></Row>
         </>}
         {item.type === 'richtext' && <Row label="HTML" wide><Area value={item.html} rows={4} onChange={(v) => set({ html: v }, 'html')} /></Row>}
-        {(item.type === 'subreport' || item.type === 'crosstab' || item.type === 'sparkline') && <p className="hint">Edit this item type in the JSON view for now.</p>}
+        {item.type === 'sparkline' && <>
+          <Row label="Value"><Pick value={item.valueField} options={['', ...fields.map((f) => f.name)]} onChange={(v) => set({ valueField: v }, 'vf')} /></Row>
+          <Row label="Style"><Pick value={item.sparkType ?? 'line'} options={['line', 'bar', 'winloss']} onChange={(v) => set({ sparkType: v }, 'st')} /></Row>
+        </>}
+        {item.type === 'crosstab' && <CrosstabEditor item={item} fields={fields} set={set} />}
+        {item.type === 'subreport' && <SubreportEditor item={item} s={s} dispatch={dispatch} set={set} />}
       </Section>
       {textual && item.type !== 'richtext' && (
         <Section title="Font & text">
@@ -252,5 +257,86 @@ function Rules({ rules, onChange }: { rules: Rule[]; onChange: (r: Rule[], k: st
       })}
       <button data-testid="add-rule" onClick={() => onChange([...rules, { expression: '', style: { color: '#c00000' } }], 'add')}>+ Add rule</button>
     </div>
+  );
+}
+
+type SetFn = (patch: Record<string, unknown>, k: string) => void;
+
+function CrosstabEditor({ item, fields, set }: { item: Extract<Item, { type: 'crosstab' }>; fields: FieldInfo[]; set: SetFn }) {
+  const names = ['', ...fields.map((f) => f.name)];
+  const dim = (kind: 'rows' | 'columns', title: string) => {
+    const list = item[kind];
+    return (
+      <div data-testid={`xt-${kind}`}>
+        <div className="plabel">{title}</div>
+        {list.map((d, i) => (
+          <div className="rule-row" key={i}>
+            <Pick testid={`xt-${kind}-${i}`} value={d.field} options={names} onChange={(v) => set({ [kind]: list.map((x, j) => (j === i ? { ...x, field: v } : x)) }, `${kind}${i}`)} />
+            <Txt value={d.label} placeholder="label" onChange={(v) => set({ [kind]: list.map((x, j) => (j === i ? { ...x, label: v || undefined } : x)) }, `${kind}${i}l`)} />
+            <button className="mini danger" onClick={() => set({ [kind]: list.filter((_, j) => j !== i) }, `${kind}del`)}>×</button>
+          </div>
+        ))}
+        <button data-testid={`xt-add-${kind}`} onClick={() => set({ [kind]: [...list, { field: fields[0]?.name ?? '' }] }, `${kind}add`)}>+ {title}</button>
+      </div>
+    );
+  };
+  return (
+    <>
+      {dim('rows', 'Row field')}
+      {dim('columns', 'Column field')}
+      <div data-testid="xt-values">
+        <div className="plabel">Values</div>
+        {item.values.map((v, i) => (
+          <div className="rule-row" key={i}>
+            <Txt testid={`xt-value-${i}`} value={v.expression} placeholder="Sum(Amount)" onChange={(x) => set({ values: item.values.map((y, j) => (j === i ? { ...y, expression: x } : y)) }, `v${i}`)} />
+            <Txt value={v.label} placeholder="label" onChange={(x) => set({ values: item.values.map((y, j) => (j === i ? { ...y, label: x || undefined } : y)) }, `v${i}l`)} />
+            <button className="mini danger" onClick={() => set({ values: item.values.filter((_, j) => j !== i) }, 'vdel')}>×</button>
+          </div>
+        ))}
+        <button data-testid="xt-add-value" onClick={() => set({ values: [...item.values, { expression: 'Sum(Amount)' }] }, 'vadd')}>+ Value</button>
+      </div>
+    </>
+  );
+}
+
+function SubreportEditor({ item, s, dispatch, set }: { item: Extract<Item, { type: 'subreport' }>; s: DocState; dispatch: Dispatch<Action>; set: SetFn }) {
+  const keys = Object.keys(s.subreports);
+  const ref = typeof item.report === 'string' ? item.report : '';
+  const inline = typeof item.report !== 'string';
+  const known = ref !== '' && keys.includes(ref);
+  const links = item.links ?? [];
+  const subParams = known ? (s.subreports[ref]!.parameters ?? []).map((p) => p.name) : [];
+  const setLinks = (next: { parameter: string; expression: string }[], k: string) => set({ links: next.length ? next : undefined }, k);
+  const create = () => {
+    let n = 1; while (s.subreports[`subreport${n}.subreport.json`]) n++;
+    const key = `subreport${n}.subreport.json`;
+    const fresh = { ...emptyReport(), name: `Subreport ${n}`, sections: { details: { height: 14, items: [] } } } as ReportDef;
+    dispatch({ type: 'set', patch: { subreports: { ...s.subreports, [key]: fresh } } });
+    set({ report: key }, 'ref');
+  };
+  return (
+    <>
+      {inline ? <p className="hint">This subreport is embedded in the report (edit it in the JSON view).</p> : (
+        <Row label="Report" wide>
+          <Pick testid="sub-ref" value={ref} options={['', ...keys, ...(ref && !known ? [ref] : [])]} onChange={(v) => set({ report: v }, 'ref')} />
+        </Row>
+      )}
+      {!inline && ref !== '' && !known && <p className="hint warn">'{ref}' is not among the subreports loaded in the designer.</p>}
+      <div className="btns">
+        {!inline && <button data-testid="sub-new" onClick={create}>New subreport</button>}
+        {!inline && !s.parent && <button data-testid="sub-open" disabled={!known} onClick={() => dispatch({ type: 'openSub', key: ref })}>Edit subreport…</button>}
+      </div>
+      <div className="plabel">Parameter links</div>
+      <datalist id="subparams">{subParams.map((n) => <option key={n} value={n} />)}</datalist>
+      {links.map((l, i) => (
+        <div className="rule-row" key={i}>
+          <Txt testid={`sub-link-param-${i}`} list="subparams" value={l.parameter} placeholder="parameter" onChange={(v) => setLinks(links.map((x, j) => (j === i ? { ...x, parameter: v } : x)), `lp${i}`)} />
+          <Txt testid={`sub-link-expr-${i}`} value={l.expression} placeholder="Groups.Region" onChange={(v) => setLinks(links.map((x, j) => (j === i ? { ...x, expression: v } : x)), `le${i}`)} />
+          <button className="mini danger" onClick={() => setLinks(links.filter((_, j) => j !== i), 'ldel')}>×</button>
+        </div>
+      ))}
+      <button data-testid="sub-add-link" onClick={() => setLinks([...links, { parameter: subParams.find((n) => !links.some((l) => l.parameter === n)) ?? '', expression: '' }], 'ladd')}>+ Link</button>
+      <label className="prow"><span className="plabel">On demand</span><input type="checkbox" checked={!!item.onDemand} onChange={(e) => set({ onDemand: e.target.checked || undefined }, 'od')} /></label>
+    </>
   );
 }
