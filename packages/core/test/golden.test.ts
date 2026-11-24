@@ -58,3 +58,12 @@ test('barcode value renders as text, not NaN', async () => {
   assert.ok(!html.includes('NaN'));
   assert.ok(Buffer.from(pdf).toString('latin1').includes('RDNX-2026-Q1'));
 });
+
+test('PDF draws charts and the crosstab as vectors, not placeholders', async () => {
+  const { pdf } = await render();
+  const text = Buffer.from(pdf).toString('latin1');
+  assert.ok(!text.includes('[chart]') && !text.includes('[crosstab]') && !text.includes('chart]'), 'no placeholder labels');
+  assert.match(text, / c\n|\d c /, 'donut slices use bezier curves');
+  assert.match(text, /\(Amount by Region\) Tj/);
+  assert.match(text, /\(Region \\\\ Month\) Tj/);
+});

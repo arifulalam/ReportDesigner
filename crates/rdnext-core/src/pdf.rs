@@ -124,10 +124,12 @@ pub struct TextOptions<'a> {
     pub family: Option<&'a str>,
     pub bold: bool,
     pub italic: bool,
+    /// degrees counter-clockwise around (x, y); single base-14 line only
+    pub rotate: f64,
 }
 impl<'a> TextOptions<'a> {
     pub fn new(text: &'a str, x: f64, y: f64) -> Self {
-        Self { text, x, y, font: PdfFont::Helvetica, size: 10.0, color: [0.0, 0.0, 0.0], align: Align::Left, width: None, wrap: false, max_height: None, family: None, bold: false, italic: false }
+        Self { text, x, y, font: PdfFont::Helvetica, size: 10.0, color: [0.0, 0.0, 0.0], align: Align::Left, width: None, wrap: false, max_height: None, family: None, bold: false, italic: false, rotate: 0.0 }
     }
 }
 #[derive(Clone, Copy, PartialEq)]
@@ -257,7 +259,12 @@ impl PdfDoc {
                 _ => {}
             }
             let [r, g, b] = o.color;
-            ops.push(format!("BT /{} {} Tf {} {} {} rg 1 0 0 1 {} {} Tm ({}) Tj ET", o.font.name(), n(o.size), n(r), n(g), n(b), js_to_fixed(tx, 2), js_to_fixed(y, 2), escape_text(&to_latin1(&line))));
+            let tm = if o.rotate != 0.0 {
+                let rad = o.rotate * std::f64::consts::PI / 180.0;
+                let (c, sn) = (rad.cos(), rad.sin());
+                format!("{} {} {} {} {} {}", js_to_fixed(c, 4), js_to_fixed(sn, 4), js_to_fixed(-sn, 4), js_to_fixed(c, 4), js_to_fixed(tx, 2), js_to_fixed(y, 2))
+            } else { format!("1 0 0 1 {} {}", js_to_fixed(tx, 2), js_to_fixed(y, 2)) };
+            ops.push(format!("BT /{} {} Tf {} {} {} rg {} Tm ({}) Tj ET", o.font.name(), n(o.size), n(r), n(g), n(b), tm, escape_text(&to_latin1(&line))));
             y -= lh;
         }
     }
@@ -274,6 +281,16 @@ impl PdfDoc {
         if let Some([r, g, b]) = stroke { pre.push_str(&format!("{} {} {} RG {} w ", n(r), n(g), n(b), n(stroke_width.unwrap_or(1.0)))); }
         let op = if fill.is_some() && stroke.is_some() { "B" } else if fill.is_some() { "f" } else { "S" };
         self.ops().push(format!("{pre}{} {} {} {} re {op}", js_to_fixed(x, 2), js_to_fixed(y, 2), js_to_fixed(w, 2), js_to_fixed(h, 2)));
+    }
+
+    /// fill and/or stroke a raw path (`d` holds PDF path operators)
+    pub fn path(&mut self, d: &str, fill: Option<Rgb>, stroke: Option<Rgb>, stroke_width: Option<f64>) {
+        if fill.is_none() && stroke.is_none() { return; }
+        let mut pre = String::new();
+        if let Some([r, g, b]) = fill { pre.push_str(&format!("{} {} {} rg ", n(r), n(g), n(b))); }
+        if let Some([r, g, b]) = stroke { pre.push_str(&format!("{} {} {} RG {} w ", n(r), n(g), n(b), n(stroke_width.unwrap_or(1.0)))); }
+        let op = if fill.is_some() && stroke.is_some() { "B" } else if fill.is_some() { "f" } else { "S" };
+        self.ops().push(format!("{pre}{d} {op}"));
     }
 
     pub fn build(mut self, width: f64, height: f64) -> Result<Vec<u8>, String> {

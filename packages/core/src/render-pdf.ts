@@ -6,12 +6,14 @@
 import type { Item, Style } from './schema.ts';
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import { paginate, subreportHeight } from './paginate.ts';
-import { PdfDoc, resolveFont, type PdfFontName } from './pdf.ts';
+import { PdfDoc, resolveFont, textWidth, type PdfFontName } from './pdf.ts';
 import {
   mergedStyle, textDisplayText, fieldDisplayText, hexToRgb, borderSides, pageMetrics, truthy,
 } from './draw.ts';
 import { evaluate, type EvalContext } from './expression.ts';
 import { code128Rects } from './barcode.ts';
+import { chartSvg, crosstabData, type CrosstabTable } from './charts.ts';
+import { drawSvg } from './svgdraw.ts';
 
 type RGB = [number, number, number];
 
@@ -55,6 +57,63 @@ function drawBorders(doc: PdfDoc, x: number, yTop: number, w: number, h: number,
   draw(sides.bottom, x, yBot, x + w, yBot);
   draw(sides.left, x, yTop, x, yBot);
   draw(sides.right, x + w, yTop, x + w, yBot);
+}
+
+const XT_SIZE = 9, XT_ROW = 16, XT_PAD = 6;
+
+/** crosstab as a ruled table (mirrors crosstabHtml styling) */
+function drawCrosstab(doc: PdfDoc, item: Parameters<typeof crosstabData>[0], ctx: EvalContext, x0: number, top: number): void {
+  const t: CrosstabTable = crosstabData(item, ctx);
+  const fmt = (v: number): string => Number.isInteger(v) ? String(v) : v.toFixed(2);
+  const reg: PdfFontName = 'Helvetica', bold: PdfFontName = 'Helvetica-Bold';
+  const corner = `${item.rows[0]?.label ?? item.rows[0]?.field ?? ''} \\ ${item.columns[0]?.label ?? item.columns[0]?.field ?? ''}`;
+  const w = (s: string, f: PdfFontName): number => textWidth(s, f, XT_SIZE) + 2 * XT_PAD;
+  // column widths: first (row keys), one per column, row total
+  const widths: number[] = [];
+  widths.push(Math.max(w(corner, bold), w('Total', bold), ...t.rows.map(r => w(r.key, bold))));
+  t.columns.forEach((c, i) => {
+    widths.push(Math.max(w(c, bold), w(fmt(t.colTotals[i]!), bold), ...t.rows.map(r => w(fmt(r.cells[i]!), reg))));
+  });
+  widths.push(Math.max(w(fmt(t.grandTotal), bold), ...t.rows.map(r => w(fmt(r.total), bold))));
+
+  const HEAD: RGB = [0xee / 255, 0xf1 / 255, 0xf8 / 255];
+  const HBORDER: RGB = [0xb8 / 255, 0xc2 / 255, 0xdd / 255];
+  const BORDER: RGB = [0.8, 0.8, 0.8];
+  const ROWTOT: RGB = [0xf6 / 255, 0xf8 / 255, 0xfd / 255];
+  const GRAND: RGB = [0xe2 / 255, 0xe8 / 255, 0xf7 / 255];
+
+  const rowsOut: { cells: { text: string; font: PdfFontName; align: 'left' | 'right'; fill?: RGB; border: RGB }[] }[] = [];
+  rowsOut.push({ cells: [
+    { text: corner, font: bold, align: 'left', fill: HEAD, border: HBORDER },
+    ...t.columns.map(c => ({ text: c, font: bold, align: 'right' as const, fill: HEAD, border: HBORDER })),
+    { text: '', font: bold, align: 'right', fill: HEAD, border: HBORDER },
+  ] });
+  for (const r of t.rows) {
+    rowsOut.push({ cells: [
+      { text: r.key, font: bold, align: 'left', border: BORDER },
+      ...r.cells.map(c => ({ text: fmt(c), font: reg, align: 'right' as const, border: BORDER })),
+      { text: fmt(r.total), font: bold, align: 'right', fill: ROWTOT, border: BORDER },
+    ] });
+  }
+  rowsOut.push({ cells: [
+    { text: 'Total', font: bold, align: 'left', fill: HEAD, border: HBORDER },
+    ...t.colTotals.map(c => ({ text: fmt(c), font: bold, align: 'right' as const, fill: HEAD, border: HBORDER })),
+    { text: fmt(t.grandTotal), font: bold, align: 'right', fill: GRAND, border: HBORDER },
+  ] });
+
+  rowsOut.forEach((row, ri) => {
+    const yb = top - (ri + 1) * XT_ROW;
+    let x = x0;
+    row.cells.forEach((c, ci) => {
+      const cw = widths[ci]!;
+      doc.rect(x, yb, cw, XT_ROW, { fill: c.fill, stroke: c.border, strokeWidth: 0.5 });
+      if (c.text !== '') {
+        const tx = c.align === 'left' ? x + XT_PAD : x + cw - XT_PAD - textWidth(c.text, c.font, XT_SIZE);
+        doc.text({ text: c.text, x: tx, y: yb + 5, font: c.font, size: XT_SIZE });
+      }
+      x += cw;
+    });
+  });
 }
 
 /** draw one materialized item; yTop = band top in PDF coords */
@@ -114,14 +173,22 @@ function drawItem(doc: PdfDoc, mi: MaterializedItem, x0: number, yTop: number): 
       });
       break;
     }
-    case 'image': case 'chart': case 'crosstab': case 'sparkline': {
-      // placeholder box until each module lands (charts/crosstab vector rendering next)
+    case 'chart': {
+      const ih = item.height ?? 180;
+      const svg = chartSvg(item as Parameters<typeof chartSvg>[0], ctx, { width: item.width ?? 300, height: ih });
+      drawSvg(doc, svg, ix, yTop - (item.y ?? 0));
+      break;
+    }
+    case 'crosstab': {
+      drawCrosstab(doc, item as Parameters<typeof crosstabData>[0], ctx, ix, yTop - (item.y ?? 0));
+      break;
+    }
+    case 'image': case 'sparkline': {
+      // placeholder box until each module lands
       const ih = item.height ?? 30;
       const y = yTop - (item.y ?? 0) - ih;
       doc.rect(ix, y, iw, ih, { stroke: [0.6, 0.6, 0.6], strokeWidth: 0.5 });
-      const label = item.type === 'chart' ? `[${(item as { chartType?: string }).chartType} chart]`
-        : `[${item.type}]`;
-      doc.text({ text: label, x: ix + 4, y: y + ih / 2 - 3, size: 7, color: [0.45, 0.45, 0.45] });
+      doc.text({ text: `[${item.type}]`, x: ix + 4, y: y + ih / 2 - 3, size: 7, color: [0.45, 0.45, 0.45] });
       break;
     }
     case 'subreport': {

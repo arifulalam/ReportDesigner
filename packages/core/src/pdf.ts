@@ -133,6 +133,7 @@ export interface TextOptions {
   wrap?: boolean;
   lineHeight?: number;                  // multiplier, default 1.2
   maxHeight?: number;                   // clip after this height (pt)
+  rotate?: number;                      // degrees counter-clockwise around (x, y); single line only
 }
 
 export class PdfDoc {
@@ -181,7 +182,13 @@ export class PdfDoc {
         tx = opts.x + (opts.width - textWidth(line, font, size)) / 2;
       }
       const [r, g, b] = opts.color ?? [0, 0, 0];
-      ops.push(`BT /${font} ${size} Tf ${r} ${g} ${b} rg 1 0 0 1 ${tx.toFixed(2)} ${y.toFixed(2)} Tm (${escapeText(toLatin1(line))}) Tj ET`);
+      let tm = `1 0 0 1 ${tx.toFixed(2)} ${y.toFixed(2)}`;
+      if (opts.rotate) {
+        const rad = opts.rotate * Math.PI / 180;
+        const c = Math.cos(rad), s = Math.sin(rad);
+        tm = `${c.toFixed(4)} ${s.toFixed(4)} ${(-s).toFixed(4)} ${c.toFixed(4)} ${tx.toFixed(2)} ${y.toFixed(2)}`;
+      }
+      ops.push(`BT /${font} ${size} Tf ${r} ${g} ${b} rg ${tm} Tm (${escapeText(toLatin1(line))}) Tj ET`);
       y -= lh;
     }
   }
@@ -203,6 +210,21 @@ export class PdfDoc {
     if (opts.stroke) { const [r, g, b] = opts.stroke; pre += `${r} ${g} ${b} RG ${opts.strokeWidth ?? 1} w `; }
     const op = opts.fill && opts.stroke ? 'B' : opts.fill ? 'f' : 'S';
     ops.push(`${pre}${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${op}`);
+  }
+
+  /** fill and/or stroke a raw path (`d` is PDF path operators, e.g. "0 0 m 10 0 l h") */
+  path(d: string, opts: {
+    fill?: [number, number, number];
+    stroke?: [number, number, number];
+    strokeWidth?: number;
+  } = {}): void {
+    if (!opts.fill && !opts.stroke) return;
+    const ops = this.ensure();
+    let pre = '';
+    if (opts.fill) { const [r, g, b] = opts.fill; pre += `${r} ${g} ${b} rg `; }
+    if (opts.stroke) { const [r, g, b] = opts.stroke; pre += `${r} ${g} ${b} RG ${opts.strokeWidth ?? 1} w `; }
+    const op = opts.fill && opts.stroke ? 'B' : opts.fill ? 'f' : 'S';
+    ops.push(`${pre}${d} ${op}`);
   }
 
   /** build final PDF bytes */

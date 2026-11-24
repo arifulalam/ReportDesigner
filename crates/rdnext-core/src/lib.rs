@@ -18,6 +18,7 @@ pub mod render_html;
 pub mod render_pdf;
 pub mod scene;
 pub mod schema;
+pub mod svgdraw;
 pub mod value;
 pub mod zip;
 

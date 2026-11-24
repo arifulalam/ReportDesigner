@@ -5,7 +5,7 @@ use crate::expression::{evaluate, EvalError};
 use crate::layout::{Band, LayoutResult, MaterializedItem};
 use crate::paginate::{paginate, subreport_height};
 use crate::fonts::FontRegistry;
-use crate::pdf::{resolve_font, Align, PdfDoc, PdfFont, Rgb, TextOptions};
+use crate::pdf::{resolve_font, text_width, Align, PdfDoc, PdfFont, Rgb, TextOptions};
 use crate::schema::{Border, BorderDef, FontWeight, Item, Style};
 use crate::value::Value;
 use std::sync::Arc;
@@ -69,6 +69,70 @@ fn draw_borders(doc: &mut PdfDoc, x: f64, y_top: f64, w: f64, h: f64, st: Option
 
 fn truthy(v: &Value) -> bool { v.truthy() }
 
+const XT_SIZE: f64 = 9.0;
+const XT_ROW: f64 = 16.0;
+const XT_PAD: f64 = 6.0;
+
+struct XtCell { text: String, font: PdfFont, right: bool, fill: Option<Rgb>, border: Rgb }
+
+/// crosstab as a ruled table (mirrors crosstab_html styling; port of drawCrosstab)
+fn draw_crosstab(doc: &mut PdfDoc, item: &Item, ctx: &crate::expression::EvalContext, x0: f64, top: f64) -> R<()> {
+    let Item::Crosstab { rows: rdefs, columns: cdefs, .. } = item else { return Ok(()) };
+    let t = crate::charts::crosstab_data(item, ctx)?;
+    let fmt = |v: f64| if v.fract() == 0.0 && v.is_finite() { crate::value::number_to_string(v) } else { crate::value::js_to_fixed(v, 2) };
+    let (reg, bold) = (PdfFont::Helvetica, PdfFont::HelveticaBold);
+    let label = |d: Option<&crate::schema::CrosstabAxis>| d.map_or(String::new(), |a| a.label.clone().unwrap_or_else(|| a.field.clone()));
+    let corner = format!("{} \\ {}", label(rdefs.first()), label(cdefs.first()));
+    let w = |s: &str, f: PdfFont| text_width(s, f, XT_SIZE) + 2.0 * XT_PAD;
+    let mut widths: Vec<f64> = Vec::new();
+    widths.push(t.rows.iter().fold(w(&corner, bold).max(w("Total", bold)), |m, r| m.max(w(&r.0, bold))));
+    for (i, c) in t.columns.iter().enumerate() {
+        let m = w(c, bold).max(w(&fmt(t.col_totals[i]), bold));
+        widths.push(t.rows.iter().fold(m, |m, r| m.max(w(&fmt(r.1[i]), reg))));
+    }
+    widths.push(t.rows.iter().fold(w(&fmt(t.grand_total), bold), |m, r| m.max(w(&fmt(r.2), bold))));
+
+    let head: Rgb = [238.0 / 255.0, 241.0 / 255.0, 248.0 / 255.0];
+    let hborder: Rgb = [184.0 / 255.0, 194.0 / 255.0, 221.0 / 255.0];
+    let border: Rgb = [0.8, 0.8, 0.8];
+    let rowtot: Rgb = [246.0 / 255.0, 248.0 / 255.0, 253.0 / 255.0];
+    let grand: Rgb = [226.0 / 255.0, 232.0 / 255.0, 247.0 / 255.0];
+    let cell = |text: String, font: PdfFont, right: bool, fill: Option<Rgb>, border: Rgb| XtCell { text, font, right, fill, border };
+
+    let mut rows_out: Vec<Vec<XtCell>> = Vec::new();
+    let mut hr = vec![cell(corner.clone(), bold, false, Some(head), hborder)];
+    for c in &t.columns { hr.push(cell(c.clone(), bold, true, Some(head), hborder)); }
+    hr.push(cell(String::new(), bold, true, Some(head), hborder));
+    rows_out.push(hr);
+    for (k, cells, total) in &t.rows {
+        let mut r = vec![cell(k.clone(), bold, false, None, border)];
+        for c in cells { r.push(cell(fmt(*c), reg, true, None, border)); }
+        r.push(cell(fmt(*total), bold, true, Some(rowtot), border));
+        rows_out.push(r);
+    }
+    let mut tr = vec![cell("Total".to_string(), bold, false, Some(head), hborder)];
+    for c in &t.col_totals { tr.push(cell(fmt(*c), bold, true, Some(head), hborder)); }
+    tr.push(cell(fmt(t.grand_total), bold, true, Some(grand), hborder));
+    rows_out.push(tr);
+
+    for (ri, row) in rows_out.iter().enumerate() {
+        let yb = top - (ri as f64 + 1.0) * XT_ROW;
+        let mut x = x0;
+        for (ci, c) in row.iter().enumerate() {
+            let cw = widths[ci];
+            doc.rect(x, yb, cw, XT_ROW, c.fill, Some(c.border), Some(0.5));
+            if !c.text.is_empty() {
+                let tx = if c.right { x + cw - XT_PAD - text_width(&c.text, c.font, XT_SIZE) } else { x + XT_PAD };
+                let mut o = TextOptions::new(&c.text, tx, yb + 5.0);
+                o.font = c.font; o.size = XT_SIZE;
+                doc.text(o);
+            }
+            x += cw;
+        }
+    }
+    Ok(())
+}
+
 fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &MaterializedItem, x0: f64, y_top: f64) -> R<()> {
     let Some(item) = result.item(band, mi) else { return Ok(()) };
     let ctx = &mi.ctx;
@@ -104,11 +168,17 @@ fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &Material
             let stroke_color = match stp.and_then(|s| s.border.as_ref()) { Some(BorderDef::Uniform(b)) if b.color.is_some() => b.color.as_deref(), _ => None };
             doc.rect(ix, iy - ih, iw, ih, fill, Some(rgb(stroke_color, BLACK)), Some(1.0));
         }
-        Item::Image { .. } | Item::Chart { .. } | Item::Crosstab { .. } | Item::Sparkline { .. } => {
+        Item::Chart { .. } => {
+            let ih = base.height.unwrap_or(180.0);
+            let svg = crate::charts::chart_svg(item, ctx, base.width.unwrap_or(300.0), ih)?;
+            crate::svgdraw::draw_svg(doc, &svg, ix, iy);
+        }
+        Item::Crosstab { .. } => draw_crosstab(doc, item, ctx, ix, iy)?,
+        Item::Image { .. } | Item::Sparkline { .. } => {
             let ih = base.height.unwrap_or(30.0);
             let y = iy - ih;
             doc.rect(ix, y, iw, ih, None, Some([0.6, 0.6, 0.6]), Some(0.5));
-            let label = match item { Item::Chart { chart_type, .. } => format!("[{chart_type} chart]"), o => format!("[{}]", o.type_name()) };
+            let label = format!("[{}]", item.type_name());
             let mut o = TextOptions::new(&label, ix + 4.0, y + ih / 2.0 - 3.0);
             o.size = 7.0; o.color = [0.45, 0.45, 0.45];
             doc.text(o);

@@ -105,3 +105,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Excel: numbers and ISO dates are real numbers/dates with the item's format, wrapped text is merged across its columns, header and detail rows follow the layout; page footers are omitted and the page header appears once.
 - Word: one Word page per report page, text as editable text boxes at their exact positions, boxes and lines as shapes, standard paper sizes written as exact Word sizes.
 - Reproducible output (fixed ZIP timestamps). Designer: Excel and Word buttons (WebAssembly engine).
+
+## 0.3.1 — charts and crosstabs in the PDF
+
+- Added: PDF output draws charts as vector graphics (bar, line, area, pie, donut; the roadmap chart types keep their labelled frame) and crosstabs as a ruled table with row/column totals. Previously both were grey placeholder boxes.
+- Added: `svgdraw` (TypeScript and Rust), a small SVG→PDF converter limited to the elements our chart generators emit, so chart geometry is defined once. Opacity is emulated by blending with white; arcs become cubic béziers.
+- Added: `PdfDoc.path` and rotated text (`rotate`), used for slanted axis labels.
+- Changed: `invoice.pdf`, the SDK fixture `invoice.golden.pdf` and the layout conformance PDFs are regenerated; the Rust core reproduces them byte for byte. HTML output is unchanged.
+- Known: images, sparklines and QR codes are still placeholders in the PDF; embedded (non-base-14) fonts ignore `rotate`.
