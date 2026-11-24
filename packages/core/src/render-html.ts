@@ -7,7 +7,7 @@ import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import type { Item, Style, Border, Section } from './schema.ts';
 import { evaluate, interpolate, formatDate, formatNumber, type EvalContext } from './expression.ts';
 import { paginate, type Page } from './paginate.ts';
-import { chartSvg, crosstabHtml } from './charts.ts';
+import { chartSvg, crosstabHtml, sparklineSvg } from './charts.ts';
 import { qrSvg } from './qr.ts';
 import { code128Svg } from './barcode.ts';
 import { pageMetrics } from './draw.ts';
@@ -127,7 +127,7 @@ function itemHtml(item: Item, ctx: EvalContext, mi?: MaterializedItem): string {
         <div style="width:${subW}pt;">${inner}</div>
       </div>`;
     }
-    case 'sparkline': return `<div style="${css}">[sparkline]</div>`;
+    case 'sparkline': return `<div style="${css}">${sparklineSvg(item, ctx, item.width ?? 60, item.height ?? 16)}</div>`;
     case 'richtext': return `<div style="${css}">${item.html}</div>`;
     case 'pagebreak': return `<div style="page-break-after:always;"></div>`;
     default: return '';

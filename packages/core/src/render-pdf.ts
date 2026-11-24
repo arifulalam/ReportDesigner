@@ -12,7 +12,7 @@ import {
 } from './draw.ts';
 import { evaluate, type EvalContext } from './expression.ts';
 import { code128Rects } from './barcode.ts';
-import { chartSvg, crosstabData, type CrosstabTable } from './charts.ts';
+import { chartSvg, crosstabData, sparklineSvg, type CrosstabTable } from './charts.ts';
 import { qrMatrix, qrRuns, QR_QUIET } from './qr.ts';
 import { parseImage } from './image.ts';
 import { drawSvg } from './svgdraw.ts';
@@ -212,7 +212,7 @@ function drawItem(doc: PdfDoc, mi: MaterializedItem, x0: number, yTop: number): 
       break;
     }
     case 'sparkline': {
-      drawPlaceholder(doc, item, ix, iw, yTop);
+      drawSvg(doc, sparklineSvg(item as Parameters<typeof sparklineSvg>[0], ctx, iw, item.height ?? 16), ix, yTop - (item.y ?? 0));
       break;
     }
     case 'subreport': {

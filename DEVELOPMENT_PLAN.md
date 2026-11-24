@@ -209,6 +209,8 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 10 — Images in the PDF: JPEG (grey/RGB) and non-interlaced PNG without alpha (grey, RGB, palette) from data URIs or bare base64 are embedded without decoding (DCTDecode / FlateDecode + PNG predictor), with `fit`, `stretch` and cover/clip sizing and de-duplication. Not yet: PNG with alpha, CMYK/16-bit JPEG, URLs and file paths (the core does no I/O), images in Excel/Word. Unsupported sources keep the labelled placeholder. Conformance PDFs are now compared as raw bytes
 
+- [x] Step 11 — Sparklines: `line` (with end-point dot), `bar` and `winloss`, drawn over the rows in scope from `valueField` (a field or an aggregate expression); inline SVG in HTML, vectors in PDF; same output from TypeScript and Rust. Not yet in Excel/Word
+
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
 - Data connectors: SQL Server, Postgres, MySQL, SQLite, CSV, JSON, REST

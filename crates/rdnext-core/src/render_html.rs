@@ -105,7 +105,7 @@ fn item_html(item: &Item, mi: &MaterializedItem) -> R<String> {
                 format!("<div style=\"{css}border:1pt solid #b8c2dd;overflow:hidden;\">\n        <div style=\"width:{}pt;\">{inner}</div>\n      </div>", n(sub_w))
             }
         },
-        Item::Sparkline { .. } => format!("<div style=\"{css}\">[sparkline]</div>"),
+        Item::Sparkline { .. } => format!("<div style=\"{css}\">{}</div>", crate::charts::sparkline_svg(item, ctx, base.width.unwrap_or(60.0), base.height.unwrap_or(16.0))?),
         Item::Richtext { html, .. } => format!("<div style=\"{css}\">{html}</div>"),
         Item::Pagebreak { .. } => "<div style=\"page-break-after:always;\"></div>".to_string(),
     })

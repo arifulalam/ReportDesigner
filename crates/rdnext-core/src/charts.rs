@@ -264,3 +264,61 @@ pub fn crosstab_html(item: &Item, ctx: &EvalContext) -> R<String> {
         t.col_totals.iter().map(|c| format!("<td style=\"border:0.5pt solid #b8c2dd;padding:3pt 6pt;font-size:9pt;text-align:right;background:#eef1f8;font-weight:bold;\">{}</td>", fmt(*c))).collect::<String>(), fmt(t.grand_total));
     Ok(format!("<table style=\"border-collapse:collapse;\">{th}{col_head}{body}{totals}</table>"))
 }
+
+// ---------- sparkline ----------
+
+/// tiny inline chart over the rows in scope: `line` (default), `bar` or `winloss`
+pub fn sparkline_svg(item: &Item, ctx: &EvalContext, w: f64, h: f64) -> R<String> {
+    let Item::Sparkline { value_field, spark_type, .. } = item else { return Ok(String::new()) };
+    let mut vals: Vec<f64> = vec![];
+    if let Some(rows) = ctx.rows.as_ref() {
+        for r in rows.iter() {
+            let v = if value_field.contains('(') { evaluate(value_field, &row_ctx(ctx, r))? } else { get_path(r, value_field) };
+            let x = v.to_number();
+            if x.is_finite() { vals.push(x); }
+        }
+    }
+    let f = |v: f64| js_to_fixed(v, 2);
+    let (pad, n) = (2.0, vals.len());
+    let (iw, ih) = (w - 2.0 * pad, h - 2.0 * pad);
+    let open = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\">", crate::value::number_to_string(w), crate::value::number_to_string(h), crate::value::number_to_string(w), crate::value::number_to_string(h));
+    if n == 0 { return Ok(format!("{open}</svg>")); }
+    let mut body = String::new();
+    match spark_type.as_deref().unwrap_or("line") {
+        "line" => {
+            if n == 1 { body = format!("<circle cx=\"{}\" cy=\"{}\" r=\"1.5\" fill=\"#e15759\"/>", f(w / 2.0), f(h / 2.0)); }
+            else {
+                let lo = vals.iter().cloned().fold(f64::INFINITY, f64::min);
+                let hi = vals.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+                let pts: Vec<(f64, f64)> = vals.iter().enumerate().map(|(i, v)| (pad + (i as f64 * iw) / (n as f64 - 1.0), if hi == lo { h / 2.0 } else { pad + (hi - v) / (hi - lo) * ih })).collect();
+                body = format!("<polyline points=\"{}\" fill=\"none\" stroke=\"#4e79a7\" stroke-width=\"1\"/>", pts.iter().map(|(x, y)| format!("{},{}", f(*x), f(*y))).collect::<Vec<_>>().join(" "));
+                let (lx, ly) = pts[n - 1];
+                body.push_str(&format!("<circle cx=\"{}\" cy=\"{}\" r=\"1.5\" fill=\"#e15759\"/>", f(lx), f(ly)));
+            }
+        }
+        "bar" => {
+            let lo = vals.iter().cloned().fold(0.0, f64::min);
+            let hi = vals.iter().cloned().fold(0.0, f64::max);
+            let slot = iw / n as f64;
+            let bw = slot * 0.8;
+            if hi != lo {
+                let y = |v: f64| pad + (hi - v) / (hi - lo) * ih;
+                for (i, v) in vals.iter().enumerate() {
+                    let y0 = y(v.max(0.0));
+                    let hh = y(v.min(0.0)) - y0;
+                    if hh > 0.0 { body.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", f(pad + i as f64 * slot + slot * 0.1), f(y0), f(bw), f(hh), if *v >= 0.0 { "#4e79a7" } else { "#e15759" })); }
+                }
+            }
+        }
+        _ => {
+            let slot = iw / n as f64;
+            let bw = slot * 0.8;
+            let half = ih / 2.0 - 1.0;
+            for (i, v) in vals.iter().enumerate() {
+                if *v == 0.0 || half <= 0.0 { continue; }
+                body.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", f(pad + i as f64 * slot + slot * 0.1), f(if *v > 0.0 { h / 2.0 - half } else { h / 2.0 }), f(bw), f(half), if *v > 0.0 { "#59a14f" } else { "#e15759" }));
+            }
+        }
+    }
+    Ok(format!("{open}{body}</svg>"))
+}

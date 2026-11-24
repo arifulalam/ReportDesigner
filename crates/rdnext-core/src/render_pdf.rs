@@ -199,7 +199,10 @@ fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &Material
             }
             draw_placeholder(doc, item, ix, iw, iy, base.height.unwrap_or(30.0));
         }
-        Item::Sparkline { .. } => draw_placeholder(doc, item, ix, iw, iy, base.height.unwrap_or(30.0)),
+        Item::Sparkline { .. } => {
+            let svg = crate::charts::sparkline_svg(item, ctx, iw, base.height.unwrap_or(16.0))?;
+            crate::svgdraw::draw_svg(doc, &svg, ix, iy);
+        }
         Item::Subreport { .. } => {
             let frame_h = match &mi.sub { Some(sub) => subreport_height(sub), None => base.height.unwrap_or(40.0) };
             if let Some(sub) = &mi.sub {

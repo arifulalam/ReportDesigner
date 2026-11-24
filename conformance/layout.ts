@@ -253,6 +253,25 @@ cases.push({
   } as unknown as ReportDef,
   memoryData: { d: [{ PngRgb: IMGS.png_rgb, Jpeg: IMGS.jpeg, PngGray: IMGS.png_gray, PngPal: IMGS.png_pal, PngRgba: IMGS.png_rgba }] },
 });
+
+// ---- sparklines (HTML SVG + PDF vectors) ----
+cases.push({
+  name: 'sparklines',
+  report: {
+    version: '1.0', name: 'Spark', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { reportFooter: { height: 60, items: [
+      { type: 'sparkline', x: 0, y: 0, width: 80, height: 16, valueField: 'V' },
+      { type: 'sparkline', x: 90, y: 0, width: 80, height: 16, valueField: 'V', sparkType: 'bar' },
+      { type: 'sparkline', x: 180, y: 0, width: 80, height: 16, valueField: 'W', sparkType: 'bar' },
+      { type: 'sparkline', x: 270, y: 0, width: 80, height: 16, valueField: 'W', sparkType: 'winloss' },
+      { type: 'sparkline', x: 360, y: 0, width: 80, height: 16, valueField: 'Flat' },
+      { type: 'sparkline', x: 450, y: 0, width: 80, height: 16, valueField: 'Missing' },
+      { type: 'sparkline', x: 540, y: 0, width: 80, height: 16, valueField: 'Sum(V)' },
+      { type: 'sparkline', x: 0, y: 20, width: 80, height: 16, valueField: 'V', sparkType: 'winloss' },
+    ] }, details: { height: 5, items: [] } },
+  } as unknown as ReportDef,
+  memoryData: { d: [{ V: 3, W: -2, Flat: 5 }, { V: 9, W: 4, Flat: 5 }, { V: 4, W: 0, Flat: 5 }, { V: 12, W: -7, Flat: 5 }, { V: '7', W: 3, Flat: 5 }, { V: null, W: 1, Flat: 5 }] },
+});
 cases.push({
   name: 'errors-barcode-empty',
   report: { version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'inline', rows: [{ A: 'ok' }, { A: '' }] }], sections: { details: { height: 10, items: [{ type: 'barcode', x: 0, y: 0, width: 50, height: 10, value: 'A' }] } } } as unknown as ReportDef,

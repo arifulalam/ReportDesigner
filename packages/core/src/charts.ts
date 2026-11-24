@@ -7,7 +7,7 @@
  * later via vector replay.
  */
 
-import type { ChartItem, Style } from './schema.ts';
+import type { ChartItem, SparklineItem, Style } from './schema.ts';
 import { evaluate, interpolate, type EvalContext } from './expression.ts';
 
 export interface ChartData {
@@ -283,4 +283,45 @@ export function crosstabHtml(item: CrosstabItem, ctx: EvalContext): string {
     <tr><td style="border:0.5pt solid #ccc;padding:3pt 6pt;font-size:9pt;font-weight:bold;">${esc(r.key)}</td>${r.cells.map(c => `<td style="border:0.5pt solid #ccc;padding:3pt 6pt;font-size:9pt;text-align:right;">${fmt(c)}</td>`).join('')}<td style="border:0.5pt solid #ccc;padding:3pt 6pt;font-size:9pt;text-align:right;background:#f6f8fd;font-weight:bold;">${fmt(r.total)}</td></tr>`).join('');
   const totals = `<tr><td style="border:0.5pt solid #b8c2dd;padding:3pt 6pt;font-size:9pt;font-weight:bold;background:#eef1f8;">Total</td>${t.colTotals.map(c => `<td style="border:0.5pt solid #b8c2dd;padding:3pt 6pt;font-size:9pt;text-align:right;background:#eef1f8;font-weight:bold;">${fmt(c)}</td>`).join('')}<td style="border:0.5pt solid #b8c2dd;padding:3pt 6pt;font-size:9pt;text-align:right;background:#e2e8f7;font-weight:bold;">${fmt(t.grandTotal)}</td></tr>`;
   return `<table style="border-collapse:collapse;">${th}${colHead}${body}${totals}</table>`;
+}
+
+// ---------- sparkline ----------
+
+/** tiny inline chart over the rows in scope: `line` (default), `bar` or `winloss` */
+export function sparklineSvg(item: SparklineItem, ctx: EvalContext, w: number, h: number): string {
+  const vals = (ctx.rows ?? [])
+    .map(r => Number(item.valueField.includes('(') ? evaluate(item.valueField, { ...ctx, row: r }) : getPath(r, item.valueField)))
+    .filter(v => Number.isFinite(v));
+  const f = (v: number): string => v.toFixed(2);
+  const pad = 2, iw = w - 2 * pad, ih = h - 2 * pad, n = vals.length;
+  const open = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
+  if (n === 0) return `${open}</svg>`;
+  const type = item.sparkType ?? 'line';
+  let body = '';
+  if (type === 'line') {
+    if (n === 1) body = `<circle cx="${f(w / 2)}" cy="${f(h / 2)}" r="1.5" fill="#e15759"/>`;
+    else {
+      const lo = Math.min(...vals), hi = Math.max(...vals);
+      const pts = vals.map((v, i) => [pad + (i * iw) / (n - 1), hi === lo ? h / 2 : pad + (hi - v) / (hi - lo) * ih] as const);
+      body = `<polyline points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(' ')}" fill="none" stroke="#4e79a7" stroke-width="1"/>`
+        + `<circle cx="${f(pts[n - 1]![0])}" cy="${f(pts[n - 1]![1])}" r="1.5" fill="#e15759"/>`;
+    }
+  } else if (type === 'bar') {
+    const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+    const slot = iw / n, bw = slot * 0.8;
+    if (hi !== lo) {
+      const y = (v: number): number => pad + (hi - v) / (hi - lo) * ih;
+      vals.forEach((v, i) => {
+        const y0 = y(Math.max(v, 0)), hh = y(Math.min(v, 0)) - y0;
+        if (hh > 0) body += `<rect x="${f(pad + i * slot + slot * 0.1)}" y="${f(y0)}" width="${f(bw)}" height="${f(hh)}" fill="${v >= 0 ? '#4e79a7' : '#e15759'}"/>`;
+      });
+    }
+  } else {
+    const slot = iw / n, bw = slot * 0.8, half = ih / 2 - 1;
+    vals.forEach((v, i) => {
+      if (v === 0 || half <= 0) return;
+      body += `<rect x="${f(pad + i * slot + slot * 0.1)}" y="${f(v > 0 ? h / 2 - half : h / 2)}" width="${f(bw)}" height="${f(half)}" fill="${v > 0 ? '#59a14f' : '#e15759'}"/>`;
+    });
+  }
+  return `${open}${body}</svg>`;
 }

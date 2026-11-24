@@ -125,3 +125,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Added: `image` items embed JPEG and non-alpha PNG sources given as `data:` URIs or bare base64 (static or `{Field}`), with fit/stretch/cover sizing and one embedded copy per distinct source. Identical output from the TypeScript reference and the Rust core.
 - Unsupported (still the labelled placeholder): PNG with transparency, interlaced PNG, CMYK JPEG, URLs/paths.
 - Changed: layout conformance stores PDFs as latin1 and compares raw bytes (binary image streams were being mangled by UTF-8); new `images-pdf` case.
+
+## 0.3.4 — sparklines
+
+- Added: `sparkline` items now draw (line with end-point marker, bar, win/loss) from the rows in scope instead of the `[sparkline]` label, in HTML (inline SVG) and PDF (vectors). Non-numeric and missing values are skipped; `valueField` may be an expression.
+- Changed: layout conformance gains a `sparklines` case and the HTML of every `sparkline` item changes.
