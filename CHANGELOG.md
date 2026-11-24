@@ -113,3 +113,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Added: `PdfDoc.path` and rotated text (`rotate`), used for slanted axis labels.
 - Changed: `invoice.pdf`, the SDK fixture `invoice.golden.pdf` and the layout conformance PDFs are regenerated; the Rust core reproduces them byte for byte. HTML output is unchanged.
 - Known: images, sparklines and QR codes are still placeholders in the PDF; embedded (non-base-14) fonts ignore `rotate`.
+
+## 0.3.2 — QR codes
+
+- Added: a QR code encoder (byte mode, error-correction level M, versions 1–10, up to 213 UTF-8 bytes) in TypeScript and Rust with identical output. `qrcode` items now render as real, scannable codes in HTML (inline SVG), PDF and Word; the rendered PDF was verified by decoding it.
+- Payloads over 213 bytes keep the previous labelled placeholder.
+- Changed: layout conformance data regenerated (HTML and PDF of every `qrcode` case). The invoice golden is unchanged (it has a Code 128 barcode, no QR).

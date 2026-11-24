@@ -87,7 +87,14 @@ fn item_html(item: &Item, mi: &MaterializedItem) -> R<String> {
             let svg = barcode::svg(&s, b.base.width.unwrap_or(120.0), b.base.height.unwrap_or(24.0)).map_err(EvalError)?;
             format!("<div style=\"{css}\">{svg}</div>")
         }
-        Item::Qrcode(b) => format!("<div style=\"{css}font-family:monospace;border:1pt dashed #999;text-align:center;\">[QR] {}</div>", esc_value(&evaluate(&b.value, ctx)?)),
+        Item::Qrcode(b) => {
+            let v = evaluate(&b.value, ctx)?;
+            let text = if v.is_nullish() { String::new() } else { v.to_js_string() };
+            match crate::qr::qr_svg(&text, base.width.unwrap_or(30.0).min(base.height.unwrap_or(30.0))) {
+                Some(svg) => format!("<div style=\"{css}\">{svg}</div>"),
+                None => format!("<div style=\"{css}font-family:monospace;border:1pt dashed #999;text-align:center;\">[QR] {}</div>", esc_value(&v)),
+            }
+        }
         Item::Chart { .. } => format!("<div style=\"{css}\">{}</div>", chart_svg(item, ctx, base.width.unwrap_or(300.0), base.height.unwrap_or(180.0))?),
         Item::Crosstab { .. } => format!("<div style=\"{css}\">{}</div>", crosstab_html(item, ctx)?),
         Item::Subreport { .. } => match &mi.sub {

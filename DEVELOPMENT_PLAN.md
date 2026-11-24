@@ -205,6 +205,8 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 8 — Real charts and crosstabs in the PDF: charts are drawn as vectors (bars, lines, areas, pies and donuts with béziers, rotated labels) through a small SVG→PDF converter (`svgdraw.ts` / `svgdraw.rs`) so the geometry exists once, in the chart generators; crosstabs are drawn as a ruled table. New `PdfDoc.path` and rotated text. Rust output is byte-identical to the TypeScript reference. Still placeholders: images, sparklines, QR codes, and charts/crosstabs inside the Excel and Word exports
 
+- [x] Step 9 — QR codes: own encoder (byte mode, level M, versions 1–10, up to 213 UTF-8 bytes; `qr.ts` / `qr.rs`, identical output), drawn as vector modules in HTML (inline SVG), PDF and the Word export. Verified by decoding the rendered PDF. Longer payloads and other levels/modes are not supported (the labelled placeholder is kept for those). Remaining placeholders: images, sparklines
+
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
 - Data connectors: SQL Server, Postgres, MySQL, SQLite, CSV, JSON, REST

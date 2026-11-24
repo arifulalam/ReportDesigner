@@ -8,6 +8,7 @@ import type { Item, Style, Border, Section } from './schema.ts';
 import { evaluate, interpolate, formatDate, formatNumber, type EvalContext } from './expression.ts';
 import { paginate, type Page } from './paginate.ts';
 import { chartSvg, crosstabHtml } from './charts.ts';
+import { qrSvg } from './qr.ts';
 import { code128Svg } from './barcode.ts';
 import { pageMetrics } from './draw.ts';
 
@@ -107,6 +108,8 @@ function itemHtml(item: Item, ctx: EvalContext, mi?: MaterializedItem): string {
     }
     case 'qrcode': {
       const v = evaluate(item.value, ctx);
+      const svg = qrSvg(v === null || v === undefined ? '' : String(v), Math.min(item.width ?? 30, item.height ?? 30));
+      if (svg) return `<div style="${css}">${svg}</div>`;
       return `<div style="${css}font-family:monospace;border:1pt dashed #999;text-align:center;">[QR] ${esc(v)}</div>`;
     }
     case 'chart': {

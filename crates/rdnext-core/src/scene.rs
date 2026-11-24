@@ -152,8 +152,16 @@ impl Walk {
                 let ih = base.height.unwrap_or(30.0);
                 let v = evaluate(&b.value, ctx)?;
                 let s = if v.is_nullish() { String::new() } else { v.to_js_string() };
-                self.page.rects.push(SRect { x: ix, y: iy, w: iw, h: ih, fill: None, stroke: Some("999999".into()), stroke_w: 0.5 });
-                self.note(&format!("[QR] {s}"), ix, iy, ih, bid, role);
+                if let Some(qm) = crate::qr::qr_matrix(&s) {
+                    let q = crate::qr::QR_QUIET as f64;
+                    let cell = iw.min(ih) / (qm.len() as f64 + 2.0 * q);
+                    for (r, c, l) in crate::qr::qr_runs(&qm) {
+                        self.page.rects.push(SRect { x: ix + (q + c as f64) * cell, y: iy + (q + r as f64) * cell, w: l as f64 * cell, h: cell, fill: Some("000000".into()), stroke: None, stroke_w: 0.0 });
+                    }
+                } else {
+                    self.page.rects.push(SRect { x: ix, y: iy, w: iw, h: ih, fill: None, stroke: Some("999999".into()), stroke_w: 0.5 });
+                    self.note(&format!("[QR] {s}"), ix, iy, ih, bid, role);
+                }
             }
             Item::Checkbox { value, .. } => {
                 let v = evaluate(value, ctx)?;

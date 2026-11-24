@@ -14,6 +14,7 @@ pub mod fonts;
 pub mod layout;
 pub mod paginate;
 pub mod pdf;
+pub mod qr;
 pub mod render_html;
 pub mod render_pdf;
 pub mod scene;

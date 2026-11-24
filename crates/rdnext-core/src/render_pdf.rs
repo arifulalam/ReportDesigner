@@ -214,9 +214,18 @@ fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &Material
         Item::Qrcode(b) => {
             let ih = base.height.unwrap_or(30.0);
             let y = iy - ih;
-            doc.rect(ix, y, iw, ih, None, Some([0.6, 0.6, 0.6]), Some(0.5));
             let v = evaluate(&b.value, ctx)?;
             let s = if v.is_nullish() { String::new() } else { v.to_js_string() };
+            if let Some(qm) = crate::qr::qr_matrix(&s) {
+                let side = iw.min(ih);
+                let q = crate::qr::QR_QUIET as f64;
+                let cell = side / (qm.len() as f64 + 2.0 * q);
+                for (r, c, l) in crate::qr::qr_runs(&qm) {
+                    doc.rect(ix + (q + c as f64) * cell, iy - (q + r as f64 + 1.0) * cell, l as f64 * cell, cell, Some(BLACK), None, None);
+                }
+                return Ok(());
+            }
+            doc.rect(ix, y, iw, ih, None, Some([0.6, 0.6, 0.6]), Some(0.5));
             let label = format!("[QR] {s}");
             let mut o = TextOptions::new(&label, ix + 4.0, y + ih / 2.0 - 3.0);
             o.size = 7.0; o.color = [0.45, 0.45, 0.45];

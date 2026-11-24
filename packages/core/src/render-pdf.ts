@@ -13,6 +13,7 @@ import {
 import { evaluate, type EvalContext } from './expression.ts';
 import { code128Rects } from './barcode.ts';
 import { chartSvg, crosstabData, type CrosstabTable } from './charts.ts';
+import { qrMatrix, qrRuns, QR_QUIET } from './qr.ts';
 import { drawSvg } from './svgdraw.ts';
 
 type RGB = [number, number, number];
@@ -226,8 +227,15 @@ function drawItem(doc: PdfDoc, mi: MaterializedItem, x0: number, yTop: number): 
     case 'qrcode': {
       const ih = item.height ?? 30;
       const y = yTop - (item.y ?? 0) - ih;
-      doc.rect(ix, y, iw, ih, { stroke: [0.6, 0.6, 0.6], strokeWidth: 0.5 });
       const v = String(evaluate((item as { value: string }).value, ctx) ?? '');
+      const qm = qrMatrix(v);
+      if (qm) {
+        const side = Math.min(iw, ih), cell = side / (qm.length + 2 * QR_QUIET);
+        const top = yTop - (item.y ?? 0);
+        for (const [r, c, l] of qrRuns(qm)) doc.rect(ix + (QR_QUIET + c) * cell, top - (QR_QUIET + r + 1) * cell, l * cell, cell, { fill: BLACK });
+        break;
+      }
+      doc.rect(ix, y, iw, ih, { stroke: [0.6, 0.6, 0.6], strokeWidth: 0.5 });
       doc.text({ text: `[QR] ${v}`, x: ix + 4, y: y + ih / 2 - 3, size: 7, color: [0.45, 0.45, 0.45] });
       break;
     }

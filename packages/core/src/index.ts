@@ -11,3 +11,4 @@ export * from './charts.ts';
 export * from './barcode.ts';
 export * from './schema-json.ts';
 export * from './features.ts';
+export * from './qr.ts';
