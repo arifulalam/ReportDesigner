@@ -80,6 +80,13 @@ export default function App() {
     });
   }
 
+  async function exportOffice(kind: 'xlsx' | 'docx') {
+    if (!engine?.[kind]) return;
+    const mime = kind === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    try { download(`${(def.name ?? 'report').replace(/[^\w-]+/g, '_')}.${kind}`, new Uint8Array(await engine[kind]!({ report: def, data: s.data, parameters: s.params, subreports: s.subreports })), mime); }
+    catch (e) { setNote(`${kind === 'xlsx' ? 'Excel' : 'Word'} export failed: ${(e as Error).message}`); }
+  }
+
   async function pdf() {
     if (!engine) return;
     try { download(`${(def.name ?? 'report').replace(/[^\w-]+/g, '_')}.pdf`, new Uint8Array(await engine.pdf({ report: def, data: s.data, parameters: s.params, subreports: s.subreports })), 'application/pdf'); }
@@ -110,6 +117,8 @@ export default function App() {
           <button role="tab" data-testid="tab-preview" aria-selected={s.tab === 'preview'} className={s.tab === 'preview' ? 'on' : ''} onClick={() => dispatch({ type: 'set', patch: { tab: 'preview' } })}>Preview</button>
         </div>
         <button data-testid="pdf" onClick={pdf} disabled={!engine}>PDF</button>
+        <button data-testid="xlsx" onClick={() => exportOffice('xlsx')} disabled={!engine?.xlsx} title={engine?.xlsx ? 'Export to Excel (.xlsx)' : 'Excel export needs the WebAssembly engine (npm run wasm)'}>Excel</button>
+        <button data-testid="docx" onClick={() => exportOffice('docx')} disabled={!engine?.docx} title={engine?.docx ? 'Export to Word (.docx)' : 'Word export needs the WebAssembly engine (npm run wasm)'}>Word</button>
         <label className="btn" title="Embed a font in PDFs (needs the WebAssembly engine)">Font<input type="file" accept=".ttf,.otf" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f && engine) { engine.addFont(new Uint8Array(await f.arrayBuffer())); setNote(engine.name === 'Rust (WebAssembly)' ? `Font ${f.name} added` : 'Embedded fonts need the WebAssembly engine (npm run wasm)'); } e.target.value = ''; }} /></label>
       </header>
       <aside className="left">

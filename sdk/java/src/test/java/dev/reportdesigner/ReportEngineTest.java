@@ -24,6 +24,11 @@ class ReportEngineTest {
     @Test void invoicePdfMatchesGolden() throws Exception {
         try (ReportEngine e = new ReportEngine()) {
             assertArrayEquals(Files.readAllBytes(FX.resolve("invoice.golden.pdf")), e.renderPdf(text("invoice-request.json")));
+            byte[] xlsx = e.renderXlsx(text("invoice-request.json")), docx = e.renderDocx(text("invoice-request.json"));
+            assertEquals('P', (char) xlsx[0]); assertEquals('K', (char) xlsx[1]);
+            assertEquals('P', (char) docx[0]); assertEquals('K', (char) docx[1]);
+            assertTrue(new String(xlsx, StandardCharsets.ISO_8859_1).contains("xl/worksheets/sheet1.xml"));
+            assertTrue(new String(docx, StandardCharsets.ISO_8859_1).contains("word/document.xml"));
         }
     }
 

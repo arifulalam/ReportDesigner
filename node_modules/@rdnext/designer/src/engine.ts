@@ -15,6 +15,9 @@ export interface Engine {
   name: 'Rust (WebAssembly)' | 'TypeScript reference';
   html(r: RenderRequest): Promise<string>;
   pdf(r: RenderRequest): Promise<Uint8Array>;
+  /** Excel and Word export: only the Rust engine has them */
+  xlsx?(r: RenderRequest): Promise<Uint8Array>;
+  docx?(r: RenderRequest): Promise<Uint8Array>;
   addFont(bytes: Uint8Array, family?: string): void;
 }
 
@@ -51,6 +54,8 @@ async function wasmEngine(): Promise<Engine | null> {
       name: 'Rust (WebAssembly)',
       html: async (r) => e.renderHtml(body(r)),
       pdf: async (r) => e.renderPdf(body(r)),
+      xlsx: async (r) => e.renderXlsx(body(r)),
+      docx: async (r) => e.renderDocx(body(r)),
       addFont: (bytes, family) => e.addFont(bytes, family),
     };
   } catch (err) { console.warn('WebAssembly engine not loaded, using the TypeScript reference engine:', err); return null; }

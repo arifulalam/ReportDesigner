@@ -31,4 +31,6 @@ dotnet add package ReportDesigner         # .NET Framework 4.6.1+ / .NET 6+
 ```
 Java: add the jar from the GitHub release (JNA is its only dependency). PHP: unzip `reportdesigner-php-<version>.zip` and `require` its `src/`, or `composer require reportdesigner/reportdesigner` and copy the zip's `native/` folder next to it. See `RELEASING.md` for how releases are made.
 
+Every SDK also exports Excel and Word: `renderXlsx` / `renderDocx` (Node, PHP, Java, .NET), `render_xlsx` / `render_docx` or `render(req, "xlsx")` (Python).
+
 Run everything: `cargo build -p rdnext-capi --release && sdk/test-all.sh`

@@ -14,6 +14,14 @@ class EngineTests(unittest.TestCase):
         with ReportEngine() as e:
             self.assertEqual(e.render(INVOICE), (FX / "invoice.golden.html").read_text("utf-8"))
 
+    def test_excel_and_word_export(self):
+        with ReportEngine() as e:
+            xlsx, docx = e.render(INVOICE, "xlsx"), e.render(INVOICE, "docx")
+        self.assertTrue(xlsx.startswith(b"PK") and b"xl/worksheets/sheet1.xml" in xlsx)
+        self.assertTrue(docx.startswith(b"PK") and b"word/document.xml" in docx)
+        with self.assertRaises(ValueError):
+            ReportEngine().render(INVOICE, "rtf")
+
     def test_invoice_pdf_matches_golden(self):
         with ReportEngine() as e:
             self.assertEqual(e.render(INVOICE, "pdf"), (FX / "invoice.golden.pdf").read_bytes())

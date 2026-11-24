@@ -24,7 +24,7 @@ pub fn hex_to_rgb(hex: Option<&str>) -> Option<Rgb> {
 }
 fn rgb(c: Option<&str>, fallback: Rgb) -> Rgb { hex_to_rgb(c).unwrap_or(fallback) }
 
-fn band_height(result: &LayoutResult, band: &Band) -> f64 {
+pub(crate) fn band_height(result: &LayoutResult, band: &Band) -> f64 {
     let Some(section) = result.section(band.section) else { return 0.0 };
     let mut h = section.height.unwrap_or(0.0);
     for mi in &band.items {
@@ -36,7 +36,7 @@ fn band_height(result: &LayoutResult, band: &Band) -> f64 {
     h
 }
 
-fn font_is_bold(st: Option<&Style>) -> bool {
+pub(crate) fn font_is_bold(st: Option<&Style>) -> bool {
     match st.and_then(|s| s.font_weight.as_ref()) { Some(FontWeight::Keyword(k)) => k == "bold", Some(FontWeight::Number(w)) => *w >= 600.0, None => false }
 }
 fn font_for(st: Option<&Style>) -> PdfFont {

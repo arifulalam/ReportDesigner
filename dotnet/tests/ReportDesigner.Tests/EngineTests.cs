@@ -69,6 +69,18 @@ namespace ReportDesigner.Tests
         }
 
         [Fact]
+        public void Exports_excel_and_word_packages()
+        {
+            using var e = NewEngine();
+            var xlsx = e.RenderXlsx(new ReportRequest(Report));
+            var docx = e.RenderDocx(new ReportRequest(Report));
+            Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(xlsx, 0, 2));
+            Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(docx, 0, 2));
+            Assert.Contains("xl/worksheets/sheet1.xml", System.Text.Encoding.GetEncoding(28591).GetString(xlsx));
+            Assert.Contains("word/document.xml", System.Text.Encoding.GetEncoding(28591).GetString(docx));
+        }
+
+        [Fact]
         public void Database_errors_surface_as_ReportException()
         {
             using var e = new ReportEngine();

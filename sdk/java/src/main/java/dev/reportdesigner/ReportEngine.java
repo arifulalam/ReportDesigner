@@ -30,6 +30,8 @@ public final class ReportEngine implements AutoCloseable {
 
     public static final int FORMAT_HTML = 0;
     public static final int FORMAT_PDF = 1;
+    public static final int FORMAT_XLSX = 2;
+    public static final int FORMAT_DOCX = 3;
 
     // held in a field for the engine's whole life: JNA callbacks must not be garbage collected while native code may call them
     private final Rd.DataCallback callback;
@@ -66,6 +68,12 @@ public final class ReportEngine implements AutoCloseable {
     public String renderHtml(String requestJson) { return new String(render(requestJson, FORMAT_HTML), StandardCharsets.UTF_8); }
 
     public byte[] renderPdf(String requestJson) { return render(requestJson, FORMAT_PDF); }
+
+    /** Excel workbook (.xlsx) bytes. */
+    public byte[] renderXlsx(String requestJson) { return render(requestJson, FORMAT_XLSX); }
+
+    /** Word document (.docx) bytes. */
+    public byte[] renderDocx(String requestJson) { return render(requestJson, FORMAT_DOCX); }
 
     /** {"used":[...],"unlicensed":[{"feature","tier"}]} for a report definition; tier may be null (community). */
     public static String featuresUsed(String reportJson, String tier) {

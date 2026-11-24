@@ -49,6 +49,16 @@ test('featuresUsed and nativeVersion', () => {
   assert.match(nativeVersion(), /^\d+\.\d+\.\d+/);
 });
 
+test('Excel and Word export produce Office packages', () => {
+  const e = new ReportEngine();
+  const xlsx = e.renderXlsx(invoice), docx = e.renderDocx(invoice);
+  assert.equal(xlsx.subarray(0, 2).toString(), 'PK');
+  assert.ok(xlsx.includes('xl/worksheets/sheet1.xml'));
+  assert.equal(docx.subarray(0, 2).toString(), 'PK');
+  assert.ok(docx.includes('word/document.xml'));
+  e.close();
+});
+
 test('many renders do not leak or crash', () => {
   const e = new ReportEngine();
   for (let i = 0; i < 200; i++) e.renderHtml(invoice);

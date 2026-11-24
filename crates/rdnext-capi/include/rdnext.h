@@ -15,6 +15,8 @@ extern "C" {
 #define RD_ABI_VERSION 1
 #define RD_FORMAT_HTML 0
 #define RD_FORMAT_PDF 1
+#define RD_FORMAT_XLSX 2 /* Excel workbook (.xlsx), added without an ABI change */
+#define RD_FORMAT_DOCX 3 /* Word document (.docx) */
 
 typedef struct RdEngine RdEngine;
 typedef struct RdSink RdSink;
@@ -35,7 +37,7 @@ void rd_engine_free(RdEngine *engine);
 /* Register a TrueType/OpenType font (copied). family may be NULL to use the name inside the font. */
 int rd_add_font(RdEngine *engine, const uint8_t *data, size_t len, const char *family, RdBuffer *out);
 
-/* request_json: see rdnext_core::api. format: RD_FORMAT_*. callback may be NULL. On success `out` is HTML (UTF-8) or PDF bytes. */
+/* request_json: see rdnext_core::api. format: RD_FORMAT_*. callback may be NULL. On success `out` is HTML (UTF-8) or the bytes of the PDF / xlsx / docx file. */
 int rd_render(RdEngine *engine, const char *request_json, int format, RdDataCallback callback, void *user, RdBuffer *out);
 
 /* {"used":[...],"unlicensed":[{"feature","tier"}]}; tier may be NULL (community). */

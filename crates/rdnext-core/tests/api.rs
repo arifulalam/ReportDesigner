@@ -34,7 +34,7 @@ fn json_api_reproduces_the_golden_files() {
 fn errors_are_plain_strings() {
     let f = || Arc::new(FontRegistry::new());
     assert!(render("{", f()).err().unwrap().starts_with("bad request"));
-    assert!(render(&request("docx", serde_json::json!({})), f()).err().unwrap().contains("unknown format"));
+    assert!(render(&request("rtf", serde_json::json!({})), f()).err().unwrap().contains("unknown format"));
     assert!(render(&request("html", serde_json::json!({ "now": "yesterday" })), f()).err().unwrap().contains("ISO-8601"));
 }
 

@@ -105,6 +105,18 @@ H;
         return $this->render($request, 1);
     }
 
+    /** @param string|array $request  @return string Excel workbook (.xlsx) bytes */
+    public function renderXlsx($request): string
+    {
+        return $this->render($request, 2);
+    }
+
+    /** @param string|array $request  @return string Word document (.docx) bytes */
+    public function renderDocx($request): string
+    {
+        return $this->render($request, 3);
+    }
+
     /** @param string|array $report definition (array or JSON string)  @return array{used: string[], unlicensed: array} */
     public static function featuresUsed($report, ?string $tier = null): array
     {

@@ -208,6 +208,18 @@ try {
     await page.keyboard.press('Control+z');
   });
 
+  await t('Excel and Word export (Rust engine only)', async () => {
+    const wasm = (await page.getByTestId('engine').textContent()).includes('Rust');
+    assert.equal(await page.getByTestId('xlsx').isDisabled(), !wasm, 'export buttons follow the engine');
+    if (!wasm) return;
+    for (const [id, ext] of [['xlsx', '.xlsx'], ['docx', '.docx']]) {
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId(id).click()]);
+      assert.ok(dl.suggestedFilename().endsWith(ext), dl.suggestedFilename());
+      const bytes = await (await import('node:fs/promises')).readFile(await dl.path());
+      assert.equal(bytes.subarray(0, 2).toString(), 'PK', `${ext} is a zip package`);
+    }
+  });
+
   await t('preview renders real data from the engine', async () => {
     await page.getByTestId('tab-preview').click();
     const frame = page.frameLocator('[data-testid="preview-frame"]');

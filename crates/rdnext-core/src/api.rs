@@ -39,7 +39,10 @@ struct Request {
     grants: Vec<String>,
 }
 
-pub enum Output { Html(String), Pdf(Vec<u8>) }
+pub enum Output { Html(String), Pdf(Vec<u8>), Xlsx(Vec<u8>), Docx(Vec<u8>) }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Format { Html, Pdf, Xlsx, Docx }
 
 fn parse(req: &str) -> Result<Request, String> { serde_json::from_str(req).map_err(|e| format!("bad request: {e}")) }
 
@@ -70,7 +73,7 @@ pub fn value_to_json(v: &Value) -> serde_json::Value {
     }
 }
 
-fn run(req: Request, as_pdf: bool, fonts: Arc<FontRegistry>, host: Option<HostData>) -> Result<Output, String> {
+fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<HostData>) -> Result<Output, String> {
     let Request { report, parameters, data, subreports, now, tier, grants } = req;
     let subs: HashMap<String, Arc<ReportDef>> = subreports.into_iter().map(|(k, v)| (k, Arc::new(v))).collect();
     let resolver = |r: &str| subs.get(r).cloned();
@@ -84,7 +87,12 @@ fn run(req: Request, as_pdf: bool, fonts: Arc<FontRegistry>, host: Option<HostDa
         resolver: Some(&resolver), now: now_ms, entitlements: ent.as_ref(), provider: composite.as_ref().map(|c| c as &dyn DataProvider),
     };
     let result = layout(Arc::new(report), &opts).map_err(|e| e.to_string())?;
-    if as_pdf { render_pdf_with_fonts(&result, fonts).map(Output::Pdf).map_err(|e| e.0) } else { render_html(&result).map(Output::Html).map_err(|e| e.0) }
+    match format {
+        Format::Pdf => render_pdf_with_fonts(&result, fonts).map(Output::Pdf).map_err(|e| e.0),
+        Format::Html => render_html(&result).map(Output::Html).map_err(|e| e.0),
+        Format::Xlsx => crate::export_xlsx::render_xlsx(&result).map(Output::Xlsx),
+        Format::Docx => crate::export_docx::render_docx(&result).map(Output::Docx),
+    }
 }
 
 /// Render per the request's `format` (default html).
@@ -93,8 +101,11 @@ pub fn render(req_json: &str, fonts: Arc<FontRegistry>) -> Result<Output, String
 /// Like [`render`], with a host callback that supplies rows for SQL/REST/… data sources.
 pub fn render_with(req_json: &str, fonts: Arc<FontRegistry>, host: Option<HostData>) -> Result<Output, String> {
     let v: serde_json::Value = serde_json::from_str(req_json).map_err(|e| format!("bad request: {e}"))?;
-    let pdf = match v.get("format").and_then(|f| f.as_str()) { None | Some("html") => false, Some("pdf") => true, Some(o) => return Err(format!("bad request: unknown format '{o}'")) };
-    run(parse(req_json)?, pdf, fonts, host)
+    let format = match v.get("format").and_then(|f| f.as_str()) {
+        None | Some("html") => Format::Html, Some("pdf") => Format::Pdf, Some("xlsx") => Format::Xlsx, Some("docx") => Format::Docx,
+        Some(o) => return Err(format!("bad request: unknown format '{o}'")),
+    };
+    run(parse(req_json)?, format, fonts, host)
 }
 
 /// Feature keys a report uses and which of them need a higher tier than `tier` (default community), as JSON.

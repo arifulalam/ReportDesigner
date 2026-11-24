@@ -86,6 +86,10 @@ export class ReportEngine {
   renderHtml(request) { return this.#render(request, 0).toString('utf8'); }
   /** @returns {Buffer} PDF bytes */
   renderPdf(request) { return this.#render(request, 1); }
+  /** @returns {Buffer} Excel workbook (.xlsx) bytes */
+  renderXlsx(request) { return this.#render(request, 2); }
+  /** @returns {Buffer} Word document (.docx) bytes */
+  renderDocx(request) { return this.#render(request, 3); }
 
   close() { if (this.#handle) { fn.engineFree(this.#handle); this.#handle = null; } }
   [Symbol.dispose]() { this.close(); }

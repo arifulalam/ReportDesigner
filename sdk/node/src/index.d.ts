@@ -18,6 +18,10 @@ export class ReportEngine {
   addFont(bytes: Uint8Array, family?: string | null): void;
   renderHtml(request: ReportRequest): string;
   renderPdf(request: ReportRequest): Buffer;
+  /** Excel workbook (.xlsx) */
+  renderXlsx(request: ReportRequest): Buffer;
+  /** Word document (.docx) */
+  renderDocx(request: ReportRequest): Buffer;
   close(): void;
   [Symbol.dispose](): void;
 }

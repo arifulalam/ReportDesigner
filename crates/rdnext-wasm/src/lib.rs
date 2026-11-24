@@ -37,6 +37,20 @@ impl Engine {
         let req = with_format(request, "pdf")?;
         match api::render(&req, self.fonts.clone()) { Ok(Output::Pdf(p)) => Ok(p), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
     }
+
+    /// Render a request document to an Excel workbook (.xlsx bytes).
+    #[wasm_bindgen(js_name = renderXlsx)]
+    pub fn render_xlsx(&self, request: &str) -> Result<Vec<u8>, JsError> {
+        let req = with_format(request, "xlsx")?;
+        match api::render(&req, self.fonts.clone()) { Ok(Output::Xlsx(p)) => Ok(p), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
+    }
+
+    /// Render a request document to a Word document (.docx bytes).
+    #[wasm_bindgen(js_name = renderDocx)]
+    pub fn render_docx(&self, request: &str) -> Result<Vec<u8>, JsError> {
+        let req = with_format(request, "docx")?;
+        match api::render(&req, self.fonts.clone()) { Ok(Output::Docx(p)) => Ok(p), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
+    }
 }
 
 impl Default for Engine { fn default() -> Self { Self::new() } }

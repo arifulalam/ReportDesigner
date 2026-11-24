@@ -125,11 +125,22 @@ class ReportEngine:
     def render_pdf(self, report: Union[str, Mapping[str, Any]], **options: Any) -> bytes:
         return self._render(report, 1, options)
 
+    def render_xlsx(self, report: Union[str, Mapping[str, Any]], **options: Any) -> bytes:
+        """Excel workbook (.xlsx) bytes."""
+        return self._render(report, 2, options)
+
+    def render_docx(self, report: Union[str, Mapping[str, Any]], **options: Any) -> bytes:
+        """Word document (.docx) bytes."""
+        return self._render(report, 3, options)
+
     def render(self, request: Mapping[str, Any], fmt: str = "html") -> Union[str, bytes]:
-        """Render a full request dict (`report`, `parameters`, `data`, `subreports`, `now`, `tier`, `grants`)."""
+        """Render a full request dict (`report`, `parameters`, `data`, `subreports`, `now`, `tier`, `grants`).
+        `fmt` is "html" (str) or "pdf", "xlsx", "docx" (bytes)."""
         req = dict(request)
         report = req.pop("report")
-        return self.render_pdf(report, **req) if fmt == "pdf" else self.render_html(report, **req)
+        if fmt not in ("html", "pdf", "xlsx", "docx"):
+            raise ValueError(f"unknown format {fmt!r}")
+        return {"html": self.render_html, "pdf": self.render_pdf, "xlsx": self.render_xlsx, "docx": self.render_docx}[fmt](report, **req)
 
     def close(self) -> None:
         h, self._h = self._h, None

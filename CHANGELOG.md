@@ -98,3 +98,10 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - `.github/workflows/release.yml`: native libraries for linux-x64/arm64, win-x64/x86, osx-arm64/x64; packages with bundled libraries (npm, PyPI, NuGet, Java jar, PHP zip); install-and-render verification on three operating systems; GitHub release and opt-in registry publishing on a `v*` tag.
 - `scripts/stage-natives.mjs`, `scripts/set-version.mjs`, `sdk/smoke/*`, `RELEASING.md`.
 - .NET package now also carries linux-arm64 and osx-x64; Python picks the 32-bit library on 32-bit Python under 64-bit Windows.
+
+## 0.3.0 — Excel and Word export
+
+- New output formats `xlsx` and `docx` in the request document (`"format": "xlsx"`), the C ABI (`RD_FORMAT_XLSX = 2`, `RD_FORMAT_DOCX = 3`; ABI version unchanged), WASM (`renderXlsx`, `renderDocx`), and the Node, Python, PHP, Java and .NET SDKs.
+- Excel: numbers and ISO dates are real numbers/dates with the item's format, wrapped text is merged across its columns, header and detail rows follow the layout; page footers are omitted and the page header appears once.
+- Word: one Word page per report page, text as editable text boxes at their exact positions, boxes and lines as shapes, standard paper sizes written as exact Word sizes.
+- Reproducible output (fixed ZIP timestamps). Designer: Excel and Word buttons (WebAssembly engine).

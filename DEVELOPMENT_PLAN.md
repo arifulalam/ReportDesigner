@@ -201,6 +201,8 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 6 — Designer MVP: `packages/designer-model` (immutable operations, undo/redo with coalescing, snapping, field inference, validation; 13 tests) and `apps/designer` (React: canvas with bands, drag/resize/nudge, toolbox, field explorer, property grid, grouping/sorting, data and parameter panels, JSON panel, live preview from the WASM engine or the TypeScript reference, PDF download). Verified by a Playwright end-to-end test in CI. Added since: copy/cut/paste, marquee select, conditional-formatting editor, browser test against both the TypeScript and the Rust WebAssembly engine. Subreport editor (links, create, open for editing and back), crosstab and sparkline editors. Not done: multi-section selection, page-level undo across subreport switches, bidi/per-character font fallback in the preview
 
+- [x] Step 7 — Excel and Word export: `format: "xlsx"` (typed cells, number/date formats, one row per report line, columns from the layout) and `format: "docx"` (every page as positioned, editable text boxes, lines and boxes) from the Rust core; C ABI `RD_FORMAT_XLSX/DOCX` (no ABI bump), WASM `renderXlsx/renderDocx`, all five SDKs, designer Excel/Word buttons. Limits: charts, images, crosstabs and QR codes appear as labelled placeholders (as in the PDF); the Excel export leaves out page footers and repeated page headers; no TypeScript-reference equivalent (Rust-only formats)
+
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
 - Data connectors: SQL Server, Postgres, MySQL, SQLite, CSV, JSON, REST

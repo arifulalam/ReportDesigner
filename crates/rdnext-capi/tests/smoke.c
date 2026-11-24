@@ -36,6 +36,13 @@ int main(void) {
   CHECK(out.len > 100 && memcmp(out.data, "%PDF-1.4", 8) == 0);
   rd_buffer_free(&out);
 
+  CHECK(rd_render(e, REQ, RD_FORMAT_XLSX, cb, NULL, &out) == 0);
+  CHECK(out.len > 100 && memcmp(out.data, "PK\x03\x04", 4) == 0);
+  rd_buffer_free(&out);
+  CHECK(rd_render(e, REQ, RD_FORMAT_DOCX, cb, NULL, &out) == 0);
+  CHECK(out.len > 100 && memcmp(out.data, "PK\x03\x04", 4) == 0);
+  rd_buffer_free(&out);
+
   /* no callback -> clear error, code 1 */
   CHECK(rd_render(e, REQ, RD_FORMAT_HTML, NULL, NULL, &out) == 1);
   CHECK(memmem(out.data, out.len, "host", 4)); rd_buffer_free(&out);

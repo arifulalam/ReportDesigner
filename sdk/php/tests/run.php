@@ -18,6 +18,12 @@ function throws(callable $f, string $needle): void { try { $f(); } catch (Report
 
 t('invoice html matches golden', function () use ($invoice, $fx) { $e = new ReportEngine(); eq($e->renderHtml($invoice), file_get_contents($fx . 'invoice.golden.html')); });
 t('invoice pdf matches golden', function () use ($invoice, $fx) { $e = new ReportEngine(); eq($e->renderPdf($invoice), file_get_contents($fx . 'invoice.golden.pdf')); });
+t('excel and word export', function () use ($invoice) {
+    $e = new ReportEngine();
+    $x = $e->renderXlsx($invoice); $d = $e->renderDocx($invoice);
+    ok(substr($x, 0, 2) === 'PK' && strpos($x, 'xl/worksheets/sheet1.xml') !== false);
+    ok(substr($d, 0, 2) === 'PK' && strpos($d, 'word/document.xml') !== false);
+});
 t('array request equals string request', function () use ($invoice) {
     $e = new ReportEngine();
     $arr = json_decode($invoice, true); // note: assoc decode turns {} into []; fixtures have none that matter

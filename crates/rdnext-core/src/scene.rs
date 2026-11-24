@@ -1,0 +1,209 @@
+//! Flattens a laid-out, paginated report into positioned primitives (top-left origin, points) for the
+//! Word and Excel exporters. Mirrors the walk in `render_pdf.rs`.
+use crate::barcode;
+use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
+use crate::expression::{evaluate, EvalError};
+use crate::layout::{Band, LayoutResult, MaterializedItem};
+use crate::paginate::{paginate, subreport_height};
+use crate::render_pdf::{band_height, font_is_bold, hex_to_rgb};
+use crate::schema::{Border, BorderDef, Item, Style};
+use crate::value::Value;
+
+type R<T> = Result<T, EvalError>;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Raw { Str, Num(f64), Date(f64) }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role { PageHeader, Body, PageFooter }
+
+#[derive(Clone, Debug)]
+pub struct SText {
+    pub x: f64, pub y: f64, pub w: f64, pub h: f64,
+    pub text: String, pub raw: Raw, pub format: Option<String>,
+    pub size: f64, pub bold: bool, pub italic: bool, pub underline: bool,
+    pub color: Option<String>, pub fill: Option<String>, pub family: Option<String>,
+    /// 'l', 'c' or 'r'
+    pub align: char, pub wrap: bool, pub bordered: bool,
+    pub role: Role, pub band: usize,
+}
+#[derive(Clone, Debug)]
+pub struct SRect { pub x: f64, pub y: f64, pub w: f64, pub h: f64, pub fill: Option<String>, pub stroke: Option<String>, pub stroke_w: f64 }
+#[derive(Clone, Debug)]
+pub struct SLine { pub x1: f64, pub y1: f64, pub x2: f64, pub y2: f64, pub color: String, pub w: f64 }
+
+#[derive(Default, Debug)]
+pub struct ScenePage { pub rects: Vec<SRect>, pub lines: Vec<SLine>, pub texts: Vec<SText> }
+#[derive(Debug)]
+pub struct Scene { pub width: f64, pub height: f64, pub title: String, pub pages: Vec<ScenePage> }
+
+fn hex6(c: Option<&str>) -> Option<String> {
+    let [r, g, b] = hex_to_rgb(c)?;
+    let q = |v: f64| (v * 255.0).round().clamp(0.0, 255.0) as u8;
+    Some(format!("{:02X}{:02X}{:02X}", q(r), q(g), q(b)))
+}
+
+fn looks_like_iso_date(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() >= 10 && b[..4].iter().all(u8::is_ascii_digit) && b[4] == b'-' && b[5..7].iter().all(u8::is_ascii_digit) && b[7] == b'-' && b[8..10].iter().all(u8::is_ascii_digit)
+}
+
+struct Walk { page: ScenePage, next_band: usize }
+
+impl Walk {
+    fn borders(&mut self, x: f64, y: f64, w: f64, h: f64, st: Option<&Style>) -> bool {
+        let sides: [Option<&Border>; 4] = match st.and_then(|s| s.border.as_ref()) {
+            Some(BorderDef::Uniform(b)) if b.style.is_some() || b.width.is_some() || b.color.is_some() => [Some(b); 4],
+            Some(BorderDef::Sides(s)) => [s.top.as_ref(), s.right.as_ref(), s.bottom.as_ref(), s.left.as_ref()],
+            _ => return false,
+        };
+        let mut any = false;
+        let mut line = |b: Option<&Border>, x1, y1, x2, y2| {
+            let Some(b) = b else { return };
+            if b.style.as_deref() == Some("none") { return; }
+            any = true;
+            self.page.lines.push(SLine { x1, y1, x2, y2, color: hex6(b.color.as_deref()).unwrap_or_else(|| "000000".into()), w: b.width.unwrap_or(1.0) });
+        };
+        line(sides[0], x, y, x + w, y); line(sides[2], x, y + h, x + w, y + h); line(sides[3], x, y, x, y + h); line(sides[1], x + w, y, x + w, y + h);
+        any
+    }
+
+    fn note(&mut self, label: &str, x: f64, y: f64, h: f64, band: usize, role: Role) {
+        self.page.texts.push(SText { x: x + 4.0, y: y + h / 2.0 - 4.0, w: 200.0, h: 10.0, text: label.into(), raw: Raw::Str, format: None, size: 7.0, bold: false, italic: false, underline: false,
+            color: Some("737373".into()), fill: None, family: None, align: 'l', wrap: false, bordered: false, role, band });
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn item(&mut self, result: &LayoutResult, band: &Band, mi: &MaterializedItem, x0: f64, y0: f64, role: Role, bid: usize) -> R<()> {
+        let Some(item) = result.item(band, mi) else { return Ok(()) };
+        let ctx = &mi.ctx;
+        let st = merged_style(item, ctx)?;
+        let stp = st.as_ref();
+        let base = item.base();
+        let ix = x0 + base.x.unwrap_or(0.0);
+        let iw = base.width.unwrap_or(100.0);
+        let iy = y0 + base.y.unwrap_or(0.0);
+        let align = match stp.and_then(|s| s.horizontal_align.as_deref()) { Some("right") => 'r', Some("center") => 'c', _ => 'l' };
+        match item {
+            Item::Text { text, .. } | Item::Field { value: text, .. } => {
+                let is_text = matches!(item, Item::Text { .. });
+                let s = if is_text { text_display_text(text, ctx)? } else { field_display_text(text, ctx, stp)? };
+                let raw = if is_text { Raw::Str } else { let has_fmt = stp.and_then(|s| s.format.as_deref()).is_some_and(|f| !f.is_empty());
+                    match evaluate(text, ctx)? {
+                        Value::Num(n) if n.is_finite() => Raw::Num(n),
+                        Value::Date(t) if !t.is_nan() => Raw::Date(t),
+                        // an ISO date held as text becomes a real date when the item formats it as one
+                        Value::Str(d) if has_fmt && looks_like_iso_date(&d) && !crate::dates::parse_iso(&d).is_nan() => Raw::Date(crate::dates::parse_iso(&d)),
+                        _ => Raw::Str,
+                    } };
+                let size = stp.and_then(|s| s.font_size).unwrap_or(10.0);
+                let ih = base.height.unwrap_or(size * 1.35);
+                let bordered = self.borders(ix, iy, iw, ih, stp);
+                self.page.texts.push(SText {
+                    x: ix, y: iy, w: iw, h: ih, text: s, raw, format: stp.and_then(|s| s.format.clone()).filter(|f| !f.is_empty()),
+                    size, bold: font_is_bold(stp), italic: stp.and_then(|s| s.font_style.as_deref()) == Some("italic"),
+                    underline: stp.and_then(|s| s.text_decoration.as_deref()).is_some_and(|d| d.contains("underline")),
+                    color: hex6(stp.and_then(|s| s.color.as_deref())), fill: hex6(stp.and_then(|s| s.background_color.as_deref()).filter(|c| !c.is_empty())),
+                    family: stp.and_then(|s| s.font_family.clone()), align, wrap: is_text, bordered, role, band: bid,
+                });
+            }
+            Item::Line { direction, .. } => {
+                let lw = match stp.and_then(|s| s.border.as_ref()) { Some(BorderDef::Uniform(b)) => b.width.unwrap_or(1.0), _ => 1.0 };
+                let color = hex6(stp.and_then(|s| s.color.as_deref())).unwrap_or_else(|| "000000".into());
+                if direction.as_deref() == Some("vertical") { self.page.lines.push(SLine { x1: ix, y1: iy, x2: ix, y2: iy + base.height.unwrap_or(10.0), color, w: lw }); }
+                else { self.page.lines.push(SLine { x1: ix, y1: iy, x2: ix + iw, y2: iy, color, w: lw }); }
+            }
+            Item::Box { .. } => {
+                let ih = base.height.unwrap_or(20.0);
+                let fill = hex6(stp.and_then(|s| s.background_color.as_deref()).filter(|c| !c.is_empty()));
+                let stroke = match stp.and_then(|s| s.border.as_ref()) { Some(BorderDef::Uniform(b)) if b.color.is_some() => hex6(b.color.as_deref()), _ => None }.or_else(|| Some("000000".into()));
+                self.page.rects.push(SRect { x: ix, y: iy, w: iw, h: ih, fill, stroke, stroke_w: 1.0 });
+            }
+            Item::Image { .. } | Item::Chart { .. } | Item::Crosstab { .. } | Item::Sparkline { .. } => {
+                let ih = base.height.unwrap_or(30.0);
+                self.page.rects.push(SRect { x: ix, y: iy, w: iw, h: ih, fill: None, stroke: Some("999999".into()), stroke_w: 0.5 });
+                let label = match item { Item::Chart { chart_type, .. } => format!("[{chart_type} chart]"), o => format!("[{}]", o.type_name()) };
+                self.note(&label, ix, iy, ih, bid, role);
+            }
+            Item::Subreport { .. } => {
+                let frame_h = match &mi.sub { Some(sub) => subreport_height(sub), None => base.height.unwrap_or(40.0) };
+                if let Some(sub) = &mi.sub {
+                    let mut yb = iy;
+                    for b in &sub.bands {
+                        let bh = band_height(sub, b).max(1.0);
+                        self.band(sub, b, ix, yb, iw, role, true)?;
+                        yb += bh;
+                    }
+                } else {
+                    self.page.rects.push(SRect { x: ix, y: iy, w: iw, h: frame_h, fill: None, stroke: Some("9999CC".into()), stroke_w: 0.5 });
+                    self.note("[subreport unavailable]", ix, iy, frame_h, bid, role);
+                }
+                self.page.rects.push(SRect { x: ix, y: iy, w: iw, h: frame_h, fill: None, stroke: Some("B8C2DD".into()), stroke_w: 0.8 });
+            }
+            Item::Barcode(b) => {
+                let v = evaluate(&b.value, ctx)?;
+                let s = if v.is_nullish() { String::new() } else { v.to_js_string() };
+                let ih = base.height.unwrap_or(24.0);
+                for (rx, rw) in barcode::rects(&s, ix, iw).map_err(EvalError)? { self.page.rects.push(SRect { x: rx, y: iy, w: rw, h: ih, fill: Some("000000".into()), stroke: None, stroke_w: 0.0 }); }
+                self.page.texts.push(SText { x: ix, y: iy + ih + 1.0, w: iw, h: 8.0, text: s, raw: Raw::Str, format: None, size: 6.0, bold: false, italic: false, underline: false,
+                    color: Some("333333".into()), fill: None, family: None, align: 'c', wrap: false, bordered: false, role, band: bid });
+            }
+            Item::Qrcode(b) => {
+                let ih = base.height.unwrap_or(30.0);
+                let v = evaluate(&b.value, ctx)?;
+                let s = if v.is_nullish() { String::new() } else { v.to_js_string() };
+                self.page.rects.push(SRect { x: ix, y: iy, w: iw, h: ih, fill: None, stroke: Some("999999".into()), stroke_w: 0.5 });
+                self.note(&format!("[QR] {s}"), ix, iy, ih, bid, role);
+            }
+            Item::Checkbox { value, .. } => {
+                let v = evaluate(value, ctx)?;
+                self.page.rects.push(SRect { x: ix, y: iy, w: 10.0, h: 10.0, fill: None, stroke: Some("000000".into()), stroke_w: 0.8 });
+                if v.truthy() {
+                    self.page.lines.push(SLine { x1: ix + 2.0, y1: iy + 5.0, x2: ix + 8.0, y2: iy + 9.0, color: "000000".into(), w: 1.2 });
+                }
+            }
+            Item::Richtext { .. } | Item::Pagebreak { .. } => {}
+        }
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn band(&mut self, result: &LayoutResult, band: &Band, x0: f64, y0: f64, width: f64, role: Role, nested: bool) -> R<()> {
+        let section = result.section(band.section).ok_or_else(|| EvalError("band without section".into()))?;
+        let st = section.style.as_ref();
+        self.next_band += 1;
+        let bid = self.next_band;
+        if let Some(bg) = st.and_then(|s| s.background_color.as_deref()).filter(|c| !c.is_empty()) {
+            let h = band_height(result, band);
+            if h > 0.0 { self.page.rects.push(SRect { x: x0, y: y0, w: width, h, fill: hex6(Some(bg)), stroke: None, stroke_w: 0.0 }); }
+        }
+        for mi in &band.items { self.item(result, band, mi, x0, y0, role, bid)?; }
+        if !nested && st.is_some_and(|s| s.border.is_some()) { self.borders(x0, y0, width, section.height.unwrap_or(0.0), st); }
+        Ok(())
+    }
+}
+
+pub fn build(result: &LayoutResult) -> R<Scene> {
+    let m = page_metrics(&result.def);
+    let pg = paginate(result);
+    let mut pages = Vec::with_capacity(pg.pages.len());
+    let mut counter = 0usize;
+    for page in &pg.pages {
+        let mut w = Walk { page: ScenePage::default(), next_band: counter };
+        let section_h = |b: &Band| result.section(b.section).and_then(|s| s.height).unwrap_or(0.0);
+        let header_h = page.page_header.as_ref().map_or(0.0, section_h);
+        if let Some(h) = &page.page_header { w.band(result, h, m.margin_left, m.margin_top, m.content_width, Role::PageHeader, false)?; }
+        let mut y = m.margin_top + header_h;
+        for &bi in &page.bands {
+            let band = &result.bands[bi];
+            let h = band_height(result, band).max(1.0);
+            w.band(result, band, m.margin_left, y, m.content_width, Role::Body, false)?;
+            y += h;
+        }
+        let footer_h = page.page_footer.as_ref().map_or(0.0, section_h);
+        if let Some(f) = &page.page_footer { w.band(result, f, m.margin_left, m.height - m.margin_bottom - footer_h, m.content_width, Role::PageFooter, false)?; }
+        counter = w.next_band;
+        pages.push(w.page);
+    }
+    Ok(Scene { width: m.width, height: m.height, title: result.def.name.clone().unwrap_or_else(|| "Report".into()), pages })
+}
