@@ -119,3 +119,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Added: a QR code encoder (byte mode, error-correction level M, versions 1–10, up to 213 UTF-8 bytes) in TypeScript and Rust with identical output. `qrcode` items now render as real, scannable codes in HTML (inline SVG), PDF and Word; the rendered PDF was verified by decoding it.
 - Payloads over 213 bytes keep the previous labelled placeholder.
 - Changed: layout conformance data regenerated (HTML and PDF of every `qrcode` case). The invoice golden is unchanged (it has a Code 128 barcode, no QR).
+
+## 0.3.3 — images in the PDF
+
+- Added: `image` items embed JPEG and non-alpha PNG sources given as `data:` URIs or bare base64 (static or `{Field}`), with fit/stretch/cover sizing and one embedded copy per distinct source. Identical output from the TypeScript reference and the Rust core.
+- Unsupported (still the labelled placeholder): PNG with transparency, interlaced PNG, CMYK JPEG, URLs/paths.
+- Changed: layout conformance stores PDFs as latin1 and compares raw bytes (binary image streams were being mangled by UTF-8); new `images-pdf` case.

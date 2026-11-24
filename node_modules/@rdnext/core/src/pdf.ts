@@ -8,6 +8,8 @@
  * compression can be added later without changing the API.
  */
 
+import type { PdfImage } from './image.ts';
+
 // ---------- low-level objects ----------
 
 interface PdfObject { [k: string]: unknown }
@@ -154,6 +156,18 @@ export class PdfDoc {
     return this.current!;
   }
 
+  private images: { key: string; img: PdfImage }[] = [];
+
+  /** draw an image; `clip` restricts to the (x,y,w,h) box (used for cover sizing) */
+  image(key: string, img: PdfImage, x: number, y: number, w: number, h: number, clip?: { x: number; y: number; w: number; h: number }): void {
+    const ops = this.ensure();
+    let idx = this.images.findIndex(i => i.key === key);
+    if (idx < 0) { this.images.push({ key, img }); idx = this.images.length - 1; }
+    const f = (v: number): string => v.toFixed(2);
+    const pre = clip ? `${f(clip.x)} ${f(clip.y)} ${f(clip.w)} ${f(clip.h)} re W n ` : '';
+    ops.push(`q ${pre}${f(w)} 0 0 ${f(h)} ${f(x)} ${f(y)} cm /Im${idx + 1} Do Q`);
+  }
+
   text(opts: TextOptions): void {
     const ops = this.ensure();
     const font = opts.font ?? 'Helvetica';
@@ -238,6 +252,7 @@ export class PdfDoc {
     // 1: Catalog, 2: Pages, 3..: Page objects + content streams, then fonts
     const fontNames = [...this.usedFonts];
     const fontObjStart = 3 + this.pages.length * 2;
+    const imgObjStart = fontObjStart + fontNames.length;
 
     // 1 catalog
     w.mark();
@@ -251,8 +266,9 @@ export class PdfDoc {
       const num = 3 + i * 2;
       const contentNum = num + 1;
       w.mark();
+      const xobjDict = this.images.length ? ` /XObject << ${this.images.map((_, k) => `/Im${k + 1} ${imgObjStart + k} 0 R`).join(' ')} >>` : '';
       const fontDict = fontNames.map(f => `/${f} ${fontObjStart + fontNames.indexOf(f)} 0 R`).join(' ');
-      w.write(`${num} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageSize.width} ${pageSize.height}] /Resources << /Font << ${fontDict} >> >> /Contents ${contentNum} 0 R >>\nendobj\n`);
+      w.write(`${num} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageSize.width} ${pageSize.height}] /Resources << /Font << ${fontDict} >>${xobjDict} >> /Contents ${contentNum} 0 R >>\nendobj\n`);
       w.mark();
       const stream = ops.join('\n');
       w.write(`${contentNum} 0 obj\n<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream\nendobj\n`);
@@ -263,7 +279,16 @@ export class PdfDoc {
       w.write(`${fontObjStart + i} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /${FONTS[f].base} /Encoding /WinAnsiEncoding >>\nendobj\n`);
     });
 
-    const total = fontObjStart + fontNames.length;
+    this.images.forEach(({ img }, k) => {
+      w.mark();
+      const flate = img.kind === 'png'
+        ? `/Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors ${img.colors} /BitsPerComponent ${img.bpc} /Columns ${img.width} >>`
+        : '/Filter /DCTDecode';
+      w.write(`${imgObjStart + k} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace ${img.colorSpace} /BitsPerComponent ${img.bpc} ${flate} /Length ${img.data.length} >>\nstream\n`);
+      w.write(img.data);
+      w.write('\nendstream\nendobj\n');
+    });
+    const total = fontObjStart + fontNames.length + this.images.length;
     const maxObj = total - 1;
     // xref
     const xrefStart = w.offset();

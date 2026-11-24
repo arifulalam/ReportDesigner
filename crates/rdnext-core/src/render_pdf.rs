@@ -69,6 +69,15 @@ fn draw_borders(doc: &mut PdfDoc, x: f64, y_top: f64, w: f64, h: f64, st: Option
 
 fn truthy(v: &Value) -> bool { v.truthy() }
 
+fn draw_placeholder(doc: &mut PdfDoc, item: &Item, ix: f64, iw: f64, iy: f64, ih: f64) {
+    let y = iy - ih;
+    doc.rect(ix, y, iw, ih, None, Some([0.6, 0.6, 0.6]), Some(0.5));
+    let label = format!("[{}]", item.type_name());
+    let mut o = TextOptions::new(&label, ix + 4.0, y + ih / 2.0 - 3.0);
+    o.size = 7.0; o.color = [0.45, 0.45, 0.45];
+    doc.text(o);
+}
+
 const XT_SIZE: f64 = 9.0;
 const XT_ROW: f64 = 16.0;
 const XT_PAD: f64 = 6.0;
@@ -174,15 +183,23 @@ fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &Material
             crate::svgdraw::draw_svg(doc, &svg, ix, iy);
         }
         Item::Crosstab { .. } => draw_crosstab(doc, item, ctx, ix, iy)?,
-        Item::Image { .. } | Item::Sparkline { .. } => {
-            let ih = base.height.unwrap_or(30.0);
-            let y = iy - ih;
-            doc.rect(ix, y, iw, ih, None, Some([0.6, 0.6, 0.6]), Some(0.5));
-            let label = format!("[{}]", item.type_name());
-            let mut o = TextOptions::new(&label, ix + 4.0, y + ih / 2.0 - 3.0);
-            o.size = 7.0; o.color = [0.45, 0.45, 0.45];
-            doc.text(o);
+        Item::Image { source, sizing, .. } => {
+            let src = if source.starts_with('{') { evaluate(&source[1..source.len().saturating_sub(1).max(1)], ctx)? } else { Value::str(source) };
+            let key = if src.is_nullish() { String::new() } else { src.to_js_string() };
+            if let Some(img) = crate::image::parse_image(&key) {
+                let ih = base.height.unwrap_or(30.0);
+                let (w0, h0) = (img.width as f64, img.height as f64);
+                let by = iy - ih;
+                if sizing.as_deref() == Some("stretch") { doc.image(&key, img, ix, by, iw, ih, None); return Ok(()); }
+                let contain = sizing.as_deref() == Some("fit");
+                let sc = if contain { (iw / w0).min(ih / h0) } else { (iw / w0).max(ih / h0) };
+                let (dw, dh) = (w0 * sc, h0 * sc);
+                doc.image(&key, img, ix + (iw - dw) / 2.0, by + (ih - dh) / 2.0, dw, dh, if contain { None } else { Some([ix, by, iw, ih]) });
+                return Ok(());
+            }
+            draw_placeholder(doc, item, ix, iw, iy, base.height.unwrap_or(30.0));
         }
+        Item::Sparkline { .. } => draw_placeholder(doc, item, ix, iw, iy, base.height.unwrap_or(30.0)),
         Item::Subreport { .. } => {
             let frame_h = match &mi.sub { Some(sub) => subreport_height(sub), None => base.height.unwrap_or(40.0) };
             if let Some(sub) = &mi.sub {

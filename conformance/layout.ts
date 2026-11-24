@@ -234,6 +234,25 @@ cases.push({
   } as unknown as ReportDef,
   memoryData: { d: sales },
 });
+
+// ---- embedded images in the PDF (JPEG and PNG pass-through, placeholder otherwise) ----
+const IMGS: Record<string, string> = {"png_rgb": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAMElEQVR4Xu3QwQkAAAjDQHX/nXWHCnnl/qWQ3sp15evJb388xpgaY2qMqTGmxpgac2YwAieRH574AAAAAElFTkSuQmCC", "jpeg": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAUACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4vooor+Uz/fw8h/aq/wCYD/29f+0a8hr179qr/mA/9vX/ALRryGv9/voS/wDKMWQf9zX/AKm4k/xD+l9/ykTnf/ct/wComHCiiiv6qP5rPryiiiv+Vc/6UDyH9qr/AJgP/b1/7RryGiiv9/voS/8AKMWQf9zX/qbiT/EP6X3/ACkTnf8A3Lf+omHCiiiv6qP5rP/Z", "png_gray": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAAAAADaLSBnAAAAHklEQVR4XmP0YcAEF7GIMWERwwpGFeIFo8Ez5IMHAMLkAUXSRECOAAAAAElFTkSuQmCC", "png_pal": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUAQMAAADFiO34AAAABlBMVEX/AAAAAP9sof2OAAAAFElEQVR4XmNgYOD//5+JAQToSQIA9lQCNMW8RTQAAAAASUVORK5CYII=", "png_rgba": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAYAAAD/Rn+7AAAAOElEQVR4Xu3QwQ0AMAzCQNL9d06HMPn5BkDIs8mmaLpzecVvJzxIWZCyIGVByoKUBSkLUhakLEh9VT0DJl8121wAAAAASUVORK5CYII="};
+cases.push({
+  name: 'images-pdf',
+  report: {
+    version: '1.0', name: 'Images', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 70, items: [
+      { type: 'image', x: 0, y: 0, width: 60, height: 40, source: '{PngRgb}' },
+      { type: 'image', x: 70, y: 0, width: 60, height: 40, source: '{Jpeg}', sizing: 'fit' },
+      { type: 'image', x: 140, y: 0, width: 60, height: 40, source: '{PngGray}', sizing: 'stretch' },
+      { type: 'image', x: 210, y: 0, width: 60, height: 40, source: '{PngPal}', sizing: 'fit' },
+      { type: 'image', x: 280, y: 0, width: 60, height: 40, source: '{PngRgba}' },
+      { type: 'image', x: 350, y: 0, width: 60, height: 40, source: '{PngRgb}', sizing: 'fit' },
+      { type: 'image', x: 420, y: 0, width: 60, height: 40, source: 'data:image/png;base64,AAAA' },
+    ] } },
+  } as unknown as ReportDef,
+  memoryData: { d: [{ PngRgb: IMGS.png_rgb, Jpeg: IMGS.jpeg, PngGray: IMGS.png_gray, PngPal: IMGS.png_pal, PngRgba: IMGS.png_rgba }] },
+});
 cases.push({
   name: 'errors-barcode-empty',
   report: { version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'inline', rows: [{ A: 'ok' }, { A: '' }] }], sections: { details: { height: 10, items: [{ type: 'barcode', x: 0, y: 0, width: 50, height: 10, value: 'A' }] } } } as unknown as ReportDef,
@@ -273,7 +292,7 @@ for (const c of cases) {
     });
     expected = layoutTrace(result, true);
     try { html = renderHtml(result); } catch { html = null; }
-    try { pdf = Buffer.from(renderPdf(result)).toString('utf8'); } catch { pdf = null; }
+    try { pdf = Buffer.from(renderPdf(result)).toString('latin1'); } catch { pdf = null; }
   } catch { expected = { error: true }; }
   out.push({ name: c.name, report: c.report, reports: c.reports ?? {}, memoryData: c.memoryData ?? {}, parameters: c.parameters ?? {}, now: NOW, expected, html, pdf });
 }

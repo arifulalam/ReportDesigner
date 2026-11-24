@@ -128,7 +128,7 @@ fn layout_conformance() {
         if let Ok(r) = &laid {
             match (render_pdf(r), c["pdf"].as_str()) {
                 (Ok(p), Some(want)) => {
-                    let want = want.as_bytes();
+                    let want: Vec<u8> = want.chars().map(|c| c as u32 as u8).collect(); let want = want.as_slice();
                     if p != want { let at = p.iter().zip(want).position(|(a, b)| a != b).unwrap_or(p.len().min(want.len())); fails.push((format!("{name} (pdf)"), format!("differs at byte {at}: rust {:?} vs ts {:?}", String::from_utf8_lossy(&p[at.saturating_sub(60)..(at + 80).min(p.len())]), String::from_utf8_lossy(&want[at.saturating_sub(60)..(at + 80).min(want.len())])))); }
                 }
                 (Err(_), None) => {}

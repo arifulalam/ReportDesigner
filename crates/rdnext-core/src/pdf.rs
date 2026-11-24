@@ -143,6 +143,7 @@ pub struct PdfDoc {
     pub title: String,
     fonts: Option<Arc<FontRegistry>>,
     embedded: Vec<EmbeddedUse>,
+    images: Vec<(String, crate::image::PdfImage)>,
 }
 
 struct EmbeddedUse {
@@ -235,6 +236,18 @@ impl PdfDoc {
         self.ops().extend(cmds);
     }
 
+    /// draw an image; `clip` restricts it to a box (cover sizing)
+    #[allow(clippy::too_many_arguments)]
+    pub fn image(&mut self, key: &str, img: crate::image::PdfImage, x: f64, y: f64, w: f64, h: f64, clip: Option<[f64; 4]>) {
+        let idx = match self.images.iter().position(|(k, _)| k == key) {
+            Some(i) => i,
+            None => { self.images.push((key.to_string(), img)); self.images.len() - 1 }
+        };
+        let f = |v: f64| js_to_fixed(v, 2);
+        let pre = clip.map_or(String::new(), |c| format!("{} {} {} {} re W n ", f(c[0]), f(c[1]), f(c[2]), f(c[3])));
+        self.ops().push(format!("q {pre}{} 0 0 {} {} {} cm /Im{} Do Q", f(w), f(h), f(x), f(y), idx + 1));
+    }
+
     pub fn text(&mut self, o: TextOptions) {
         if let Some(reg) = self.fonts.clone() {
             if let Some(fi) = reg.pick(o.family, o.bold, o.italic, o.text) { return self.text_embedded(reg, fi, o); }
@@ -311,11 +324,13 @@ impl PdfDoc {
             if !font_dict.is_empty() { font_dict.push(' '); }
             font_dict.push_str(&format!("/E{} {} 0 R", e.face, emb_start + k * 5));
         }
+        let img_start = emb_start + self.embedded.len() * 5;
+        let xobj = if self.images.is_empty() { String::new() } else { format!(" /XObject << {} >>", (0..self.images.len()).map(|k| format!("/Im{} {} 0 R", k + 1, img_start + k)).collect::<Vec<_>>().join(" ")) };
         for (i, ops) in self.pages.iter().enumerate() {
             let num = 3 + i * 2;
             let content = num + 1;
             offsets.push(out.len());
-            put(&mut out, &format!("{num} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] /Resources << /Font << {font_dict} >> >> /Contents {content} 0 R >>\nendobj\n", n(width), n(height)));
+            put(&mut out, &format!("{num} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] /Resources << /Font << {font_dict} >>{xobj} >> /Contents {content} 0 R >>\nendobj\n", n(width), n(height)));
             offsets.push(out.len());
             let stream = ops.join("\n");
             put(&mut out, &format!("{content} 0 obj\n<< /Length {} >>\nstream\n{stream}\nendstream\nendobj\n", stream.len()));
@@ -370,7 +385,14 @@ impl PdfDoc {
             out.extend_from_slice(&zc);
             put(&mut out, "\nendstream\nendobj\n");
         }
-        let total = emb_start + self.embedded.len() * 5;
+        for (k, (_, img)) in self.images.iter().enumerate() {
+            let filter = if img.png { format!("/Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors {} /BitsPerComponent {} /Columns {} >>", img.colors, img.bpc, img.width) } else { "/Filter /DCTDecode".to_string() };
+            offsets.push(out.len());
+            put(&mut out, &format!("{} 0 obj\n<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace {} /BitsPerComponent {} {filter} /Length {} >>\nstream\n", img_start + k, img.width, img.height, img.color_space, img.bpc, img.data.len()));
+            out.extend_from_slice(&img.data);
+            put(&mut out, "\nendstream\nendobj\n");
+        }
+        let total = img_start + self.images.len();
         let xref_start = out.len();
         let mut xref = format!("xref\n0 {total}\n0000000000 65535 f \n");
         for off in &offsets { xref.push_str(&format!("{:010} 00000 n \n", off)); }

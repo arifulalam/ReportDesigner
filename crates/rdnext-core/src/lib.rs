@@ -11,6 +11,7 @@ pub mod export_xlsx;
 pub mod expression;
 pub mod features;
 pub mod fonts;
+pub mod image;
 pub mod layout;
 pub mod paginate;
 pub mod pdf;

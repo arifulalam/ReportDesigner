@@ -14,6 +14,7 @@ import { evaluate, type EvalContext } from './expression.ts';
 import { code128Rects } from './barcode.ts';
 import { chartSvg, crosstabData, type CrosstabTable } from './charts.ts';
 import { qrMatrix, qrRuns, QR_QUIET } from './qr.ts';
+import { parseImage } from './image.ts';
 import { drawSvg } from './svgdraw.ts';
 
 type RGB = [number, number, number];
@@ -58,6 +59,13 @@ function drawBorders(doc: PdfDoc, x: number, yTop: number, w: number, h: number,
   draw(sides.bottom, x, yBot, x + w, yBot);
   draw(sides.left, x, yTop, x, yBot);
   draw(sides.right, x + w, yTop, x + w, yBot);
+}
+
+function drawPlaceholder(doc: PdfDoc, item: Item, ix: number, iw: number, yTop: number): void {
+  const ih = item.height ?? 30;
+  const y = yTop - (item.y ?? 0) - ih;
+  doc.rect(ix, y, iw, ih, { stroke: [0.6, 0.6, 0.6], strokeWidth: 0.5 });
+  doc.text({ text: `[${item.type}]`, x: ix + 4, y: y + ih / 2 - 3, size: 7, color: [0.45, 0.45, 0.45] });
 }
 
 const XT_SIZE = 9, XT_ROW = 16, XT_PAD = 6;
@@ -184,12 +192,27 @@ function drawItem(doc: PdfDoc, mi: MaterializedItem, x0: number, yTop: number): 
       drawCrosstab(doc, item as Parameters<typeof crosstabData>[0], ctx, ix, yTop - (item.y ?? 0));
       break;
     }
-    case 'image': case 'sparkline': {
-      // placeholder box until each module lands
-      const ih = item.height ?? 30;
-      const y = yTop - (item.y ?? 0) - ih;
-      doc.rect(ix, y, iw, ih, { stroke: [0.6, 0.6, 0.6], strokeWidth: 0.5 });
-      doc.text({ text: `[${item.type}]`, x: ix + 4, y: y + ih / 2 - 3, size: 7, color: [0.45, 0.45, 0.45] });
+    case 'image': {
+      const src = (item as { source: string }).source;
+      const val = src.startsWith('{') ? evaluate(src.slice(1, -1), ctx) : src;
+      const key = String(val ?? '');
+      const img = parseImage(key);
+      if (img) {
+        const ih = item.height ?? 30;
+        const top = yTop - (item.y ?? 0);
+        const sizing = (item as { sizing?: string }).sizing;
+        const box = { x: ix, y: top - ih, w: iw, h: ih };
+        if (sizing === 'stretch') { doc.image(key, img, box.x, box.y, box.w, box.h); break; }
+        const sc = sizing === 'fit' ? Math.min(iw / img.width, ih / img.height) : Math.max(iw / img.width, ih / img.height);
+        const dw = img.width * sc, dh = img.height * sc;
+        doc.image(key, img, ix + (iw - dw) / 2, box.y + (ih - dh) / 2, dw, dh, sizing === 'fit' ? undefined : box);
+        break;
+      }
+      drawPlaceholder(doc, item, ix, iw, yTop);
+      break;
+    }
+    case 'sparkline': {
+      drawPlaceholder(doc, item, ix, iw, yTop);
       break;
     }
     case 'subreport': {

@@ -207,6 +207,8 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 9 — QR codes: own encoder (byte mode, level M, versions 1–10, up to 213 UTF-8 bytes; `qr.ts` / `qr.rs`, identical output), drawn as vector modules in HTML (inline SVG), PDF and the Word export. Verified by decoding the rendered PDF. Longer payloads and other levels/modes are not supported (the labelled placeholder is kept for those). Remaining placeholders: images, sparklines
 
+- [x] Step 10 — Images in the PDF: JPEG (grey/RGB) and non-interlaced PNG without alpha (grey, RGB, palette) from data URIs or bare base64 are embedded without decoding (DCTDecode / FlateDecode + PNG predictor), with `fit`, `stretch` and cover/clip sizing and de-duplication. Not yet: PNG with alpha, CMYK/16-bit JPEG, URLs and file paths (the core does no I/O), images in Excel/Word. Unsupported sources keep the labelled placeholder. Conformance PDFs are now compared as raw bytes
+
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
 - Data connectors: SQL Server, Postgres, MySQL, SQLite, CSV, JSON, REST
