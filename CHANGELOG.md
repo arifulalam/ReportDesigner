@@ -165,3 +165,10 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.3.10 — designer: charts and cross-tabs on the canvas
 
 - Designer: chart and cross-tab items draw with the report's real rows on the design canvas (same generators as the HTML output); with no rows or on an error they fall back to the labelled placeholder.
+
+## 0.3.11 — mixed-direction text and per-character font fallback (embedded fonts, PDF)
+
+- Lines are laid out in visual order with the Unicode bidi algorithm (new dependency `unicode-bidi`): digits and Latin inside Arabic/Hebrew lines now read left to right, and Arabic/Hebrew inside a left-to-right line is placed correctly. Each run is shaped in its own direction.
+- A character the chosen face lacks is drawn from the first registered face that has it (Latin from one font, Bengali from another, in the same line); the PDF embeds every face used. If no registered face has a character, the chosen face's .notdef is drawn.
+- Lines that are all left-to-right and fully covered by one face take the previous single-shape path unchanged. Base-14 output and all goldens are untouched.
+- Limits: brackets are not mirrored inside right-to-left runs.

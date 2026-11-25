@@ -3,9 +3,13 @@
 //! Fonts are registered by the host (bytes in, nothing read from disk here), so the same code runs
 //! natively and in WASM. The PDF writer subsets what is used (see `pdf.rs`).
 //!
-//! Limits (documented in the plan): one face per text line (no per-character fallback inside a
-//! line) and no bidi reordering of mixed-direction lines; a line that is entirely RTL (Arabic,
-//! Hebrew) is shaped RTL and works.
+//! A line is laid out in visual order (`layout_line`): the Unicode bidi algorithm splits it into
+//! directional runs, each run is cut into segments by face (the chosen face, else the first
+//! registered face that has the character), and every segment is shaped in its own direction. A
+//! line that is all left-to-right and covered by one face takes the plain single-shape path.
+//!
+//! Limits: no mirroring of brackets inside right-to-left runs; a character no registered face has
+//! is drawn as the chosen face's .notdef glyph.
 use std::sync::Arc;
 
 pub struct FontFace {
@@ -87,7 +91,15 @@ impl FontRegistry {
         }
         if needs_unicode(text) {
             let cands: Vec<usize> = (0..self.faces.len()).filter(|&i| self.covers(i, text)).collect();
-            return best(cands);
+            if let Some(i) = best(cands) { return Some(i); }
+            // no single face has everything: start from the named family (else the face with the most
+            // characters) and let `layout_line` fall back per character
+            for name in &wanted {
+                let cands: Vec<usize> = (0..self.faces.len()).filter(|&i| &self.faces[i].family == name).collect();
+                if let Some(i) = best(cands) { return Some(i); }
+            }
+            let count = |i: usize| text.chars().filter(|&c| !c.is_whitespace() && self.has_char(i, c)).count();
+            return (0..self.faces.len()).filter(|&i| count(i) > 0).max_by_key(|&i| (count(i), std::cmp::Reverse(i)));
         }
         None
     }
@@ -99,10 +111,15 @@ impl FontRegistry {
     }
 
     pub fn shape(&self, idx: usize, text: &str) -> Vec<ShapedGlyph> {
+        self.shape_dir(idx, text, None)
+    }
+
+    fn shape_dir(&self, idx: usize, text: &str, rtl: Option<bool>) -> Vec<ShapedGlyph> {
         let f = &self.faces[idx];
         let Some(face) = rustybuzz::Face::from_slice(&f.data, f.index) else { return vec![] };
         let mut buf = rustybuzz::UnicodeBuffer::new();
         buf.push_str(text);
+        if let Some(r) = rtl { buf.set_direction(if r { rustybuzz::Direction::RightToLeft } else { rustybuzz::Direction::LeftToRight }); }
         buf.guess_segment_properties();
         let out = rustybuzz::shape(&face, &[], buf);
         out.glyph_infos().iter().zip(out.glyph_positions()).map(|(i, p)| ShapedGlyph {
@@ -110,10 +127,50 @@ impl FontRegistry {
         }).collect()
     }
 
-    pub fn text_width(&self, idx: usize, text: &str, size: f64) -> f64 {
-        let up = self.faces[idx].upem;
-        self.shape(idx, text).iter().map(|g| g.x_advance as f64).sum::<f64>() * size / up
+    fn has_char(&self, i: usize, c: char) -> bool {
+        let f = &self.faces[i];
+        ttf_parser::Face::parse(&f.data, f.index).ok().is_some_and(|face| face.glyph_index(c).is_some())
     }
+
+    /// Lay out one line in visual (left-to-right on the page) order. Each glyph is paired with the face
+    /// it comes from; `cluster` is the byte offset of its source characters in `text`.
+    pub fn layout_line(&self, primary: usize, text: &str) -> Vec<(usize, ShapedGlyph)> {
+        let simple = !text.chars().any(is_rtl_char) && self.covers(primary, text);
+        if simple { return self.shape(primary, text).into_iter().map(|g| (primary, g)).collect(); }
+        let mut out: Vec<(usize, ShapedGlyph)> = vec![];
+        let info = unicode_bidi::BidiInfo::new(text, None);
+        for para in &info.paragraphs {
+            let (levels, runs) = info.visual_runs(para, para.range.clone());
+            for run in runs {
+                let rtl = levels[run.start].is_rtl();
+                // segment the run by face (logical order)
+                let mut segs: Vec<(usize, usize, usize)> = vec![];
+                let mut cur: Option<usize> = None;
+                for (off, c) in text[run.clone()].char_indices() {
+                    let at = run.start + off;
+                    let neutral = c.is_whitespace() || c.is_control();
+                    let face = if neutral { cur.unwrap_or(primary) } else if self.has_char(primary, c) { primary } else { (0..self.faces.len()).find(|&i| self.has_char(i, c)).unwrap_or(primary) };
+                    match segs.last_mut() {
+                        Some(l) if l.2 == face => l.1 = at + c.len_utf8(),
+                        _ => segs.push((at, at + c.len_utf8(), face)),
+                    }
+                    cur = Some(face);
+                }
+                if rtl { segs.reverse(); }
+                for (a, b, face) in segs {
+                    for mut g in self.shape_dir(face, &text[a..b], Some(rtl)) { g.cluster += a; out.push((face, g)); }
+                }
+            }
+        }
+        out
+    }
+
+    /// width in points of a laid-out line
+    pub fn line_width(&self, primary: usize, text: &str, size: f64) -> f64 {
+        self.layout_line(primary, text).iter().map(|(f, g)| g.x_advance as f64 * size / self.faces[*f].upem).sum()
+    }
+
+    pub fn text_width(&self, idx: usize, text: &str, size: f64) -> f64 { self.line_width(idx, text, size) }
 
     /// natural (unshaped) advance of a glyph in font units, for the PDF /W array
     pub fn glyph_advance(&self, idx: usize, gid: u16) -> u16 {
@@ -123,6 +180,11 @@ impl FontRegistry {
 }
 
 fn fam_to_ps(family: Option<&str>) -> String { family.unwrap_or("Font").replace(' ', "") }
+
+/// strong right-to-left or Arabic-number characters (Hebrew, Arabic, Syriac, Thaana, NKo, RTL presentation forms)
+fn is_rtl_char(c: char) -> bool {
+    matches!(c as u32, 0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x10800..=0x10FFF | 0x1E800..=0x1EFFF | 0x200F | 0x202B | 0x202E | 0x2067)
+}
 
 /// true when the base-14 (WinAnsi-ish, transliterated) path would print '?' for some character
 pub fn needs_unicode(text: &str) -> bool {

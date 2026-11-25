@@ -165,30 +165,31 @@ impl PdfDoc {
     }
 
     fn text_embedded(&mut self, reg: Arc<FontRegistry>, fi: usize, o: TextOptions) {
-        let upem = reg.faces[fi].upem;
         let lh = 1.2 * o.size;
         let lines: Vec<String> = if o.wrap && o.width.is_some_and(|w| w != 0.0) {
-            let mut l = wrap_with(o.text, o.width.unwrap(), |t| reg.text_width(fi, t, o.size));
+            let mut l = wrap_with(o.text, o.width.unwrap(), |t| reg.line_width(fi, t, o.size));
             if let Some(mh) = o.max_height.filter(|m| *m != 0.0) {
                 l.truncate(1f64.max((mh / lh).floor()) as usize);
             }
             l
         } else { vec![o.text.to_string()] };
-        let slot = match self.embedded.iter().position(|e| e.face == fi) {
-            Some(p) => p,
-            None => {
-                let mut remap = subsetter::GlyphRemapper::new();
-                remap.remap(0);
-                self.embedded.push(EmbeddedUse { face: fi, remap, glyphs: BTreeMap::new() });
-                self.embedded.len() - 1
+        let slot_of = |me: &mut Self, face: usize| -> usize {
+            match me.embedded.iter().position(|e| e.face == face) {
+                Some(p) => p,
+                None => {
+                    let mut remap = subsetter::GlyphRemapper::new();
+                    remap.remap(0);
+                    me.embedded.push(EmbeddedUse { face, remap, glyphs: BTreeMap::new() });
+                    me.embedded.len() - 1
+                }
             }
         };
         let mut y = o.y;
         let [r, g, b] = o.color;
         let mut cmds: Vec<String> = vec![];
         for line in lines {
-            let glyphs: Vec<ShapedGlyph> = reg.shape(fi, &line);
-            let total: f64 = glyphs.iter().map(|g| g.x_advance as f64).sum::<f64>() * o.size / upem;
+            let glyphs: Vec<(usize, ShapedGlyph)> = reg.layout_line(fi, &line);
+            let total: f64 = glyphs.iter().map(|(f, g)| g.x_advance as f64 * o.size / reg.faces[*f].upem).sum();
             let mut tx = o.x;
             match (o.align, o.width) {
                 (Align::Right, Some(w)) => tx = o.x + w - total,
@@ -197,7 +198,7 @@ impl PdfDoc {
             }
             // group glyphs by cluster; each cluster is wrapped in ActualText so copy/search gives the
             // source characters even where glyphs are reordered/split (Bengali, Indic, ligatures)
-            let mut starts: Vec<usize> = glyphs.iter().map(|g| g.cluster).collect();
+            let mut starts: Vec<usize> = glyphs.iter().map(|(_, g)| g.cluster).collect();
             starts.sort_unstable(); starts.dedup();
             let cluster_text = |c: usize| -> &str {
                 let end = starts.iter().copied().find(|&s| s > c).unwrap_or(line.len());
@@ -207,23 +208,26 @@ impl PdfDoc {
             let mut cur = 0.0;
             let mut gi = 0;
             while gi < glyphs.len() {
-                let cl = glyphs[gi].cluster;
+                let cl = glyphs[gi].1.cluster;
+                let face = glyphs[gi].0;
                 let mut ge = gi;
-                while ge < glyphs.len() && glyphs[ge].cluster == cl { ge += 1; }
+                while ge < glyphs.len() && glyphs[ge].1.cluster == cl && glyphs[ge].0 == face { ge += 1; }
                 let text = cluster_text(cl);
                 let single = ge - gi == 1;
                 let plain = single && text.chars().count() == 1;
                 if !plain { ops.push_str(&format!("/Span << /ActualText <FEFF{}> >> BDC ", text.encode_utf16().map(|x| format!("{x:04X}")).collect::<String>())); }
-                ops.push_str(&format!("BT /E{fi} {} Tf {} {} {} rg", n(o.size), n(r), n(g), n(b)));
-                for gl in &glyphs[gi..ge] {
+                ops.push_str(&format!("BT /E{face} {} Tf {} {} {} rg", n(o.size), n(r), n(g), n(b)));
+                let slot = slot_of(self, face);
+                let fupem = reg.faces[face].upem;
+                for (_, gl) in &glyphs[gi..ge] {
                     let eu = &mut self.embedded[slot];
                     let cid = eu.remap.remap(gl.gid);
                     let e = eu.glyphs.entry(cid).or_insert((gl.gid, String::new()));
                     if single && e.1.is_empty() { e.1 = text.to_string(); }
-                    let gx = tx + (cur + gl.x_offset as f64) * o.size / upem;
-                    let gy = y + gl.y_offset as f64 * o.size / upem;
+                    let gx = tx + cur + gl.x_offset as f64 * o.size / fupem;
+                    let gy = y + gl.y_offset as f64 * o.size / fupem;
                     ops.push_str(&format!(" 1 0 0 1 {} {} Tm <{:04X}> Tj", js_to_fixed(gx, 2), js_to_fixed(gy, 2), cid));
-                    cur += gl.x_advance as f64;
+                    cur += gl.x_advance as f64 * o.size / fupem;
                 }
                 ops.push_str(" ET");
                 if !plain { ops.push_str(" EMC"); }

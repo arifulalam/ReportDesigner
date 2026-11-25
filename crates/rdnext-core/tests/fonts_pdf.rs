@@ -74,3 +74,59 @@ fn arabic_rtl_line_is_shaped_and_embedded() {
     std::fs::write(std::env::temp_dir().join("rd-ar.pdf"), &pdf).unwrap();
     assert!(String::from_utf8_lossy(&pdf).contains("/Identity-H"));
 }
+
+fn reg_of(paths: &[&str]) -> Option<FontRegistry> {
+    if paths.iter().any(|p| !std::path::Path::new(p).exists()) { eprintln!("test fonts missing; skipping"); return None; }
+    let mut reg = FontRegistry::new();
+    for p in paths { reg.add(std::fs::read(p).unwrap(), None, None, None).unwrap(); }
+    Some(reg)
+}
+const DEJAVU: &str = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+const FREESERIF: &str = "/usr/share/fonts/truetype/freefont/FreeSerif.ttf";
+
+#[test]
+fn digits_inside_an_arabic_line_stay_left_to_right() {
+    let Some(reg) = reg_of(&[DEJAVU]) else { return };
+    // "مرحبا 123": five Arabic letters (10 bytes) + space, then digits at byte 11. Right-to-left paragraph:
+    // visually the digits sit at the LEFT of the Arabic word, and read 1-2-3 from left to right.
+    let text = "مرحبا 123";
+    let g = reg.layout_line(0, text);
+    assert_eq!(g[0].1.cluster, 11, "first visual glyph is the digit 1");
+    assert_eq!(g[1].1.cluster, 12);
+    assert_eq!(g[2].1.cluster, 13);
+    assert!(g[4..].iter().all(|(_, x)| x.cluster < 10), "the Arabic word follows");
+    // width is the sum of the pieces
+    let w = reg.line_width(0, text, 10.0);
+    assert!(w > 20.0 && w < 80.0, "{w}");
+}
+
+#[test]
+fn pure_left_to_right_line_is_unchanged() {
+    let Some(reg) = reg_of(&[DEJAVU]) else { return };
+    let a: Vec<u16> = reg.layout_line(0, "Invoice 123 total").iter().map(|(_, g)| g.gid).collect();
+    let b: Vec<u16> = reg.shape(0, "Invoice 123 total").iter().map(|g| g.gid).collect();
+    assert_eq!(a, b);
+}
+
+#[test]
+fn missing_characters_fall_back_to_another_registered_face() {
+    let Some(reg) = reg_of(&[DEJAVU, FREESERIF]) else { return };
+    let text = "Hi বাংলা";
+    let g = reg.layout_line(0, text);
+    let faces: std::collections::BTreeSet<usize> = g.iter().map(|(f, _)| *f).collect();
+    assert_eq!(faces.len(), 2, "Latin from DejaVu, Bengali from FreeSerif");
+    assert!(g.iter().filter(|(f, _)| *f == 0).all(|(_, x)| x.cluster < 3), "DejaVu draws only 'Hi '");
+    assert!(g.iter().filter(|(f, _)| *f == 1).all(|(_, x)| x.cluster >= 3), "FreeSerif draws the Bengali");
+}
+
+#[test]
+fn mixed_line_renders_into_a_pdf_with_both_fonts() {
+    let Some(reg) = reg_of(&[DEJAVU, FREESERIF]) else { return };
+    let fam = reg.faces[0].family.clone();
+    // Bengali + Arabic + digits: neither face alone is guaranteed to have all; the PDF must embed what is used
+    let pdf = render_pdf_with_fonts(&report(&fam, "বাংলা مرحبا 123"), Arc::new(reg)).unwrap();
+    let s = String::from_utf8_lossy(&pdf);
+    assert!(s.contains("/Identity-H") && s.contains("/ToUnicode"));
+    if let Ok(o) = std::env::var("RDNEXT_OUT") { std::fs::write(o, &pdf).unwrap(); }
+    assert!(pdf.len() < 300_000, "{}", pdf.len());
+}
