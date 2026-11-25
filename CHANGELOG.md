@@ -153,4 +153,5 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - Added: `sqlProvider` (Node: `node:sqlite` / better-sqlite3 objects or a synchronous function), `SqlProvider` (Python, any DB-API driver, paramstyle detected from the driver module; PHP, PDO), matching the .NET `DbDataSourceProvider`: named connection registry (first = default), `@Name` bound from report parameters (missing = NULL, strings/identifiers/comments skipped, `@@vars` untouched), rows returned as objects.
 - Node: BigInt cells become numbers (strings beyond 2^53), `Date` becomes ISO text, binary becomes base64. Python/PHP: booleans bind as 0/1.
-- Not yet: a Java helper; asynchronous drivers in Node (the engine is synchronous).
+- Added: Java `JdbcDataSourceProvider` (JDBC, connection factory per name, `@Name` binding via `PreparedStatement`, built-in JSON reader/writer so no dependency is needed; DECIMAL written exactly, dates as text, binary as base64).
+- Not yet: asynchronous drivers in Node (the engine is synchronous).

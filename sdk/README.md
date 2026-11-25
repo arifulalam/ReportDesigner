@@ -20,7 +20,7 @@ The data-source callback receives the source definition and the report parameter
 
 ## Ready-made SQL providers
 
-For `sql` sources every SDK except Java ships a provider, so a connection registry is all you write. The report's `connection` names a
+For `sql` sources every SDK ships a provider, so a connection registry is all you write. The report's `connection` names a
 registry entry (empty = the first one); `@Name` in the query is bound from the report parameter of the same name (missing = NULL;
 quotes, `[identifiers]` and comments are skipped).
 
@@ -41,7 +41,12 @@ new ReportEngine(new SqlProvider(['main' => fn() => new PDO('sqlsrv:Server=.;Dat
 ```
 The engine renders synchronously, so Node needs a synchronous driver (SQLite). For SQL Server from Node, load the rows yourself
 with `mssql` before rendering and pass them in `data` (a `memory` source), or run the query in a worker and hand the rows over.
-Java: pass a JDBC-backed callback (see the JNA SDK notes).
+```java
+// Java: JDBC (SQL Server, SQLite, ... any driver on the classpath); no JSON library needed
+JdbcDataSourceProvider sql = new JdbcDataSourceProvider()
+    .register("main", () -> DriverManager.getConnection("jdbc:sqlserver://.;databaseName=Sales;integratedSecurity=true"));
+try (ReportEngine e = new ReportEngine(sql)) { ... }
+```
 
 Library lookup order: `RDNEXT_LIB` env var, then `native/<platform>-<arch>/` next to the package, then `target/release/` (repo checkout), then the system search path.
 

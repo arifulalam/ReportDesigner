@@ -217,7 +217,7 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 14 — Images in Word: the original PNG/JPEG bytes are embedded as media parts (de-duplicated per source) with fit, stretch and cover (cropped) sizing; PNG transparency is kept by Word itself. In Excel an image leaves a short note. Placeholders remain only for sources the core cannot read (URLs, file paths, unsupported formats)
 
-- [x] Step 15 — Ready-made SQL providers: Node `sqlProvider`, Python `SqlProvider` and PHP `SqlProvider` (PDO) mirror the .NET `DbDataSourceProvider` — connection registry, `@Name` parameter binding with a quote/comment-aware tokenizer, tested against SQLite. SQL Server works through pyodbc/pymssql, pdo_sqlsrv and ADO.NET; Node needs a synchronous driver. Java helper still to do
+- [x] Step 15 — Ready-made SQL providers: Node `sqlProvider`, Python `SqlProvider` and PHP `SqlProvider` (PDO) mirror the .NET `DbDataSourceProvider` — connection registry, `@Name` parameter binding with a quote/comment-aware tokenizer, tested against SQLite. SQL Server works through pyodbc/pymssql, pdo_sqlsrv and ADO.NET; Node needs a synchronous driver. Java: `JdbcDataSourceProvider` (JDBC)
 
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
