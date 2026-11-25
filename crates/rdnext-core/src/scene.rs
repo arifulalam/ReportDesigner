@@ -45,8 +45,12 @@ pub struct SLine { pub x1: f64, pub y1: f64, pub x2: f64, pub y2: f64, pub color
 #[derive(Clone, Debug)]
 pub struct SPoly { pub pts: Vec<(f64, f64)>, pub closed: bool, pub fill: Option<String>, pub stroke: Option<String>, pub stroke_w: f64 }
 
+/// a picture placed in a box; `crop` is the visible fraction trimmed from each side (l, t, r, b) for cover sizing
+#[derive(Clone, Debug)]
+pub struct SImage { pub x: f64, pub y: f64, pub w: f64, pub h: f64, pub key: String, pub data: std::sync::Arc<Vec<u8>>, pub png: bool, pub crop: [f64; 4] }
+
 #[derive(Default, Debug)]
-pub struct ScenePage { pub rects: Vec<SRect>, pub lines: Vec<SLine>, pub polys: Vec<SPoly>, pub texts: Vec<SText> }
+pub struct ScenePage { pub rects: Vec<SRect>, pub lines: Vec<SLine>, pub polys: Vec<SPoly>, pub images: Vec<SImage>, pub texts: Vec<SText> }
 #[derive(Debug)]
 pub struct Scene { pub width: f64, pub height: f64, pub title: String, pub pages: Vec<ScenePage> }
 
@@ -196,8 +200,29 @@ impl Walk {
                     }
                 }
             }
-            Item::Image { .. } => {
+            Item::Image { source, sizing, .. } => {
                 let ih = base.height.unwrap_or(30.0);
+                let src = if source.starts_with('{') { evaluate(&source[1..source.len().saturating_sub(1).max(1)], ctx)? } else { Value::str(source) };
+                let key = if src.is_nullish() { String::new() } else { src.to_js_string() };
+                if let (Some(img), Some(bytes)) = (crate::image::parse_image(&key), crate::image::image_bytes(&key)) {
+                    let (w0, h0) = (img.width as f64, img.height as f64);
+                    let (mut bx, mut by, mut bw, mut bh, mut crop) = (ix, iy, iw, ih, [0.0; 4]);
+                    match sizing.as_deref() {
+                        Some("stretch") => {}
+                        Some("fit") => {
+                            let sc = (iw / w0).min(ih / h0);
+                            bw = w0 * sc; bh = h0 * sc; bx = ix + (iw - bw) / 2.0; by = iy + (ih - bh) / 2.0;
+                        }
+                        _ => {
+                            let sc = (iw / w0).max(ih / h0);
+                            let (vx, vy) = ((iw / (w0 * sc)).min(1.0), (ih / (h0 * sc)).min(1.0));
+                            crop = [(1.0 - vx) / 2.0, (1.0 - vy) / 2.0, (1.0 - vx) / 2.0, (1.0 - vy) / 2.0];
+                        }
+                    }
+                    self.page.images.push(SImage { x: bx, y: by, w: bw, h: bh, key, data: std::sync::Arc::new(bytes), png: img.png, crop });
+                    self.note_vis("[image]", ix, iy, ih, bid, role, Vis::SheetOnly);
+                    return Ok(());
+                }
                 self.page.rects.push(SRect { x: ix, y: iy, w: iw, h: ih, fill: None, stroke: Some("999999".into()), stroke_w: 0.5 });
                 self.note("[image]", ix, iy, ih, bid, role);
             }

@@ -215,6 +215,8 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 13 — PNG transparency in the PDF: 8-bit RGBA and grey+alpha PNGs are decoded (own inflate + PNG unfilter in TypeScript, miniz_oxide in Rust), split into colour and alpha planes and embedded with a soft mask; both sides re-encode with stored zlib blocks so output stays byte-identical. Still placeholders: interlaced PNG, 16-bit alpha PNG, PNG with `tRNS`, CMYK JPEG, URLs/paths
 
+- [x] Step 14 — Images in Word: the original PNG/JPEG bytes are embedded as media parts (de-duplicated per source) with fit, stretch and cover (cropped) sizing; PNG transparency is kept by Word itself. In Excel an image leaves a short note. Placeholders remain only for sources the core cannot read (URLs, file paths, unsupported formats)
+
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
 - Data connectors: SQL Server, Postgres, MySQL, SQLite, CSV, JSON, REST

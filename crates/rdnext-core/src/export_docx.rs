@@ -1,7 +1,7 @@
 //! Report → Word (.docx). Every page of the paginated report becomes one Word page; text, lines and boxes are placed as
 //! anchored shapes at their exact positions, so the Word document looks like the PDF and every text stays editable.
 use crate::layout::LayoutResult;
-use crate::scene::{build, ScenePage};
+use crate::scene::{build, SImage, ScenePage};
 use crate::zip::{xml_escape, ZipWriter};
 
 const EMU: f64 = 12_700.0; // per point
@@ -13,7 +13,33 @@ fn font_name(f: Option<&str>) -> String {
     match first.to_lowercase().as_str() { "" | "helvetica" | "sans-serif" | "arial" => "Arial".into(), "times" | "times-roman" | "serif" => "Times New Roman".into(), "courier" | "monospace" => "Courier New".into(), _ => first.to_string() }
 }
 
-struct Ids { id: u32, z: u32 }
+struct Ids { id: u32, z: u32, media: Vec<(String, bool, std::sync::Arc<Vec<u8>>)> }
+
+impl Ids {
+    /// relationship index (1-based) of an embedded picture, de-duplicated by source
+    fn media_index(&mut self, im: &SImage) -> usize {
+        match self.media.iter().position(|(k, ..)| *k == im.key) {
+            Some(i) => i + 1,
+            None => { self.media.push((im.key.clone(), im.png, im.data.clone())); self.media.len() }
+        }
+    }
+}
+
+fn picture(ids: &mut Ids, im: &SImage) -> String {
+    ids.id += 1; ids.z += 1;
+    let rid = ids.media_index(im);
+    let (cx, cy) = (emu(im.w.max(0.0)), emu(im.h.max(0.0)));
+    let pm = |v: f64| (v * 100_000.0).round() as i64;
+    let crop = if im.crop.iter().any(|c| *c > 0.0) { format!("<a:srcRect l=\"{}\" t=\"{}\" r=\"{}\" b=\"{}\"/>", pm(im.crop[0]), pm(im.crop[1]), pm(im.crop[2]), pm(im.crop[3])) } else { String::new() };
+    format!(
+        "<w:r><w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"{z}\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">\
+<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>{px}</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>{py}</wp:posOffset></wp:positionV>\
+<wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"{id}\" name=\"Picture {id}\"/><wp:cNvGraphicFramePr/>\
+<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"{id}\" name=\"Picture {id}\"/><pic:cNvPicPr/></pic:nvPicPr>\
+<pic:blipFill><a:blip r:embed=\"rId{rid}\"/>{crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>\
+<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>",
+        z = ids.z, px = emu(im.x), py = emu(im.y), id = ids.id)
+}
 
 #[allow(clippy::too_many_arguments)]
 fn anchor(ids: &mut Ids, x: f64, y: f64, w: f64, h: f64, flip_v: bool, rot: f64, geom: &str, fill: &str, line: &str, text: Option<&str>) -> String {
@@ -51,6 +77,7 @@ fn paragraph(page: &ScenePage, ids: &mut Ids, first: bool) -> String {
         let flip = (l.x2 - l.x1) * (l.y2 - l.y1) < 0.0;
         p.push_str(&anchor(ids, x, y, (l.x2 - l.x1).abs(), (l.y2 - l.y1).abs(), flip, 0.0, "line", "<a:noFill/>", &stroke(Some(&l.color), l.w), None));
     }
+    for im in &page.images { p.push_str(&picture(ids, im)); }
     for pl in &page.polys {
         let (minx, maxx) = pl.pts.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), p| (a.min(p.0), b.max(p.0)));
         let (miny, maxy) = pl.pts.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), p| (a.min(p.1), b.max(p.1)));
@@ -91,7 +118,7 @@ fn paragraph(page: &ScenePage, ids: &mut Ids, first: bool) -> String {
 
 pub fn render_docx(result: &LayoutResult) -> Result<Vec<u8>, String> {
     let scene = build(result).map_err(|e| e.0)?;
-    let mut ids = Ids { id: 0, z: 0 };
+    let mut ids = Ids { id: 0, z: 0, media: Vec::new() };
     let mut body = String::new();
     for (i, page) in scene.pages.iter().enumerate() { body.push_str(&paragraph(page, &mut ids, i == 0)); }
     if scene.pages.is_empty() { body.push_str("<w:p/>"); }
@@ -105,9 +132,19 @@ pub fn render_docx(result: &LayoutResult) -> Result<Vec<u8>, String> {
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:body>{body}<w:sectPr><w:pgSz w:w=\"{w}\" w:h=\"{h}\"{orient}/><w:pgMar w:top=\"0\" w:right=\"0\" w:bottom=\"0\" w:left=\"0\" w:header=\"0\" w:footer=\"0\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>",
         orient = if landscape { " w:orient=\"landscape\"" } else { "" });
     let mut z = ZipWriter::new();
-    z.add("[Content_Types].xml", b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/><Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/></Types>");
+    z.add("[Content_Types].xml", b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/><Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/></Types>");
     z.add("_rels/.rels", b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/></Relationships>");
     z.add("docProps/core.xml", format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>{}</dc:title></cp:coreProperties>", xml_escape(&scene.title)).as_bytes());
     z.add("word/document.xml", doc.as_bytes());
+    if !ids.media.is_empty() {
+        let mut rels = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
+        for (i, (_, png, data)) in ids.media.iter().enumerate() {
+            let name = format!("image{}.{}", i + 1, if *png { "png" } else { "jpeg" });
+            rels.push_str(&format!("<Relationship Id=\"rId{}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/{name}\"/>", i + 1));
+            z.add(&format!("word/media/{name}"), data.as_slice());
+        }
+        rels.push_str("</Relationships>");
+        z.add("word/_rels/document.xml.rels", rels.as_bytes());
+    }
     Ok(z.finish())
 }

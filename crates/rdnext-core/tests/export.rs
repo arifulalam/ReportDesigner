@@ -125,3 +125,17 @@ fn excel_keeps_data_and_placeholder_notes_but_no_vector_labels() {
     assert!(!all.contains("By region"), "chart-internal labels would only clutter the sheet");
     assert!(all.contains("<v>25</v>"), "crosstab values are numbers");
 }
+
+#[test]
+fn word_embeds_png_pictures_once_per_source() {
+    let png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
+    let req = format!(r##"{{"report":{{"version":"1.0","name":"P","dataSource":"d","dataSources":[{{"name":"d","type":"memory"}}],
+ "sections":{{"details":{{"height":50,"items":[{{"type":"image","x":0,"y":0,"width":40,"height":40,"source":"{png}"}},{{"type":"image","x":50,"y":0,"width":40,"height":40,"source":"{png}","sizing":"stretch"}}]}}}},
+ "pageSetup":{{"size":"A4","orientation":"portrait","margins":{{"top":40,"right":36,"bottom":40,"left":36}}}}}},"data":{{"d":[{{"A":1}}]}},"now":"2026-11-19T12:00:00Z","format":"docx"}}"##);
+    let Output::Docx(b) = render(&req, Arc::new(FontRegistry::new())).expect("render") else { panic!("not docx") };
+    let z = unzip(&b);
+    assert!(z.contains_key("word/media/image1.png") && !z.contains_key("word/media/image2.png"), "one media part for two uses");
+    let doc = String::from_utf8(z["word/document.xml"].clone()).unwrap();
+    assert_eq!(doc.matches("r:embed=\"rId1\"").count(), 2);
+    assert!(String::from_utf8(z["word/_rels/document.xml.rels"].clone()).unwrap().contains("media/image1.png"));
+}

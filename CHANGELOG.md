@@ -143,3 +143,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Added: RGBA and grey+alpha PNG (8-bit, not interlaced) render with their transparency (PDF soft mask). Colour and alpha are re-encoded as stored zlib blocks, so the PDF is larger than for opaque PNG but identical across the TypeScript and Rust implementations.
 - Added: compact inflate and PNG unfilter in the TypeScript core (browser-safe, no zlib dependency).
 - Unsupported (placeholder): interlaced PNG, 16-bit RGBA, palette PNG with `tRNS`, CMYK JPEG.
+
+## 0.3.7 — images in Word
+
+- Added: Word export embeds `image` items (JPEG and PNG from data URIs / base64, same sources as the PDF) as pictures with fit / stretch / cover sizing; identical sources share one media part. Transparent PNG stays transparent.
+- Excel export writes an `[image]` note where a picture sits.
