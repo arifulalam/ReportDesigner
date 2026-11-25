@@ -1,5 +1,5 @@
 import { useRef, useState, type Dispatch, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
-import { qrSvg, type Item, type ReportDef } from '@rdnext/core';
+import { chartSvg, crosstabHtml, qrSvg, type Item, type ReportDef } from '@rdnext/core';
 import {
   addItem, findItem, getSection, itemsInRect, makeItem, moveItems, moveToSection, pageWidth, sectionLabel, sectionOrder, setItemRect, setSectionProps, snapRect,
   type Guide, type ItemRef, type SectionPath, type Rect,
@@ -179,7 +179,7 @@ export function Canvas({ s, dispatch }: { s: DocState; dispatch: Dispatch<Action
                 onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_MIME)) e.preventDefault(); }}
                 onDrop={(e) => onDrop(e, path)}>
                 {section.items.map((it) => (
-                  <ItemView key={it.id} item={it} z={z} selected={isSel(path, it.id)}
+                  <ItemView key={it.id} item={it} z={z} rows={s.data[def.dataSource ?? ''] as Row[] | undefined} selected={isSel(path, it.id)}
                     onPointerDown={(e) => startMove(e, { section: path, id: it.id! })} />
                 ))}
                 {s.sel.length === 1 && s.sel[0]!.section === path && (() => {
@@ -220,7 +220,9 @@ function imageSrc(source: string | undefined): string | null {
   return null;
 }
 
-function ItemView({ item, z, selected, onPointerDown }: { item: Item; z: number; selected: boolean; onPointerDown: (e: RPointerEvent) => void }) {
+type Row = Record<string, unknown>;
+
+function ItemView({ item, z, rows, selected, onPointerDown }: { item: Item; z: number; rows?: Row[]; selected: boolean; onPointerDown: (e: RPointerEvent) => void }) {
   const st = item.style ?? {};
   const border = st.border && typeof st.border === 'object' && !('top' in st.border) ? (st.border as { style?: string; width?: number; color?: string }) : undefined;
   const css: React.CSSProperties = {
@@ -251,9 +253,19 @@ function ItemView({ item, z, selected, onPointerDown }: { item: Item; z: number;
       body = <span className="ph">▦ QR {item.value}</span>; cls += ' item-ph'; break;
     }
     case 'barcode': body = <span className="ph">||| barcode {item.value}</span>; cls += ' item-ph'; break;
-    case 'chart': body = <span className="ph">▥ {item.chartType} chart{item.title ? ` · ${item.title}` : ''}</span>; cls += ' item-ph'; break;
+    case 'chart': {
+      let svg = '';
+      if (rows?.length) { try { svg = chartSvg(item, { rows, scopes: { report: rows } }, { width: item.width ?? 240, height: item.height ?? 140 }); } catch { svg = ''; } }
+      if (svg) { body = <span className="item-chart" data-testid="chart-preview" dangerouslySetInnerHTML={{ __html: svg }} />; break; }
+      body = <span className="ph">▥ {item.chartType} chart{item.title ? ` · ${item.title}` : ''}</span>; cls += ' item-ph'; break;
+    }
     case 'subreport': body = <span className="ph">⧉ subreport</span>; cls += ' item-ph'; break;
-    case 'crosstab': body = <span className="ph">▦ cross-tab</span>; cls += ' item-ph'; break;
+    case 'crosstab': {
+      let html = '';
+      if (rows?.length) { try { html = crosstabHtml(item, { rows, scopes: { report: rows } }); } catch { html = ''; } }
+      if (html) { body = <div className="item-xt" data-testid="crosstab-preview" style={{ zoom: z }} dangerouslySetInnerHTML={{ __html: html }} />; break; }
+      body = <span className="ph">▦ cross-tab</span>; cls += ' item-ph'; break;
+    }
     case 'checkbox': body = <span className="ph">☐</span>; break;
     case 'richtext': body = <span className="ph">¶ rich text</span>; cls += ' item-ph'; break;
     case 'sparkline': {

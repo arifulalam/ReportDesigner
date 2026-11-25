@@ -161,3 +161,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Designer: QR items draw the actual code on the canvas (the quoted literal, or the expression text as a sample), image items show the picture when the source is a `data:` URI or bare PNG/JPEG base64, sparklines draw a sample line/bar/win-loss; sizing follows the engine (`fit` contain, `stretch` fill, otherwise cover).
 - Designer: image properties get a file picker that stores the picture in the report as a `data:` URI (the core does no file or network I/O).
 - Fixed: the toolbox had no Sparkline button.
+
+## 0.3.10 — designer: charts and cross-tabs on the canvas
+
+- Designer: chart and cross-tab items draw with the report's real rows on the design canvas (same generators as the HTML output); with no rows or on an error they fall back to the labelled placeholder.

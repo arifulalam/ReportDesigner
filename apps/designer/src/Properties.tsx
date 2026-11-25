@@ -77,7 +77,7 @@ function ItemProps({ item, refItem, s, dispatch, fields }: P & { item: Item; ref
         {item.type === 'line' && <Row label="Direction"><Pick value={item.direction ?? 'horizontal'} options={['horizontal', 'vertical']} onChange={(v) => set({ direction: v }, 'dir')} /></Row>}
         {item.type === 'chart' && <>
           <Row label="Type"><Pick testid="p-charttype" value={item.chartType} options={['bar', 'line', 'area', 'pie', 'donut']} onChange={(v) => set({ chartType: v }, 'ct')} /></Row>
-          <Row label="Category"><Pick value={item.categoryField} options={['', ...fields.map((f) => f.name)]} onChange={(v) => set({ categoryField: v }, 'cat')} /></Row>
+          <Row label="Category"><Pick testid="p-chart-category" value={item.categoryField} options={['', ...fields.map((f) => f.name)]} onChange={(v) => set({ categoryField: v }, 'cat')} /></Row>
           <Row label="Series"><Pick value={item.seriesField ?? ''} options={['', ...fields.map((f) => f.name)]} onChange={(v) => set({ seriesField: v || undefined }, 'ser')} /></Row>
           <Row label="Value" wide><Txt value={item.valueExpression} onChange={(v) => set({ valueExpression: v }, 'val')} placeholder="Sum(Amount)" /></Row>
           <Row label="Title" wide><Txt value={item.title} onChange={(v) => set({ title: v || undefined }, 'title')} /></Row>

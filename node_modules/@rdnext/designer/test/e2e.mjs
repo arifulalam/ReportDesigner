@@ -283,6 +283,19 @@ try {
     assert.ok(await page.locator(`${details} [data-type="sparkline"] [data-testid="spark-preview"]`).first().isVisible(), 'sparkline sample drawn');
   });
 
+  await t('charts and cross-tabs draw with the real data on the canvas', async () => {
+    assert.ok((await page.locator(`[data-testid="crosstab-preview"] table`).first().textContent()).length > 10, 'cross-tab shows values');
+    await page.getByTestId('tool-chart').click();
+    await page.getByTestId('p-chart-category').selectOption('Region');
+    await settle();
+    const svg = page.locator(`${details} [data-type="chart"] [data-testid="chart-preview"] svg`).first();
+    assert.ok(await svg.isVisible(), 'chart is drawn');
+    const before = await svg.innerHTML();
+    await page.getByTestId('p-charttype').selectOption('pie');
+    await settle();
+    assert.notEqual(await svg.innerHTML(), before, 'chart follows its type');
+  });
+
   await t('new empty report, then add a data source with rows and see its fields', async () => {
     page.once('dialog', (d) => d.accept());
     await page.getByTestId('new').click();

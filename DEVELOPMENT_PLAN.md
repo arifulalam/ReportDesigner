@@ -219,7 +219,7 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 15 — Ready-made SQL providers: Node `sqlProvider`, Python `SqlProvider` and PHP `SqlProvider` (PDO) mirror the .NET `DbDataSourceProvider` — connection registry, `@Name` parameter binding with a quote/comment-aware tokenizer, tested against SQLite. SQL Server works through pyodbc/pymssql, pdo_sqlsrv and ADO.NET; Node needs a synchronous driver. Java: `JdbcDataSourceProvider` (JDBC)
 
-- [x] Step 16 — Designer previews: QR, image and sparkline items draw on the canvas; image file picker (data: URI); Sparkline added to the toolbox; end-to-end test extended. Charts and cross-tabs still show labelled placeholders on the canvas (the Preview panel renders them with real data)
+- [x] Step 16 — Designer previews: QR, image and sparkline items draw on the canvas; image file picker (data: URI); Sparkline added to the toolbox; end-to-end test extended. Charts and cross-tabs draw with the real rows on the canvas too (step 17 note: subreports, rich text and barcodes keep labelled placeholders)
 
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
