@@ -92,3 +92,36 @@ fn unknown_format_is_rejected_and_html_still_works() {
     assert!(render(&REQ.replace("FORMAT", "rtf"), Arc::new(FontRegistry::new())).is_err());
     assert!(matches!(render(&REQ.replace("FORMAT", "html"), Arc::new(FontRegistry::new())), Ok(Output::Html(_))));
 }
+
+const VIS: &str = r##"{"report":{"version":"1.0","name":"V","dataSource":"d","dataSources":[{"name":"d","type":"memory"}],
+ "sections":{"details":{"height":240,"items":[
+  {"type":"chart","chartType":"bar","x":0,"y":0,"width":300,"height":150,"categoryField":"Region","valueExpression":"Sum({Amount})","title":"By region"},
+  {"type":"sparkline","x":0,"y":160,"width":80,"height":16,"valueField":"Amount"},
+  {"type":"qrcode","x":100,"y":160,"width":60,"height":60,"value":"\"RDNX-1\""},
+  {"type":"crosstab","x":180,"y":160,"rows":[{"field":"Region"}],"columns":[{"field":"Q"}],"values":[{"expression":"Sum(Amount)"}]}]}},
+ "pageSetup":{"size":"A4","orientation":"portrait","margins":{"top":40,"right":36,"bottom":40,"left":36}}},
+ "data":{"d":[{"Region":"East","Q":"Q1","Amount":10},{"Region":"West","Q":"Q1","Amount":25},{"Region":"East","Q":"Q2","Amount":5}]},"now":"2026-11-19T12:00:00Z","format":"FORMAT"}"##;
+
+fn make_vis(fmt: &str) -> Vec<u8> {
+    match render(&VIS.replace("FORMAT", fmt), Arc::new(FontRegistry::new())).expect("render") { Output::Xlsx(b) | Output::Docx(b) => b, _ => panic!("wrong output kind") }
+}
+
+#[test]
+fn word_draws_charts_sparklines_qr_and_crosstabs() {
+    let z = unzip(&make_vis("docx"));
+    let doc = String::from_utf8(z["word/document.xml"].clone()).unwrap();
+    assert!(doc.contains("<a:custGeom>"), "sparkline / chart curves become freeform shapes");
+    assert!(doc.contains("By region"), "chart title is real text");
+    assert!(!doc.contains("[bar chart]") && !doc.contains("[sparkline]") && !doc.contains("[crosstab]"), "no placeholder labels");
+    assert!(doc.contains(">Q1<") && doc.contains(">East<"), "crosstab cells are text");
+}
+
+#[test]
+fn excel_keeps_data_and_placeholder_notes_but_no_vector_labels() {
+    let z = unzip(&make_vis("xlsx"));
+    let sheet = String::from_utf8(z["xl/worksheets/sheet1.xml"].clone()).unwrap();
+    let all = format!("{}{}", sheet, z.get("xl/sharedStrings.xml").map(|b| String::from_utf8_lossy(b).to_string()).unwrap_or_default());
+    assert!(all.contains("[bar chart]") && all.contains("RDNX-1"), "chart note and QR value are kept for the sheet");
+    assert!(!all.contains("By region"), "chart-internal labels would only clutter the sheet");
+    assert!(all.contains("<v>25</v>"), "crosstab values are numbers");
+}

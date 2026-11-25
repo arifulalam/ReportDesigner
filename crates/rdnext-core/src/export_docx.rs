@@ -16,10 +16,11 @@ fn font_name(f: Option<&str>) -> String {
 struct Ids { id: u32, z: u32 }
 
 #[allow(clippy::too_many_arguments)]
-fn anchor(ids: &mut Ids, x: f64, y: f64, w: f64, h: f64, flip_v: bool, geom: &str, fill: &str, line: &str, text: Option<&str>) -> String {
+fn anchor(ids: &mut Ids, x: f64, y: f64, w: f64, h: f64, flip_v: bool, rot: f64, geom: &str, fill: &str, line: &str, text: Option<&str>) -> String {
     ids.id += 1; ids.z += 1;
     let (cx, cy) = (emu(w.max(0.0)), emu(h.max(0.0)));
-    let flip = if flip_v { " flipV=\"1\"" } else { "" };
+    let flip = format!("{}{}", if rot != 0.0 { format!(" rot=\"{}\"", (rot * 60000.0).round() as i64) } else { String::new() }, if flip_v { " flipV=\"1\"" } else { "" });
+    let geom = if geom.starts_with('<') { geom.to_string() } else { format!("<a:prstGeom prst=\"{geom}\"><a:avLst/></a:prstGeom>") };
     let txbx = text.map(|t| format!("<wps:txbx><w:txbxContent>{t}</w:txbxContent></wps:txbx>")).unwrap_or_default();
     let tx_attr = if text.is_some() { " txBox=\"1\"" } else { "" };
     format!(
@@ -27,7 +28,7 @@ fn anchor(ids: &mut Ids, x: f64, y: f64, w: f64, h: f64, flip_v: bool, geom: &st
 <wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>{px}</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>{py}</wp:posOffset></wp:positionV>\
 <wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/><wp:docPr id=\"{id}\" name=\"Shape {id}\"/><wp:cNvGraphicFramePr/>\
 <a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:cNvSpPr{tx_attr}/>\
-<wps:spPr><a:xfrm{flip}><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"{geom}\"><a:avLst/></a:prstGeom>{fill}{line}</wps:spPr>{txbx}\
+<wps:spPr><a:xfrm{flip}><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>{geom}{fill}{line}</wps:spPr>{txbx}\
 <wps:bodyPr rot=\"0\" vert=\"horz\" wrap=\"square\" lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"t\"><a:noAutofit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>",
         z = ids.z, px = emu(x), py = emu(y), id = ids.id)
 }
@@ -43,14 +44,28 @@ fn paragraph(page: &ScenePage, ids: &mut Ids, first: bool) -> String {
     p.push_str("<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"20\" w:lineRule=\"exact\"/></w:pPr>");
     for r in &page.rects {
         let fill = r.fill.as_deref().map(solid).unwrap_or_else(|| "<a:noFill/>".into());
-        p.push_str(&anchor(ids, r.x, r.y, r.w, r.h, false, "rect", &fill, &stroke(r.stroke.as_deref(), r.stroke_w), None));
+        p.push_str(&anchor(ids, r.x, r.y, r.w, r.h, false, 0.0, "rect", &fill, &stroke(r.stroke.as_deref(), r.stroke_w), None));
     }
     for l in &page.lines {
         let (x, y) = (l.x1.min(l.x2), l.y1.min(l.y2));
         let flip = (l.x2 - l.x1) * (l.y2 - l.y1) < 0.0;
-        p.push_str(&anchor(ids, x, y, (l.x2 - l.x1).abs(), (l.y2 - l.y1).abs(), flip, "line", "<a:noFill/>", &stroke(Some(&l.color), l.w), None));
+        p.push_str(&anchor(ids, x, y, (l.x2 - l.x1).abs(), (l.y2 - l.y1).abs(), flip, 0.0, "line", "<a:noFill/>", &stroke(Some(&l.color), l.w), None));
     }
-    for t in &page.texts {
+    for pl in &page.polys {
+        let (minx, maxx) = pl.pts.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), p| (a.min(p.0), b.max(p.0)));
+        let (miny, maxy) = pl.pts.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), p| (a.min(p.1), b.max(p.1)));
+        let (w, h) = (emu(maxx - minx).max(1), emu(maxy - miny).max(1));
+        let mut path = String::new();
+        for (i, (px, py)) in pl.pts.iter().enumerate() {
+            let pt = format!("<a:pt x=\"{}\" y=\"{}\"/>", emu(px - minx), emu(py - miny));
+            path.push_str(&if i == 0 { format!("<a:moveTo>{pt}</a:moveTo>") } else { format!("<a:lnTo>{pt}</a:lnTo>") });
+        }
+        if pl.closed { path.push_str("<a:close/>"); }
+        let geom = format!("<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"{w}\" h=\"{h}\">{path}</a:path></a:pathLst></a:custGeom>");
+        let fill = pl.fill.as_deref().map(solid).unwrap_or_else(|| "<a:noFill/>".into());
+        p.push_str(&anchor(ids, minx, miny, maxx - minx, maxy - miny, false, 0.0, &geom, &fill, &stroke(pl.stroke.as_deref(), pl.stroke_w), None));
+    }
+    for t in page.texts.iter().filter(|t| t.vis != crate::scene::Vis::SheetOnly) {
         if t.text.is_empty() && t.fill.is_none() && !t.bordered { continue; }
         let jc = match t.align { 'r' => "right", 'c' => "center", _ => "left" };
         let mut rpr = format!("<w:rFonts w:ascii=\"{0}\" w:hAnsi=\"{0}\" w:cs=\"{0}\"/>", xml_escape(&font_name(t.family.as_deref())));
@@ -68,7 +83,7 @@ fn paragraph(page: &ScenePage, ids: &mut Ids, first: bool) -> String {
         let para = format!("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"{}\" w:lineRule=\"exact\"/><w:jc w:val=\"{jc}\"/></w:pPr>{runs}</w:p>", twips(t.size * 1.35));
         let fill = t.fill.as_deref().map(solid).unwrap_or_else(|| "<a:noFill/>".into());
         // non-wrapping fields get generous height so a long value never spills into a second visual line
-        p.push_str(&anchor(ids, t.x, t.y, t.w, t.h.max(t.size * 1.35), false, "rect", &fill, "<a:ln><a:noFill/></a:ln>", Some(&para)));
+        p.push_str(&anchor(ids, t.x, t.y, t.w, t.h.max(t.size * 1.35), false, t.rot, "rect", &fill, "<a:ln><a:noFill/></a:ln>", Some(&para)));
     }
     p.push_str("</w:p>");
     p

@@ -82,11 +82,15 @@ const XT_SIZE: f64 = 9.0;
 const XT_ROW: f64 = 16.0;
 const XT_PAD: f64 = 6.0;
 
-struct XtCell { text: String, font: PdfFont, right: bool, fill: Option<Rgb>, border: Rgb }
+pub(crate) struct XtCell { pub text: String, pub font: PdfFont, pub right: bool, pub fill: Option<Rgb>, pub border: Rgb, pub num: Option<f64> }
+pub(crate) struct XtGrid { pub widths: Vec<f64>, pub rows: Vec<Vec<XtCell>> }
+pub(crate) const XT_ROW_H: f64 = XT_ROW;
+pub(crate) const XT_CELL_PAD: f64 = XT_PAD;
+pub(crate) const XT_FONT_SIZE: f64 = XT_SIZE;
 
 /// crosstab as a ruled table (mirrors crosstab_html styling; port of drawCrosstab)
-fn draw_crosstab(doc: &mut PdfDoc, item: &Item, ctx: &crate::expression::EvalContext, x0: f64, top: f64) -> R<()> {
-    let Item::Crosstab { rows: rdefs, columns: cdefs, .. } = item else { return Ok(()) };
+pub(crate) fn crosstab_grid(item: &Item, ctx: &crate::expression::EvalContext) -> R<XtGrid> {
+    let Item::Crosstab { rows: rdefs, columns: cdefs, .. } = item else { return Ok(XtGrid { widths: vec![], rows: vec![] }) };
     let t = crate::charts::crosstab_data(item, ctx)?;
     let fmt = |v: f64| if v.fract() == 0.0 && v.is_finite() { crate::value::number_to_string(v) } else { crate::value::js_to_fixed(v, 2) };
     let (reg, bold) = (PdfFont::Helvetica, PdfFont::HelveticaBold);
@@ -106,7 +110,8 @@ fn draw_crosstab(doc: &mut PdfDoc, item: &Item, ctx: &crate::expression::EvalCon
     let border: Rgb = [0.8, 0.8, 0.8];
     let rowtot: Rgb = [246.0 / 255.0, 248.0 / 255.0, 253.0 / 255.0];
     let grand: Rgb = [226.0 / 255.0, 232.0 / 255.0, 247.0 / 255.0];
-    let cell = |text: String, font: PdfFont, right: bool, fill: Option<Rgb>, border: Rgb| XtCell { text, font, right, fill, border };
+    let cell = |text: String, font: PdfFont, right: bool, fill: Option<Rgb>, border: Rgb| XtCell { text, font, right, fill, border, num: None };
+    let numc = |v: f64, font: PdfFont, fill: Option<Rgb>, border: Rgb| XtCell { text: fmt(v), font, right: true, fill, border, num: Some(v) };
 
     let mut rows_out: Vec<Vec<XtCell>> = Vec::new();
     let mut hr = vec![cell(corner.clone(), bold, false, Some(head), hborder)];
@@ -115,15 +120,20 @@ fn draw_crosstab(doc: &mut PdfDoc, item: &Item, ctx: &crate::expression::EvalCon
     rows_out.push(hr);
     for (k, cells, total) in &t.rows {
         let mut r = vec![cell(k.clone(), bold, false, None, border)];
-        for c in cells { r.push(cell(fmt(*c), reg, true, None, border)); }
-        r.push(cell(fmt(*total), bold, true, Some(rowtot), border));
+        for c in cells { r.push(numc(*c, reg, None, border)); }
+        r.push(numc(*total, bold, Some(rowtot), border));
         rows_out.push(r);
     }
     let mut tr = vec![cell("Total".to_string(), bold, false, Some(head), hborder)];
-    for c in &t.col_totals { tr.push(cell(fmt(*c), bold, true, Some(head), hborder)); }
-    tr.push(cell(fmt(t.grand_total), bold, true, Some(grand), hborder));
+    for c in &t.col_totals { tr.push(numc(*c, bold, Some(head), hborder)); }
+    tr.push(numc(t.grand_total, bold, Some(grand), hborder));
     rows_out.push(tr);
 
+    Ok(XtGrid { widths, rows: rows_out })
+}
+
+fn draw_crosstab(doc: &mut PdfDoc, item: &Item, ctx: &crate::expression::EvalContext, x0: f64, top: f64) -> R<()> {
+    let XtGrid { widths, rows: rows_out } = crosstab_grid(item, ctx)?;
     for (ri, row) in rows_out.iter().enumerate() {
         let yb = top - (ri as f64 + 1.0) * XT_ROW;
         let mut x = x0;

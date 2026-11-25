@@ -130,3 +130,10 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - Added: `sparkline` items now draw (line with end-point marker, bar, win/loss) from the rows in scope instead of the `[sparkline]` label, in HTML (inline SVG) and PDF (vectors). Non-numeric and missing values are skipped; `valueField` may be an expression.
 - Changed: layout conformance gains a `sparklines` case and the HTML of every `sparkline` item changes.
+
+## 0.3.5 — vector content in Word and Excel
+
+- Added: Word export draws charts (bars, lines, areas, pies, donuts, labels incl. rotated ones), sparklines and QR codes as native shapes, and crosstabs as a ruled table of text boxes — previously grey placeholder frames.
+- Added: Excel export writes the crosstab as numeric cells (header, row totals, totals row) and leaves a short note for charts, sparklines and QR codes (the QR note carries the encoded value).
+- Added: `svgdraw::svg_shapes`, `render_pdf::crosstab_grid` (shared by the PDF and the scene builder; PDF output unchanged), scene `SPoly`, `Vis` and text rotation.
+- Known: images are still placeholders in Word and Excel.

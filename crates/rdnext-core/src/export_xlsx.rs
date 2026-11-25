@@ -37,7 +37,7 @@ pub fn render_xlsx(result: &LayoutResult) -> Result<Vec<u8>, String> {
     // collect texts in reading order; the first page header only, no page footers
     let mut texts: Vec<(f64, &SText)> = Vec::new();
     for (pi, page) in scene.pages.iter().enumerate() {
-        for t in &page.texts {
+        for t in page.texts.iter().filter(|t| t.vis != crate::scene::Vis::DocOnly) {
             if t.role == Role::PageFooter || (t.role == Role::PageHeader && pi > 0) { continue; }
             if t.text.is_empty() && !t.bordered && t.fill.is_none() { continue; }
             texts.push((pi as f64 * 100_000.0 + t.y, t));

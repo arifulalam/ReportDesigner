@@ -211,6 +211,8 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 11 — Sparklines: `line` (with end-point dot), `bar` and `winloss`, drawn over the rows in scope from `valueField` (a field or an aggregate expression); inline SVG in HTML, vectors in PDF; same output from TypeScript and Rust. Not yet in Excel/Word
 
+- [x] Step 12 — Vector content in Word and Excel: charts, sparklines and QR codes are exported to Word as native shapes (rectangles, lines, freeform polygons, rotated labels), crosstabs as ruled text cells; in Excel the crosstab becomes numeric cells and charts/sparklines/QR leave a one-line note (chart-internal labels are Word-only). Images still appear as labelled placeholders in both. `svgdraw` gained a shape parser (`svg_shapes`) shared with the scene builder
+
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
 - Data connectors: SQL Server, Postgres, MySQL, SQLite, CSV, JSON, REST

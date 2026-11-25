@@ -125,8 +125,10 @@ fn arc_to_beziers(x0: f64, y0: f64, r: f64, large: f64, sweep: f64, x1: f64, y1:
     out
 }
 
-/// Draw `svg` with its top-left at (x, y_top) in PDF coordinates (1 SVG unit = 1 pt).
-pub fn draw_svg(doc: &mut PdfDoc, svg: &str, x: f64, y_top: f64) {
+enum Elem<'a> { Shape(&'a str, Vec<(String, String)>), Text(Vec<(String, String)>, String) }
+
+/// walk the elements we understand, in document order
+fn scan(svg: &str, mut f: impl FnMut(Elem)) {
     let mut i = 0;
     while let Some(rel) = svg[i..].find('<') {
         let start = i + rel;
@@ -139,14 +141,14 @@ pub fn draw_svg(doc: &mut PdfDoc, svg: &str, x: f64, y_top: f64) {
         let inner = &svg[start + 1 + name_len..end];
         match name {
             "rect" | "line" | "polyline" | "polygon" | "circle" | "path" if inner.ends_with('/') => {
-                element(doc, name, &attrs(&inner[..inner.len() - 1]), x, y_top);
+                f(Elem::Shape(name, attrs(&inner[..inner.len() - 1])));
                 i = end + 1;
             }
             "text" => {
                 let after = &svg[end + 1..];
                 match after.find('<') {
                     Some(lt) if after[lt..].starts_with("</text>") => {
-                        text_element(doc, &attrs(inner), &unescape_xml(&after[..lt]), x, y_top);
+                        f(Elem::Text(attrs(inner), unescape_xml(&after[..lt])));
                         i = end + 1 + lt + 7;
                     }
                     _ => i = start + 1,
@@ -155,6 +157,14 @@ pub fn draw_svg(doc: &mut PdfDoc, svg: &str, x: f64, y_top: f64) {
             _ => i = start + 1,
         }
     }
+}
+
+/// Draw `svg` with its top-left at (x, y_top) in PDF coordinates (1 SVG unit = 1 pt).
+pub fn draw_svg(doc: &mut PdfDoc, svg: &str, x: f64, y_top: f64) {
+    scan(svg, |e| match e {
+        Elem::Shape(tag, a) => element(doc, tag, &a, x, y_top),
+        Elem::Text(a, s) => text_element(doc, &a, &s, x, y_top),
+    });
 }
 
 fn element(doc: &mut PdfDoc, tag: &str, a: &[(String, String)], x: f64, y_top: f64) {
@@ -259,4 +269,115 @@ fn text_element(doc: &mut PdfDoc, a: &[(String, String)], s: &str, x: f64, y_top
     }
     o.font = font; o.size = size; o.color = fill;
     doc.text(o);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shapes for the Word exporter: the same SVG flattened into plain primitives (top-left origin).
+// Arcs and curves become short polylines.
+
+#[derive(Debug, Clone)]
+pub enum Shape {
+    Rect { x: f64, y: f64, w: f64, h: f64, fill: Option<String>, stroke: Option<String>, sw: f64 },
+    Line { x1: f64, y1: f64, x2: f64, y2: f64, color: String, w: f64 },
+    Poly { pts: Vec<(f64, f64)>, closed: bool, fill: Option<String>, stroke: Option<String>, sw: f64 },
+    /// `anchor` is 's' (start), 'm' (middle) or 'e' (end); `rot` is degrees clockwise about (x, y)
+    Text { x: f64, y: f64, text: String, size: f64, bold: bool, color: String, anchor: char, rot: f64 },
+}
+
+fn hex(c: Rgb) -> String {
+    let q = |v: f64| (v * 255.0).round().clamp(0.0, 255.0) as u8;
+    format!("{:02X}{:02X}{:02X}", q(c[0]), q(c[1]), q(c[2]))
+}
+
+fn parse_rotate(a: &[(String, String)]) -> Option<f64> {
+    let t = get(a, "transform")?;
+    let st = t.find("rotate(")? + 7;
+    let en = t[st..].find(')')? + st;
+    let parts: Vec<&str> = t[st..en].split_whitespace().collect();
+    if parts.len() != 3 { return None; }
+    let v: Vec<f64> = parts.iter().filter_map(|p| p.parse::<f64>().ok()).collect();
+    if v.len() == 3 { Some(v[0]) } else { None }
+}
+
+fn path_polys(src: &str) -> Vec<(Vec<(f64, f64)>, bool)> {
+    let b = src.as_bytes();
+    enum Tok { Cmd(char), Num(f64) }
+    let mut toks = Vec::new();
+    let mut k = 0;
+    while k < b.len() {
+        if matches!(b[k], b'M' | b'L' | b'A' | b'Z' | b'm' | b'l' | b'a' | b'z') { toks.push(Tok::Cmd((b[k] as char).to_ascii_uppercase())); k += 1; }
+        else if let Some((v, e)) = scan_number(b, k) { toks.push(Tok::Num(v)); k = e; }
+        else { k += 1; }
+    }
+    let num = |ti: &mut usize, toks: &[Tok]| -> f64 { let v = match toks.get(*ti) { Some(Tok::Num(v)) => *v, _ => f64::NAN }; *ti += 1; v };
+    let mut out: Vec<(Vec<(f64, f64)>, bool)> = Vec::new();
+    let (mut cur, mut ti, mut cx, mut cy) = (Vec::<(f64, f64)>::new(), 0usize, 0.0f64, 0.0f64);
+    while ti < toks.len() {
+        let c = match &toks[ti] { Tok::Cmd(c) => *c, Tok::Num(_) => '?' };
+        ti += 1;
+        match c {
+            'M' => {
+                if cur.len() > 1 { out.push((std::mem::take(&mut cur), false)); } else { cur.clear(); }
+                cx = num(&mut ti, &toks); cy = num(&mut ti, &toks); cur.push((cx, cy));
+            }
+            'L' => { cx = num(&mut ti, &toks); cy = num(&mut ti, &toks); cur.push((cx, cy)); }
+            'A' => {
+                let r = num(&mut ti, &toks); num(&mut ti, &toks); num(&mut ti, &toks);
+                let large = num(&mut ti, &toks); let sweep = num(&mut ti, &toks);
+                let ex = num(&mut ti, &toks); let ey = num(&mut ti, &toks);
+                let segs = arc_to_beziers(cx, cy, r, large, sweep, ex, ey);
+                if segs.is_empty() { cur.push((ex, ey)); }
+                let (mut px, mut py) = (cx, cy);
+                for sg in segs {
+                    for step in 1..=6 {
+                        let t = step as f64 / 6.0;
+                        let u = 1.0 - t;
+                        cur.push((u * u * u * px + 3.0 * u * u * t * sg[0] + 3.0 * u * t * t * sg[2] + t * t * t * sg[4],
+                                  u * u * u * py + 3.0 * u * u * t * sg[1] + 3.0 * u * t * t * sg[3] + t * t * t * sg[5]));
+                    }
+                    px = sg[4]; py = sg[5];
+                }
+                cx = ex; cy = ey;
+            }
+            'Z' => { if cur.len() > 1 { out.push((std::mem::take(&mut cur), true)); } else { cur.clear(); } }
+            _ => {}
+        }
+    }
+    if cur.len() > 1 { out.push((cur, false)); }
+    out
+}
+
+pub fn svg_shapes(svg: &str) -> Vec<Shape> {
+    let mut out = Vec::new();
+    scan(svg, |e| match e {
+        Elem::Shape(tag, a) => {
+            let op = if get(&a, "opacity").is_some() { numv(&a, "opacity", 1.0) } else { 1.0 };
+            let line_like = tag == "line" || tag == "polyline";
+            let fill = color(get(&a, "fill"), op, if line_like { None } else { Some([0.0, 0.0, 0.0]) }).map(hex);
+            let stroke = color(get(&a, "stroke"), op, None).map(hex);
+            let sw = numv(&a, "stroke-width", 1.0);
+            match tag {
+                "rect" => { if fill.is_some() || stroke.is_some() { out.push(Shape::Rect { x: numv(&a, "x", 0.0), y: numv(&a, "y", 0.0), w: numv(&a, "width", 0.0), h: numv(&a, "height", 0.0), fill, stroke, sw }); } }
+                "line" => { if let Some(c) = stroke { out.push(Shape::Line { x1: numv(&a, "x1", 0.0), y1: numv(&a, "y1", 0.0), x2: numv(&a, "x2", 0.0), y2: numv(&a, "y2", 0.0), color: c, w: sw }); } }
+                "polyline" | "polygon" => {
+                    let v = nums(get(&a, "points").unwrap_or(""));
+                    if v.len() >= 4 { out.push(Shape::Poly { pts: v.chunks_exact(2).map(|p| (p[0], p[1])).collect(), closed: tag == "polygon", fill, stroke, sw }); }
+                }
+                "circle" => {
+                    let (cx, cy, r) = (numv(&a, "cx", 0.0), numv(&a, "cy", 0.0), numv(&a, "r", 0.0));
+                    let pts = (0..16).map(|i| { let t = i as f64 * PI / 8.0; (cx + r * t.cos(), cy + r * t.sin()) }).collect();
+                    out.push(Shape::Poly { pts, closed: true, fill, stroke, sw });
+                }
+                "path" => { for (pts, closed) in path_polys(get(&a, "d").unwrap_or("")) { out.push(Shape::Poly { pts, closed, fill: fill.clone(), stroke: stroke.clone(), sw }); } }
+                _ => {}
+            }
+        }
+        Elem::Text(a, s) => {
+            if s.is_empty() { return; }
+            let Some(fill) = color(get(&a, "fill"), 1.0, Some([0.0, 0.0, 0.0])) else { return };
+            let anchor = match get(&a, "text-anchor") { Some("end") => 'e', Some("middle") => 'm', _ => 's' };
+            out.push(Shape::Text { x: numv(&a, "x", 0.0), y: numv(&a, "y", 0.0), text: s, size: numv(&a, "font-size", 10.0), bold: get(&a, "font-weight") == Some("bold"), color: hex(fill), anchor, rot: parse_rotate(&a).unwrap_or(0.0) });
+        }
+    });
+    out
 }
