@@ -3,9 +3,11 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/ReportException.php';
 require __DIR__ . '/../src/ReportEngine.php';
+require __DIR__ . '/../src/SqlProvider.php';
 
 use ReportDesigner\ReportEngine;
 use ReportDesigner\ReportException;
+use ReportDesigner\SqlProvider;
 
 $fx = __DIR__ . '/../../fixtures/';
 $invoice = file_get_contents($fx . 'invoice-request.json');
@@ -53,4 +55,31 @@ t('features and version', function () use ($invoice) {
     ok(preg_match('/^\d+\.\d+\.\d+/', ReportEngine::nativeVersion()) === 1);
 });
 t('many renders', function () use ($invoice) { $e = new ReportEngine(); for ($i = 0; $i < 100; $i++) { $e->renderHtml($invoice); } });
+function memdb(): \PDO {
+    $db = new \PDO('sqlite::memory:');
+    $db->exec("create table t(Name text, r text); insert into t values ('Ada','EU'),('Grace','US'),('Linus','EU')");
+    return $db;
+}
+t('bindNamed skips strings, identifiers, comments and @@vars', function () {
+    [$text, $names] = SqlProvider::bindNamed("select '@no', \"@no\", [@no], @@ROWCOUNT, @A, @b_2 -- @c\n from t /* @d */ where x=@A");
+    eq($names, ['A', 'b_2', 'A']);
+    eq($text, "select '@no', \"@no\", [@no], @@ROWCOUNT, ?, ? -- @c\n from t /* @d */ where x=?");
+});
+t('SqlProvider renders SQLite with bound parameters', function () use ($sql) {
+    $e = new ReportEngine(new SqlProvider(['main' => memdb()]));
+    $h = $e->renderHtml($sql);
+    ok(str_contains($h, 'Ada') && str_contains($h, 'Linus') && !str_contains($h, 'Grace'));
+    $r = json_decode($sql, true); $r['parameters'] = ['Region' => 'US'];
+    ok(str_contains($e->renderHtml($r), 'Grace'));
+});
+t('SqlProvider factory and errors', function () use ($sql) {
+    $p = new SqlProvider(['a' => fn() => memdb()]);
+    eq($p(['name' => 'q', 'type' => 'sql', 'query' => 'select Name from t where r=@R'], ['R' => 'US']), [['Name' => 'Grace']]);
+    try { $p(['name' => 'q', 'type' => 'sql', 'connection' => 'zzz', 'query' => 'select 1'], []); throw new \Exception('no exception'); }
+    catch (\InvalidArgumentException $x) { ok(str_contains($x->getMessage(), '"zzz" is not registered')); }
+    try { $p(['name' => 'q', 'type' => 'rest'], []); throw new \Exception('no exception'); }
+    catch (\InvalidArgumentException $x) { ok(str_contains($x->getMessage(), 'only "sql"')); }
+    $bad = json_decode($sql, true); $bad['report']['dataSources'][0]['query'] = 'select nope from nowhere';
+    throws(fn() => (new ReportEngine(new SqlProvider(['main' => fn() => memdb()])))->renderHtml($bad), 'nowhere');
+});
 exit($failed ? 1 : 0);

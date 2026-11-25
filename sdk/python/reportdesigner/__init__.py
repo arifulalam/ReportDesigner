@@ -11,7 +11,9 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Union
 
-__all__ = ["ReportEngine", "ReportError", "features_used", "native_version"]
+from .sql import SqlProvider, bind_named  # noqa: E402
+
+__all__ = ["ReportEngine", "ReportError", "SqlProvider", "bind_named", "features_used", "native_version"]
 _ABI = 1
 
 

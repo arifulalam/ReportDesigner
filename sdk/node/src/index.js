@@ -125,3 +125,5 @@ export class ReportEngine {
     } finally { if (cb) koffi.unregister(cb); }
   }
 }
+
+export { sqlProvider, bindNamed } from './sql.js';

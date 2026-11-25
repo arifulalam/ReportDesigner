@@ -64,3 +64,31 @@ test('many renders do not leak or crash', () => {
   for (let i = 0; i < 200; i++) e.renderHtml(invoice);
   e.close();
 });
+
+import { DatabaseSync } from 'node:sqlite';
+import { sqlProvider, bindNamed } from '../src/index.js';
+
+test('bindNamed skips strings, identifiers, comments and @@vars', () => {
+  const r = bindNamed("select '@no', \"@no\", [@no], @@ROWCOUNT, @A, @b_2 -- @c\n from t /* @d */ where x=@A");
+  assert.deepEqual(r.names, ['A', 'b_2', 'A']);
+  assert.equal(r.text, "select '@no', \"@no\", [@no], @@ROWCOUNT, ?, ? -- @c\n from t /* @d */ where x=?");
+});
+
+test('sqlProvider runs SQLite queries with bound report parameters', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec("create table t(Name text, r text, n integer); insert into t values ('Ada','EU',9007199254740993),('Grace','US',2),('Linus','EU',3)");
+  const e = new ReportEngine({ dataSource: sqlProvider({ main: db }) });
+  const html = e.renderHtml(sql);
+  assert.match(html, /Ada/); assert.match(html, /Linus/); assert.doesNotMatch(html, /Grace/);
+  assert.match(e.renderHtml({ ...sql, parameters: { Region: 'US' } }), /Grace/);
+});
+
+test('sqlProvider errors are clear', () => {
+  const db = new DatabaseSync(':memory:');
+  const p = sqlProvider({ a: db });
+  assert.throws(() => p({ name: 'q', type: 'sql', connection: 'zzz', query: 'select 1' }, {}), /"zzz" is not registered.*a/);
+  assert.throws(() => p({ name: 'q', type: 'rest' }, {}), /only "sql"/);
+  const f = sqlProvider({ x: (text, values, names) => [{ text, values, names, big: 5n }] });
+  const rows = f({ name: 'q', type: 'sql', query: 'select @A' }, { A: true });
+  assert.deepEqual(rows[0].values, [1]); assert.equal(rows[0].big, 5);
+});

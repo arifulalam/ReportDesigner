@@ -148,3 +148,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - Added: Word export embeds `image` items (JPEG and PNG from data URIs / base64, same sources as the PDF) as pictures with fit / stretch / cover sizing; identical sources share one media part. Transparent PNG stays transparent.
 - Excel export writes an `[image]` note where a picture sits.
+
+## 0.3.8 — ready-made SQL providers
+
+- Added: `sqlProvider` (Node: `node:sqlite` / better-sqlite3 objects or a synchronous function), `SqlProvider` (Python, any DB-API driver, paramstyle detected from the driver module; PHP, PDO), matching the .NET `DbDataSourceProvider`: named connection registry (first = default), `@Name` bound from report parameters (missing = NULL, strings/identifiers/comments skipped, `@@vars` untouched), rows returned as objects.
+- Node: BigInt cells become numbers (strings beyond 2^53), `Date` becomes ISO text, binary becomes base64. Python/PHP: booleans bind as 0/1.
+- Not yet: a Java helper; asynchronous drivers in Node (the engine is synchronous).

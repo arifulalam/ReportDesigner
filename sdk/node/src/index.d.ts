@@ -27,3 +27,10 @@ export class ReportEngine {
 }
 export function featuresUsed(report: object | string, tier?: string | null): { used: string[]; unlicensed: { feature: string; tier: string }[] };
 export function nativeVersion(): string;
+
+/** a connection: object with prepare(sql).all(...values) (node:sqlite, better-sqlite3) or a synchronous (sql, values, names) => rows function using `?` placeholders */
+export type SqlConnection = { prepare(sql: string): { all(...values: unknown[]): object[] } } | ((sql: string, values: unknown[], names: string[]) => object[]);
+/** ready-made `dataSource` for `sql` sources; `@Name` binds report parameters, `connection` picks from the registry (first one is the default) */
+export function sqlProvider(connections: Record<string, SqlConnection>): DataSourceFn;
+/** rewrites `@Name` (outside quotes/comments) to `?`; returns the text and the names in order */
+export function bindNamed(text: string, placeholder?: (index: number) => string): { text: string; names: string[] };

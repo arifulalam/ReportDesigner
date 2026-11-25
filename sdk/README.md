@@ -18,6 +18,31 @@ Common shape: `engine = ReportEngine(dataSource?)`, `engine.addFont(bytes)`, `en
 The data-source callback receives the source definition and the report parameters and returns rows; SQL itself is run by the host
 (ADO.NET, JDBC, PDO, DB-API, ...), so any database works.
 
+## Ready-made SQL providers
+
+For `sql` sources every SDK except Java ships a provider, so a connection registry is all you write. The report's `connection` names a
+registry entry (empty = the first one); `@Name` in the query is bound from the report parameter of the same name (missing = NULL;
+quotes, `[identifiers]` and comments are skipped).
+
+```js
+// Node: node:sqlite or better-sqlite3 objects, or a synchronous (sql, values) => rows function using `?`
+new ReportEngine({ dataSource: sqlProvider({ main: new DatabaseSync('sales.db') }) });
+```
+```python
+# Python: any DB-API driver (sqlite3, pyodbc, pymssql ...); a factory is opened and closed per query
+ReportEngine(data_source=SqlProvider({"main": lambda: pyodbc.connect(CONN_STR)}))
+```
+```php
+// PHP: PDO (pdo_sqlite, pdo_sqlsrv, pdo_odbc, pdo_dblib ...), instance or factory
+new ReportEngine(new SqlProvider(['main' => fn() => new PDO('sqlsrv:Server=.;Database=Sales')]));
+```
+```csharp
+// .NET: ADO.NET, any DbProviderFactory (Microsoft.Data.SqlClient, Microsoft.Data.Sqlite, ...)
+```
+The engine renders synchronously, so Node needs a synchronous driver (SQLite). For SQL Server from Node, load the rows yourself
+with `mssql` before rendering and pass them in `data` (a `memory` source), or run the query in a worker and hand the rows over.
+Java: pass a JDBC-backed callback (see the JNA SDK notes).
+
 Library lookup order: `RDNEXT_LIB` env var, then `native/<platform>-<arch>/` next to the package, then `target/release/` (repo checkout), then the system search path.
 
 ## Installing a release
