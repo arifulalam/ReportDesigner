@@ -61,7 +61,17 @@ function ItemProps({ item, refItem, s, dispatch, fields }: P & { item: Item; ref
         </>}
         {item.type === 'checkbox' && <Row label="Value" wide><Txt list="fieldlist" value={item.value} onChange={(v) => set({ value: v }, 'value')} /></Row>}
         {item.type === 'image' && <>
-          <Row label="Source" wide><Txt value={item.source} onChange={(v) => set({ source: v }, 'src')} placeholder="URL, data: URI or {Field}" /></Row>
+          <Row label="Source" wide><Txt testid="p-image-source" value={item.source} onChange={(v) => set({ source: v }, 'src')} placeholder="data: URI, base64 or {Field}" /></Row>
+          <Row label="File" wide>
+            <input type="file" data-testid="p-image-file" accept="image/png,image/jpeg" onChange={(e) => {
+              const f = e.target.files?.[0]; e.target.value = '';
+              if (!f) return;
+              const r = new FileReader();
+              r.onload = () => set({ source: String(r.result) }, 'src');
+              r.readAsDataURL(f);
+            }} />
+          </Row>
+          <Row label="Note" wide><span className="hint">The picture is stored inside the report as a data: URI (PNG or JPEG). Keep it small.</span></Row>
           <Row label="Sizing"><Pick value={item.sizing} options={['clip', 'fit', 'stretch', 'fitProportional']} onChange={(v) => set({ sizing: v }, 'sizing')} /></Row>
         </>}
         {item.type === 'line' && <Row label="Direction"><Pick value={item.direction ?? 'horizontal'} options={['horizontal', 'vertical']} onChange={(v) => set({ direction: v }, 'dir')} /></Row>}

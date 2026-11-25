@@ -155,3 +155,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Node: BigInt cells become numbers (strings beyond 2^53), `Date` becomes ISO text, binary becomes base64. Python/PHP: booleans bind as 0/1.
 - Added: Java `JdbcDataSourceProvider` (JDBC, connection factory per name, `@Name` binding via `PreparedStatement`, built-in JSON reader/writer so no dependency is needed; DECIMAL written exactly, dates as text, binary as base64).
 - Not yet: asynchronous drivers in Node (the engine is synchronous).
+
+## 0.3.9 — designer: real previews for QR, image and sparkline
+
+- Designer: QR items draw the actual code on the canvas (the quoted literal, or the expression text as a sample), image items show the picture when the source is a `data:` URI or bare PNG/JPEG base64, sparklines draw a sample line/bar/win-loss; sizing follows the engine (`fit` contain, `stretch` fill, otherwise cover).
+- Designer: image properties get a file picker that stores the picture in the report as a `data:` URI (the core does no file or network I/O).
+- Fixed: the toolbox had no Sparkline button.

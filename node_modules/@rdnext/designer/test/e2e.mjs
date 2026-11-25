@@ -263,6 +263,26 @@ try {
     assert.ok(await page.getByTestId('props-multi').isVisible());
   });
 
+  await t('QR, image and sparkline items draw real previews on the canvas', async () => {
+    await page.getByTestId('tool-qrcode').click();
+    await page.getByTestId('p-value').fill('"RDNX-1"');
+    await settle();
+    assert.ok(await page.locator(`${details} [data-type="qrcode"] [data-testid="qr-preview"] svg path`).first().isVisible(), 'QR is drawn');
+    const d1 = await page.locator(`${details} [data-type="qrcode"] svg path`).first().getAttribute('d');
+    await page.getByTestId('p-value').fill('"RDNX-2"');
+    await settle();
+    assert.notEqual(await page.locator(`${details} [data-type="qrcode"] svg path`).first().getAttribute('d'), d1, 'QR follows the value');
+
+    await page.getByTestId('tool-image').click();
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.getByTestId('p-image-file').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: png });
+    await page.waitForFunction(() => document.querySelector('[data-testid="p-image-source"]')?.value?.startsWith('data:image/png;base64,'));
+    assert.ok(await page.locator(`${details} [data-type="image"] img`).first().getAttribute('src').then((x) => x.startsWith('data:image/png')), 'picture shown on the canvas');
+
+    await page.getByTestId('tool-sparkline').click();
+    assert.ok(await page.locator(`${details} [data-type="sparkline"] [data-testid="spark-preview"]`).first().isVisible(), 'sparkline sample drawn');
+  });
+
   await t('new empty report, then add a data source with rows and see its fields', async () => {
     page.once('dialog', (d) => d.accept());
     await page.getByTestId('new').click();

@@ -1,5 +1,5 @@
 import { useRef, useState, type Dispatch, type DragEvent, type PointerEvent as RPointerEvent } from 'react';
-import type { Item, ReportDef } from '@rdnext/core';
+import { qrSvg, type Item, type ReportDef } from '@rdnext/core';
 import {
   addItem, findItem, getSection, itemsInRect, makeItem, moveItems, moveToSection, pageWidth, sectionLabel, sectionOrder, setItemRect, setSectionProps, snapRect,
   type Guide, type ItemRef, type SectionPath, type Rect,
@@ -209,6 +209,17 @@ function Grip({ handle, item, z, onPointerDown }: { handle: Handle; item: Item; 
   return <div className="handle" data-handle={handle} style={{ left: cx * z - 4, top: cy * z - 4, cursor }} onPointerDown={onPointerDown} />;
 }
 
+/** a `data:` URI, or bare base64 of a PNG/JPEG; anything else (URL, {Field}, path) cannot be previewed */
+function imageSrc(source: string | undefined): string | null {
+  const t = (source ?? '').trim();
+  if (/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(t)) return t;
+  if (t.length > 20 && /^[A-Za-z0-9+/=\s]+$/.test(t)) {
+    if (t.startsWith('/9j/')) return `data:image/jpeg;base64,${t}`;
+    if (t.startsWith('iVBOR')) return `data:image/png;base64,${t}`;
+  }
+  return null;
+}
+
 function ItemView({ item, z, selected, onPointerDown }: { item: Item; z: number; selected: boolean; onPointerDown: (e: RPointerEvent) => void }) {
   const st = item.style ?? {};
   const border = st.border && typeof st.border === 'object' && !('top' in st.border) ? (st.border as { style?: string; width?: number; color?: string }) : undefined;
@@ -227,14 +238,33 @@ function ItemView({ item, z, selected, onPointerDown }: { item: Item; z: number;
     case 'field': body = <span className="txt field">{item.value}</span>; cls += ' item-field'; break;
     case 'line': css.borderTop = item.direction === 'vertical' ? undefined : `${Math.max(1, z)}px solid ${st.color ?? '#000'}`; if (item.direction === 'vertical') css.borderLeft = `${Math.max(1, z)}px solid ${st.color ?? '#000'}`; break;
     case 'box': break;
-    case 'image': body = <span className="ph">▣ image</span>; cls += ' item-ph'; break;
-    case 'barcode': case 'qrcode': body = <span className="ph">{item.type === 'qrcode' ? '▦ QR' : '||| barcode'} {item.value}</span>; cls += ' item-ph'; break;
+    case 'image': {
+      const src = imageSrc(item.source);
+      if (src) { body = <img className="item-img" src={src} alt="" draggable={false} style={{ objectFit: item.sizing === 'stretch' ? 'fill' : item.sizing === 'fit' ? 'contain' : 'cover' }} />; }
+      else { body = <span className="ph">▣ image</span>; cls += ' item-ph'; }
+      break;
+    }
+    case 'qrcode': {
+      const lit = /^\s*(["'])(.*)\1\s*$/s.exec(item.value ?? '');
+      const svg = qrSvg(lit ? lit[2]! : (item.value ?? ''), 60);
+      if (svg) { body = <span className="item-qr" data-testid="qr-preview" dangerouslySetInnerHTML={{ __html: svg }} />; if (!lit) cls += ' item-sample'; break; }
+      body = <span className="ph">▦ QR {item.value}</span>; cls += ' item-ph'; break;
+    }
+    case 'barcode': body = <span className="ph">||| barcode {item.value}</span>; cls += ' item-ph'; break;
     case 'chart': body = <span className="ph">▥ {item.chartType} chart{item.title ? ` · ${item.title}` : ''}</span>; cls += ' item-ph'; break;
     case 'subreport': body = <span className="ph">⧉ subreport</span>; cls += ' item-ph'; break;
     case 'crosstab': body = <span className="ph">▦ cross-tab</span>; cls += ' item-ph'; break;
     case 'checkbox': body = <span className="ph">☐</span>; break;
     case 'richtext': body = <span className="ph">¶ rich text</span>; cls += ' item-ph'; break;
-    case 'sparkline': body = <span className="ph">∿ sparkline</span>; cls += ' item-ph'; break;
+    case 'sparkline': {
+      const w = Math.max(10, (item.width ?? 100) * z), h = Math.max(6, (item.height ?? 20) * z);
+      const vals = [3, 5, 4, 7, 6, 9, 8];
+      const pts = vals.map((v, i) => `${(2 + i * (w - 4) / (vals.length - 1)).toFixed(1)},${(h - 2 - (v - 3) / 6 * (h - 4)).toFixed(1)}`).join(' ');
+      body = <svg className="item-spark" data-testid="spark-preview" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>{item.sparkType === 'bar' || item.sparkType === 'winloss'
+        ? vals.map((v, i) => { const bw = (w - 4) / vals.length; const bh = item.sparkType === 'winloss' ? (h - 4) / 2 : (v - 2) / 7 * (h - 4); const y = item.sparkType === 'winloss' ? (i % 3 === 2 ? h / 2 : h / 2 - bh) : h - 2 - bh; return <rect key={i} x={2 + i * bw + 1} y={y} width={Math.max(1, bw - 2)} height={bh} fill="#4a6cf7" />; })
+        : <polyline points={pts} fill="none" stroke="#4a6cf7" strokeWidth={1.2} />}</svg>;
+      cls += ' item-sample'; break;
+    }
     case 'pagebreak': body = <span className="ph">— page break —</span>; break;
   }
   return <div className={`${cls}${selected ? ' item-selected' : ''}`} data-testid={`item-${item.id}`} data-type={item.type} style={css} onPointerDown={onPointerDown}>{body}</div>;

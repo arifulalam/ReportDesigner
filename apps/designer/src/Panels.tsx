@@ -8,7 +8,7 @@ import { Area, Num, Pick, Row, Section, Txt } from './ui.tsx';
 const TOOLS: { type: ItemType; label: string; icon: string }[] = [
   { type: 'text', label: 'Text', icon: 'T' }, { type: 'field', label: 'Field', icon: '{}' }, { type: 'line', label: 'Line', icon: '—' }, { type: 'box', label: 'Box', icon: '▭' },
   { type: 'image', label: 'Image', icon: '▣' }, { type: 'barcode', label: 'Barcode', icon: '|||' }, { type: 'qrcode', label: 'QR code', icon: '▦' }, { type: 'chart', label: 'Chart', icon: '▥' },
-  { type: 'checkbox', label: 'Checkbox', icon: '☐' }, { type: 'pagebreak', label: 'Page break', icon: '⤓' },
+  { type: 'sparkline', label: 'Sparkline', icon: '∿' }, { type: 'checkbox', label: 'Checkbox', icon: '☐' }, { type: 'pagebreak', label: 'Page break', icon: '⤓' },
 ];
 
 /** Where "click to add" puts an item: the selected band, else the details band. */

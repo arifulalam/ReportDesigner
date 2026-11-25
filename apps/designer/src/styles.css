@@ -82,3 +82,7 @@ textarea.inp { resize: vertical; font-family: ui-monospace, Menlo, Consolas, mon
 .subbar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; display: flex; gap: 10px; align-items: center; padding: 6px 12px; background: #fff4d6; color: #5a4300; border-bottom: 1px solid #e6cf8a; font-size: 12px; }
 .hint.warn { color: #b00020; }
 .center:has(.subbar) .canvas-scroll { padding-top: 44px; box-sizing: border-box; }
+.item-img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.item-qr { display: block; width: 100%; height: 100%; pointer-events: none; }
+.item-qr svg, .item-spark { width: 100%; height: 100%; display: block; }
+.item-sample { opacity: .85; }
