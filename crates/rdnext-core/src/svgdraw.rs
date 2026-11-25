@@ -361,7 +361,7 @@ pub fn svg_shapes(svg: &str) -> Vec<Shape> {
                 "line" => { if let Some(c) = stroke { out.push(Shape::Line { x1: numv(&a, "x1", 0.0), y1: numv(&a, "y1", 0.0), x2: numv(&a, "x2", 0.0), y2: numv(&a, "y2", 0.0), color: c, w: sw }); } }
                 "polyline" | "polygon" => {
                     let v = nums(get(&a, "points").unwrap_or(""));
-                    if v.len() >= 4 { out.push(Shape::Poly { pts: v.chunks_exact(2).map(|p| (p[0], p[1])).collect(), closed: tag == "polygon", fill, stroke, sw }); }
+                    if v.len() >= 4 { out.push(Shape::Poly { pts: (0..v.len() / 2).map(|i| (v[2 * i], v[2 * i + 1])).collect(), closed: tag == "polygon", fill, stroke, sw }); }
                 }
                 "circle" => {
                     let (cx, cy, r) = (numv(&a, "cx", 0.0), numv(&a, "cy", 0.0), numv(&a, "r", 0.0));
