@@ -213,6 +213,8 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 12 — Vector content in Word and Excel: charts, sparklines and QR codes are exported to Word as native shapes (rectangles, lines, freeform polygons, rotated labels), crosstabs as ruled text cells; in Excel the crosstab becomes numeric cells and charts/sparklines/QR leave a one-line note (chart-internal labels are Word-only). Images still appear as labelled placeholders in both. `svgdraw` gained a shape parser (`svg_shapes`) shared with the scene builder
 
+- [x] Step 13 — PNG transparency in the PDF: 8-bit RGBA and grey+alpha PNGs are decoded (own inflate + PNG unfilter in TypeScript, miniz_oxide in Rust), split into colour and alpha planes and embedded with a soft mask; both sides re-encode with stored zlib blocks so output stays byte-identical. Still placeholders: interlaced PNG, 16-bit alpha PNG, PNG with `tRNS`, CMYK JPEG, URLs/paths
+
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
 - Data connectors: SQL Server, Postgres, MySQL, SQLite, CSV, JSON, REST

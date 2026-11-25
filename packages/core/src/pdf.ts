@@ -281,14 +281,26 @@ export class PdfDoc {
 
     this.images.forEach(({ img }, k) => {
       w.mark();
+      const smaskIdx = this.images.slice(0, k).filter(i => i.img.smask).length;
+      const sref = img.smask ? ` /SMask ${imgObjStart + this.images.length + smaskIdx} 0 R` : '';
       const flate = img.kind === 'png'
-        ? `/Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors ${img.colors} /BitsPerComponent ${img.bpc} /Columns ${img.width} >>`
+        ? `/Filter /FlateDecode${img.predictor ? ` /DecodeParms << /Predictor 15 /Colors ${img.colors} /BitsPerComponent ${img.bpc} /Columns ${img.width} >>` : ''}${sref}`
         : '/Filter /DCTDecode';
       w.write(`${imgObjStart + k} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace ${img.colorSpace} /BitsPerComponent ${img.bpc} ${flate} /Length ${img.data.length} >>\nstream\n`);
       w.write(img.data);
       w.write('\nendstream\nendobj\n');
     });
-    const total = fontObjStart + fontNames.length + this.images.length;
+    const smaskStart = imgObjStart + this.images.length;
+    let sm = 0;
+    this.images.forEach(({ img }) => {
+      if (!img.smask) return;
+      w.mark();
+      w.write(`${smaskStart + sm} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length ${img.smask.length} >>\nstream\n`);
+      w.write(img.smask);
+      w.write('\nendstream\nendobj\n');
+      sm++;
+    });
+    const total = fontObjStart + fontNames.length + this.images.length + sm;
     const maxObj = total - 1;
     // xref
     const xrefStart = w.offset();

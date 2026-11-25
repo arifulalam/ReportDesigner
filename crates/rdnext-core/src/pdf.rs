@@ -385,14 +385,29 @@ impl PdfDoc {
             out.extend_from_slice(&zc);
             put(&mut out, "\nendstream\nendobj\n");
         }
+        let smask_start = img_start + self.images.len();
         for (k, (_, img)) in self.images.iter().enumerate() {
-            let filter = if img.png { format!("/Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors {} /BitsPerComponent {} /Columns {} >>", img.colors, img.bpc, img.width) } else { "/Filter /DCTDecode".to_string() };
+            let smask_idx = self.images[..k].iter().filter(|(_, i)| i.smask.is_some()).count();
+            let sref = if img.smask.is_some() { format!(" /SMask {} 0 R", smask_start + smask_idx) } else { String::new() };
+            let filter = if img.png {
+                let parms = if img.predictor { format!(" /DecodeParms << /Predictor 15 /Colors {} /BitsPerComponent {} /Columns {} >>", img.colors, img.bpc, img.width) } else { String::new() };
+                format!("/Filter /FlateDecode{parms}{sref}")
+            } else { "/Filter /DCTDecode".to_string() };
             offsets.push(out.len());
             put(&mut out, &format!("{} 0 obj\n<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace {} /BitsPerComponent {} {filter} /Length {} >>\nstream\n", img_start + k, img.width, img.height, img.color_space, img.bpc, img.data.len()));
             out.extend_from_slice(&img.data);
             put(&mut out, "\nendstream\nendobj\n");
         }
-        let total = img_start + self.images.len();
+        let mut sm = 0;
+        for (_, img) in &self.images {
+            let Some(m) = &img.smask else { continue };
+            offsets.push(out.len());
+            put(&mut out, &format!("{} 0 obj\n<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length {} >>\nstream\n", smask_start + sm, img.width, img.height, m.len()));
+            out.extend_from_slice(m);
+            put(&mut out, "\nendstream\nendobj\n");
+            sm += 1;
+        }
+        let total = img_start + self.images.len() + sm;
         let xref_start = out.len();
         let mut xref = format!("xref\n0 {total}\n0000000000 65535 f \n");
         for off in &offsets { xref.push_str(&format!("{:010} 00000 n \n", off)); }

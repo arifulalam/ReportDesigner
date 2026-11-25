@@ -137,3 +137,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Added: Excel export writes the crosstab as numeric cells (header, row totals, totals row) and leaves a short note for charts, sparklines and QR codes (the QR note carries the encoded value).
 - Added: `svgdraw::svg_shapes`, `render_pdf::crosstab_grid` (shared by the PDF and the scene builder; PDF output unchanged), scene `SPoly`, `Vis` and text rotation.
 - Known: images are still placeholders in Word and Excel.
+
+## 0.3.6 — transparent PNG in the PDF
+
+- Added: RGBA and grey+alpha PNG (8-bit, not interlaced) render with their transparency (PDF soft mask). Colour and alpha are re-encoded as stored zlib blocks, so the PDF is larger than for opaque PNG but identical across the TypeScript and Rust implementations.
+- Added: compact inflate and PNG unfilter in the TypeScript core (browser-safe, no zlib dependency).
+- Unsupported (placeholder): interlaced PNG, 16-bit RGBA, palette PNG with `tRNS`, CMYK JPEG.
