@@ -29,7 +29,7 @@ pub struct Manifest {
 /// resolves a subreport path/URI to its definition
 pub type Resolver<'a> = &'a dyn Fn(&str) -> Option<ReportDef>;
 
-const MANIFEST_JSON: &str = include_str!("../../../packages/core/src/features.manifest.json");
+const MANIFEST_JSON: &str = include_str!("../data/features.manifest.json");
 
 pub fn default_manifest() -> Manifest { serde_json::from_str(MANIFEST_JSON).expect("features.manifest.json is valid") }
 
@@ -132,4 +132,18 @@ pub fn validate_manifest(m: &Manifest) -> Vec<String> {
         if f.tier != Tier::Community && f.module != Module::Pro { p.push(format!("{}: {:?} features must live in the private 'pro' module", k, f.tier)); }
     }
     p
+}
+
+#[cfg(test)]
+mod manifest_sync {
+    /// The crate ships its own copy of the manifest (crates.io packages cannot reach outside the crate).
+    /// In the monorepo it must stay identical to the TypeScript source of truth.
+    #[test]
+    fn bundled_manifest_matches_typescript_source() {
+        let src = concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages/core/src/features.manifest.json");
+        if let Ok(ts) = std::fs::read_to_string(src) {
+            assert_eq!(ts.replace("\r\n", "\n"), super::MANIFEST_JSON.replace("\r\n", "\n"),
+                "crates/rdnext-core/data/features.manifest.json is out of date: run `npm run sync:manifest`");
+        }
+    }
 }

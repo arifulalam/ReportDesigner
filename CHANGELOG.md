@@ -192,3 +192,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Release: `crates` job publishes `rdnext-core` then `reportdesigner` when `CARGO_REGISTRY_TOKEN` is set (always dry-runs); `set-version` stamps the Rust crates; `rdnext-capi` and `rdnext-wasm` are marked `publish = false`.
 - Docs: new `docs/` with concepts and one page per language/framework (.NET, Node, Python, PHP, Java, Rust, browser), the C ABI guide, and "adding a language or framework". Runnable examples for Express, Flask, FastAPI, plain PHP, and C++/Go/Ruby over the C ABI (all verified, PDFs byte-identical to the golden file).
 - Repository `README.md` rewritten (was a two-line stub).
+
+## 0.4.1 — crates.io packaging fix
+
+- `rdnext-core` bundles its own copy of `features.manifest.json` (`crates/rdnext-core/data/`); a published crate cannot read files outside itself. A test fails if the copy drifts from `packages/core/src/features.manifest.json`; refresh with `npm run sync:manifest`.
