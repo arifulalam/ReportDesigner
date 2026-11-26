@@ -178,3 +178,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Embedded fonts: a character that no registered face has but WinAnsi can show (Latin letters, digits, common punctuation) is drawn with the item's base-14 font inside the same line, so registering only Noto Sans Bengali still prints "Invoice ১২৩" correctly. Characters nobody can show still use the chosen face's .notdef glyph.
 - Base-14 pieces use regular-weight Helvetica widths for measuring and placement (bold is not widened inside mixed lines).
 - Test: `RDNEXT_BENGALI_ONLY_FONT` (or `NotoSansBengali-Regular.ttf` from `fonts-noto-core`) enables the fallback test; it skips when no such font exists.
+
+## 0.3.13 — release documentation
+
+- `RELEASING.md`: first-release checklist (dry run, name checks, registry accounts and secrets, Maven Central namespace requirements, tagging, smoke test).
