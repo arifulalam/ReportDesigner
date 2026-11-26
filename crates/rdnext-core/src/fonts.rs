@@ -10,7 +10,7 @@
 //!
 //! A character no registered face has is shown with the item's base-14 font when WinAnsi can
 //! represent it (so Latin text works with only a script-specific font registered), otherwise as the
-//! chosen face's .notdef glyph. Limits: no mirroring of brackets inside right-to-left runs.
+//! chosen face's .notdef glyph. Limits: brackets are mirrored inside right-to-left runs by the shaper (HarfBuzz rule).
 use std::sync::Arc;
 
 /// pseudo face index: a character no registered face has but the base-14 fonts can show (WinAnsi);

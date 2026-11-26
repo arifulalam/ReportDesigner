@@ -154,3 +154,18 @@ fn latin_is_shown_with_base14_when_only_a_script_font_is_registered() {
     assert!(s.contains("/Identity-H"));
     if let Ok(o) = std::env::var("RDNEXT_OUT") { std::fs::write(o, &pdf).unwrap(); }
 }
+
+#[test]
+fn brackets_are_mirrored_in_right_to_left_runs() {
+    let Some(reg) = reg_of(&[DEJAVU]) else { return };
+    // "(مرحبا)" is a right-to-left run: the glyph drawn at the far left must be the closing bracket's mirror
+    let g = reg.layout_line(0, "(مرحبا)");
+    let first = g.first().unwrap().1.gid;
+    let open = reg.shape(0, "(")[0].gid;
+    let close = reg.shape(0, ")")[0].gid;
+    // the shaper mirrors brackets in right-to-left runs: logical ')' sits at the left and shows as '('
+    assert_eq!(first, open, "leftmost glyph looks like '('");
+    assert_eq!(g.last().unwrap().1.gid, close, "rightmost glyph looks like ')'");
+    // left-to-right text is untouched
+    assert_eq!(reg.layout_line(0, "(abc)").first().unwrap().1.gid, open);
+}
