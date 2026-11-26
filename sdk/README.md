@@ -61,7 +61,7 @@ Library lookup order: `RDNEXT_LIB` env var, then `native/<platform>-<arch>/` nex
 Packages carry the native library for Windows (x64, x86), Linux (x64, arm64) and macOS (arm64, x64); nothing else to install.
 
 ```
-npm install @reportdesigner/node          # Node 18+
+npm install @syncmachine/reportdesigner          # Node 18+
 pip install reportdesigner                # Python 3.8+
 dotnet add package ReportDesigner         # .NET Framework 4.6.1+ / .NET 6+
 ```

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { ReportEngine, nativeVersion } from '@reportdesigner/node';
+import { ReportEngine, nativeVersion } from '@syncmachine/reportdesigner';
 const fx = join(process.argv[2] ?? '.', '');
 const req = JSON.parse(readFileSync(join(fx, 'invoice-request.json'), 'utf8'));
 const e = new ReportEngine();

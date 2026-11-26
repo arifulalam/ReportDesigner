@@ -2,7 +2,7 @@
 # on Linux, Windows and macOS and renders the golden invoice from them, then (on a version tag) publishes.
 #   release:  git tag v0.3.0 && git push origin v0.3.0
 #   dry run:  Actions -> release -> Run workflow (builds and verifies, publishes nothing)
-# Publishing is opt-in per registry: NPM_TOKEN and NUGET_API_KEY secrets; PyPI uses trusted publishing, enabled by the
+# Publishing is opt-in per registry: NPM_TOKEN secret; NuGet via trusted publishing (repository variable NUGET_USER = your nuget.org profile name) or a NUGET_API_KEY secret; PyPI uses trusted publishing, enabled by the
 # repository variable PUBLISH_PYPI=true. Without them the packages are only attached to the GitHub release.
 name: release
 on:
@@ -87,7 +87,7 @@ jobs:
       - name: Check that the packages really contain every native library
         run: |
           ls -la dist
-          for rid in linux-x64 linux-arm64 win32-x64 win32-ia32 darwin-arm64 darwin-x64; do tar -tzf dist/reportdesigner-node-*.tgz | grep -q "native/$rid/" || { echo "node package lacks $rid"; exit 1; }; done
+          for rid in linux-x64 linux-arm64 win32-x64 win32-ia32 darwin-arm64 darwin-x64; do tar -tzf dist/syncmachine-reportdesigner-*.tgz | grep -q "native/$rid/" || { echo "node package lacks $rid"; exit 1; }; done
           for rid in linux-x64 linux-arm64 win32-x64 win32-x86 darwin-arm64 darwin-x64; do unzip -l dist/reportdesigner-*.whl | grep -q "native/$rid/" || { echo "wheel lacks $rid"; exit 1; }; done
           for p in linux-x86-64 linux-aarch64 win32-x86-64 win32-x86 darwin-aarch64 darwin-x86-64; do unzip -l dist/reportdesigner-*.jar | grep -q "$p/" || { echo "jar lacks $p"; exit 1; }; done
           for rid in linux-x64 linux-arm64 win-x64 win-x86 osx-arm64 osx-x64; do unzip -l dist/ReportDesigner.*.nupkg | grep -q "runtimes/$rid/native/" || { echo "nupkg lacks $rid"; exit 1; }; done
@@ -121,7 +121,7 @@ jobs:
       - name: Node package (installed from the tarball into an empty project)
         run: |
           mkdir node-check && cd node-check && npm init -y >/dev/null
-          npm install ../dist/reportdesigner-node-*.tgz
+          npm install ../dist/syncmachine-reportdesigner-*.tgz
           cp ../smoke/node-smoke.mjs . && node node-smoke.mjs ../fixtures
       - name: Python wheel (installed into a fresh virtual environment)
         run: |
@@ -152,10 +152,18 @@ jobs:
         if: env.NPM_TOKEN != ''
         run: |
           echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-          npm publish dist/reportdesigner-node-*.tgz --access public
+          npm publish dist/syncmachine-reportdesigner-*.tgz --access public
+      - name: NuGet login (trusted publishing, no stored key)
+        id: nuget-login
+        if: vars.NUGET_USER != ''
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
       - name: NuGet
-        if: env.NUGET_API_KEY != ''
-        run: dotnet nuget push "dist/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        if: vars.NUGET_USER != '' || env.NUGET_API_KEY != ''
+        env:
+          NUGET_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || env.NUGET_API_KEY }}
+        run: dotnet nuget push "dist/*.nupkg" --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
       - name: PyPI (trusted publishing)
         if: vars.PUBLISH_PYPI == 'true'
         uses: pypa/gh-action-pypi-publish@release/v1

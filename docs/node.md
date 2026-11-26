@@ -1,17 +1,17 @@
 # Node.js (and the JavaScript front ends that talk to it)
 
-Package `@reportdesigner/node` (Node 18+, uses the prebuilt native library through `koffi`; no compiler needed).
+Package `@syncmachine/reportdesigner` (Node 18+, uses the prebuilt native library through `koffi`; no compiler needed).
 Works from CommonJS and ESM, with bundled TypeScript types.
 
 ```
-npm install @reportdesigner/node
+npm install @syncmachine/reportdesigner
 ```
 
 ## Minimal use
 
 ```js
 import { readFileSync, writeFileSync } from 'node:fs';
-import { ReportEngine } from '@reportdesigner/node';
+import { ReportEngine } from '@syncmachine/reportdesigner';
 
 const engine = new ReportEngine();                 // one per process
 const report = JSON.parse(readFileSync('invoice.report.json', 'utf8'));
@@ -28,8 +28,8 @@ const xlsx = engine.renderXlsx(request);                      // Buffer
 const docx = engine.renderDocx(request);                      // Buffer
 ```
 
-CommonJS: `const { ReportEngine } = require("@reportdesigner/node")` works on Node 22.12+; on older Node use
-`const { ReportEngine } = await import('@reportdesigner/node')`.
+CommonJS: `const { ReportEngine } = require("@syncmachine/reportdesigner")` works on Node 22.12+; on older Node use
+`const { ReportEngine } = await import('@syncmachine/reportdesigner')`.
 
 Errors are `ReportError` (extends `Error`) with the engine's message.
 
@@ -41,7 +41,7 @@ the rows yourself first and pass them in `data`. Both are fine; the second works
 ```js
 // 1. SQLite with the ready-made provider (node:sqlite on Node 22+, or better-sqlite3)
 import { DatabaseSync } from 'node:sqlite';
-import { ReportEngine, sqlProvider } from '@reportdesigner/node';
+import { ReportEngine, sqlProvider } from '@syncmachine/reportdesigner';
 const engine = new ReportEngine({ dataSource: sqlProvider({ main: new DatabaseSync('sales.db') }) });
 
 // 2. any database, loaded before rendering (PostgreSQL, SQL Server, MySQL, Mongo ... async is fine here)
@@ -111,7 +111,7 @@ Copy `invoice.report.json` into `dist` with `nest-cli.json` → `"assets": ["**/
 
 ```ts
 // app/api/invoice/route.ts
-import { ReportEngine } from '@reportdesigner/node';
+import { ReportEngine } from '@syncmachine/reportdesigner';
 import report from '@/reports/invoice.report.json';
 
 export const runtime = 'nodejs';            // not 'edge': the engine is a native library
@@ -126,16 +126,16 @@ export async function GET(req: Request) {
 Keep the native packages out of the bundle in `next.config.js`:
 
 ```js
-module.exports = { serverExternalPackages: ['@reportdesigner/node', 'koffi'] };      // Next 15
-// Next 13/14: experimental: { serverComponentsExternalPackages: ['@reportdesigner/node', 'koffi'] }
+module.exports = { serverExternalPackages: ['@syncmachine/reportdesigner', 'koffi'] };      // Next 15
+// Next 13/14: experimental: { serverComponentsExternalPackages: ['@syncmachine/reportdesigner', 'koffi'] }
 ```
 On Vercel the Linux x64 library is included automatically (it is in the package); keep the function on the Node runtime.
 
 ## AWS Lambda / serverless
 
 Use the Node 18/20/22 runtime on **x86_64 or arm64 (Amazon Linux 2023)**; both libraries are in the package. Create the engine
-outside the handler so warm invocations reuse it. Bundlers: mark `koffi` and `@reportdesigner/node` as external and ship
-`node_modules`, or copy `node_modules/@reportdesigner/node/native` and `node_modules/koffi` into the zip/layer.
+outside the handler so warm invocations reuse it. Bundlers: mark `koffi` and `@syncmachine/reportdesigner` as external and ship
+`node_modules`, or copy `node_modules/@syncmachine/reportdesigner/native` and `node_modules/koffi` into the zip/layer.
 
 ```js
 const engine = new ReportEngine();
@@ -149,7 +149,7 @@ export const handler = async (event) => ({
 ## Electron
 
 Render in the **main process** (or a utility process) and send the bytes to the window; add the native packages to the asar
-unpack list: `"asarUnpack": ["**/node_modules/koffi/**", "**/node_modules/@reportdesigner/node/native/**"]`.
+unpack list: `"asarUnpack": ["**/node_modules/koffi/**", "**/node_modules/@syncmachine/reportdesigner/native/**"]`.
 
 ## React, Angular, Vue (front ends)
 

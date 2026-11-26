@@ -14,8 +14,8 @@ Dry run without publishing: Actions → release → Run workflow (default versio
 
 | Registry | What to set up |
 |---|---|
-| npm (`@reportdesigner/node`) | create the `@reportdesigner` organisation on npmjs.com, add an automation token as the repository secret `NPM_TOKEN` |
-| NuGet (`ReportDesigner`) | create an API key on nuget.org scoped to the package, add it as the secret `NUGET_API_KEY` |
+| npm (`@syncmachine/reportdesigner`) | create the `@reportdesigner` organisation on npmjs.com, add an automation token as the repository secret `NPM_TOKEN` |
+| NuGet (`ReportDesigner`) | trusted publishing: nuget.org → your name → Trusted Publishing → add policy (repository owner `arifulalam`, repository `ReportDesigner`, workflow `release.yml`); then add the repository **variable** `NUGET_USER` = your nuget.org profile name (not email). An `NUGET_API_KEY` secret still works as a fallback |
 | PyPI (`reportdesigner`) | on pypi.org add a *trusted publisher* (owner `arifulalam`, repository `ReportDesigner`, workflow `release.yml`), then set the repository variable `PUBLISH_PYPI` to `true` |
 | Maven Central (`dev.reportdesigner:reportdesigner`) | needs a verified namespace on central.sonatype.com and GPG signing; not automated yet. The jar with all libraries is attached to every GitHub release |
 | crates.io (`rdnext-core`, `reportdesigner`) | log in to crates.io with GitHub, create an API token with *publish-new* and *publish-update* scopes, add it as the secret `CARGO_REGISTRY_TOKEN`; the `crates` job publishes the engine, then the SDK. Check both names are free first (`cargo search reportdesigner`) |
@@ -34,7 +34,7 @@ Do these in order; each takes minutes except the Maven namespace.
    - NuGet `ReportDesigner`: could not be checked automatically. Open `https://www.nuget.org/packages/ReportDesigner`; if it is taken, rename the package id in `dotnet/src/ReportDesigner/ReportDesigner.csproj` (for example `ReportDesigner.Net` or a prefix you reserve) before tagging, because ids cannot be changed after publishing.
    - Packagist `reportdesigner/reportdesigner`: free if the submit form accepts the repository.
 3. **npm**: create the `reportdesigner` organisation, create an *automation* token (Granular token, publish rights to the org's packages), store it as the repository secret `NPM_TOKEN`.
-4. **NuGet**: create an API key scoped to the package id (glob `ReportDesigner*` works before the first push), store it as `NUGET_API_KEY`.
+4. **NuGet**: set up the trusted-publishing policy and the `NUGET_USER` variable (see the table).
 5. **PyPI**: pypi.org → Publishing → *Add a pending publisher*: project `reportdesigner`, owner `arifulalam`, repository `ReportDesigner`, workflow `release.yml`, environment blank. Then set the repository variable `PUBLISH_PYPI` to `true` (Settings → Secrets and variables → Actions → Variables).
 6. **crates.io**: add `CARGO_REGISTRY_TOKEN` (see the table). The first publish of a name claims it, so confirm `reportdesigner` and `rdnext-core` are free. Rename in `crates/*/Cargo.toml` if not.
 6b. **Packagist**: submit `https://github.com/arifulalam/ReportDesigner`; enable the GitHub hook it offers so new tags appear by themselves.
@@ -42,7 +42,7 @@ Do these in order; each takes minutes except the Maven namespace.
    - `dev.reportdesigner` requires control of the domain `reportdesigner.dev` (a DNS TXT record). If you do not own it, use `io.github.arifulalam`, which Sonatype verifies by asking for a temporary public repository on your GitHub account. The Java package names inside the jar need not change; only `groupId` in `sdk/java/pom.xml` and the install snippet in `sdk/README.md` do.
    - Then: create a Central Portal user token and a GPG key (`gpg --full-generate-key`, publish the public key to keys.openpgp.org), and add `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`, `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` as secrets. The signing and `central-publishing-maven-plugin` step is the one piece not wired into the workflow yet; ask for it once the namespace shows *Verified*.
 8. **Tag**: `git tag v0.3.0 && git push origin v0.3.0`. Watch the run; the GitHub release is created first, registries follow. If a registry step fails, fix the secret and re-run only that job; versions already published are skipped by the tooling or can be bumped to `v0.3.1`.
-9. **Smoke test as a user**, on a clean machine: `npm i @reportdesigner/node`, `pip install reportdesigner`, `dotnet add package ReportDesigner`; render the sample invoice and compare with `sdk/fixtures/invoice.golden.pdf`.
+9. **Smoke test as a user**, on a clean machine: `npm i @syncmachine/reportdesigner`, `pip install reportdesigner`, `dotnet add package ReportDesigner`; render the sample invoice and compare with `sdk/fixtures/invoice.golden.pdf`.
 
 ## Notes
 

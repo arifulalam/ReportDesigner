@@ -65,7 +65,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 ## 0.1.8 — step 5: Node, Python, Java and PHP SDKs
 
-- `sdk/node` (`@reportdesigner/node`, koffi), `sdk/python` (`reportdesigner`, ctypes, no dependencies), `sdk/php` (`reportdesigner/reportdesigner`, ext-ffi), `sdk/java` (`dev.reportdesigner:reportdesigner`, JNA, Java 8+). Same shape everywhere: engine, `addFont`, `renderHtml`, `renderPdf`, `featuresUsed`, host data-source callback.
+- `sdk/node` (`@syncmachine/reportdesigner`, koffi), `sdk/python` (`reportdesigner`, ctypes, no dependencies), `sdk/php` (`reportdesigner/reportdesigner`, ext-ffi), `sdk/java` (`dev.reportdesigner:reportdesigner`, JNA, Java 8+). Same shape everywhere: engine, `addFont`, `renderHtml`, `renderPdf`, `featuresUsed`, host data-source callback.
 - Shared fixtures in `sdk/fixtures`; Node (7 tests), Python (8) and PHP (8) pass them against the real library, including byte-identical golden HTML/PDF and concurrent rendering (Python).
 - Java is compile-checked against JNA stubs only and has JUnit tests that have not been run (no Maven Central access in the authoring sandbox); the `sdks` CI job runs all four.
 - `sdk/test-all.sh` runs every SDK locally.
@@ -196,3 +196,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.4.1 — crates.io packaging fix
 
 - `rdnext-core` bundles its own copy of `features.manifest.json` (`crates/rdnext-core/data/`); a published crate cannot read files outside itself. A test fails if the copy drifts from `packages/core/src/features.manifest.json`; refresh with `npm run sync:manifest`.
+
+## 0.4.2 — registry setup
+
+- npm package renamed `@syncmachine/reportdesigner` (the npm organization is `syncmachine`; a scope must match an organization you own).
+- NuGet publishes through trusted publishing (`NuGet/login`, variable `NUGET_USER`); the `NUGET_API_KEY` secret remains a fallback.

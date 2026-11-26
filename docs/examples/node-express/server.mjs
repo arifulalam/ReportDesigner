@@ -1,7 +1,7 @@
-// npm install express @reportdesigner/node     then: node server.mjs   ->  http://localhost:3000/invoice.pdf?region=EU
+// npm install express @syncmachine/reportdesigner     then: node server.mjs   ->  http://localhost:3000/invoice.pdf?region=EU
 import { readFileSync } from 'node:fs';
 import express from 'express';
-import { ReportEngine } from '@reportdesigner/node';
+import { ReportEngine } from '@syncmachine/reportdesigner';
 
 const sample = JSON.parse(readFileSync(process.env.REQUEST ?? '../../../sdk/fixtures/invoice-request.json', 'utf8'));
 const engine = new ReportEngine();               // create once, reuse for every request

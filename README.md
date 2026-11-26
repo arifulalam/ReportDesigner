@@ -16,7 +16,7 @@ SQL Server and SQLite are the first databases; any other source works through yo
 | Language | Install | Render |
 |---|---|---|
 | C# / VB.NET (.NET Framework 4.6.1+ and .NET 6+) | `dotnet add package ReportDesigner` | `new ReportEngine().RenderPdf(ReportRequest.FromFile("invoice.report.json"))` |
-| Node.js | `npm i @reportdesigner/node` | `new ReportEngine().renderPdf({ report, data })` |
+| Node.js | `npm i @syncmachine/reportdesigner` | `new ReportEngine().renderPdf({ report, data })` |
 | Python | `pip install reportdesigner` | `ReportEngine().render_pdf(report, data={...})` |
 | PHP | `composer require reportdesigner/reportdesigner` | `(new ReportEngine())->renderPdf($request)` |
 | Java / Kotlin | `dev.reportdesigner:reportdesigner` | `new ReportEngine().renderPdf(requestJson)` |
