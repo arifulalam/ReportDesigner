@@ -27,7 +27,7 @@ pub fn to_latin1(s: &str) -> String {
     out
 }
 
-fn helv_width(c: char) -> f64 {
+pub fn helv_width(c: char) -> f64 {
     match c {
         ' ' => 278.0, '!' => 278.0, '"' => 355.0, '#' => 556.0, '$' => 556.0, '%' => 889.0, '&' => 667.0, '\'' => 191.0, '(' => 333.0, ')' => 333.0,
         '*' => 389.0, '+' => 584.0, ',' => 278.0, '-' => 333.0, '.' => 278.0, '/' => 278.0, '0'..='9' => 556.0, ':' => 278.0, ';' => 278.0, '<' => 584.0, '=' => 584.0,
@@ -189,7 +189,7 @@ impl PdfDoc {
         let mut cmds: Vec<String> = vec![];
         for line in lines {
             let glyphs: Vec<(usize, ShapedGlyph)> = reg.layout_line(fi, &line);
-            let total: f64 = glyphs.iter().map(|(f, g)| g.x_advance as f64 * o.size / reg.faces[*f].upem).sum();
+            let total: f64 = glyphs.iter().map(|(f, g)| g.x_advance as f64 * o.size / reg.upem_of(*f)).sum();
             let mut tx = o.x;
             match (o.align, o.width) {
                 (Align::Right, Some(w)) => tx = o.x + w - total,
@@ -212,6 +212,16 @@ impl PdfDoc {
                 let face = glyphs[gi].0;
                 let mut ge = gi;
                 while ge < glyphs.len() && glyphs[ge].1.cluster == cl && glyphs[ge].0 == face { ge += 1; }
+                if face == crate::fonts::BASE14 {
+                    if !self.used_fonts.contains(&o.font) { self.used_fonts.push(o.font); }
+                    for (_, gl) in &glyphs[gi..ge] {
+                        let ch = char::from_u32(gl.gid as u32).unwrap_or('?').to_string();
+                        ops.push_str(&format!("BT /{} {} Tf {} {} {} rg 1 0 0 1 {} {} Tm ({}) Tj ET ", o.font.name(), n(o.size), n(r), n(g), n(b), js_to_fixed(tx + cur, 2), js_to_fixed(y, 2), escape_text(&ch)));
+                        cur += gl.x_advance as f64 * o.size / 1000.0;
+                    }
+                    gi = ge;
+                    continue;
+                }
                 let text = cluster_text(cl);
                 let single = ge - gi == 1;
                 let plain = single && text.chars().count() == 1;

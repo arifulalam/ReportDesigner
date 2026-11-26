@@ -172,3 +172,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - A character the chosen face lacks is drawn from the first registered face that has it (Latin from one font, Bengali from another, in the same line); the PDF embeds every face used. If no registered face has a character, the chosen face's .notdef is drawn.
 - Lines that are all left-to-right and fully covered by one face take the previous single-shape path unchanged. Base-14 output and all goldens are untouched.
 - Limits: brackets are not mirrored inside right-to-left runs.
+
+## 0.3.12 — Latin text with a script-only font
+
+- Embedded fonts: a character that no registered face has but WinAnsi can show (Latin letters, digits, common punctuation) is drawn with the item's base-14 font inside the same line, so registering only Noto Sans Bengali still prints "Invoice ১২৩" correctly. Characters nobody can show still use the chosen face's .notdef glyph.
+- Base-14 pieces use regular-weight Helvetica widths for measuring and placement (bold is not widened inside mixed lines).
+- Test: `RDNEXT_BENGALI_ONLY_FONT` (or `NotoSansBengali-Regular.ttf` from `fonts-noto-core`) enables the fallback test; it skips when no such font exists.

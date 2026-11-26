@@ -130,3 +130,27 @@ fn mixed_line_renders_into_a_pdf_with_both_fonts() {
     if let Ok(o) = std::env::var("RDNEXT_OUT") { std::fs::write(o, &pdf).unwrap(); }
     assert!(pdf.len() < 300_000, "{}", pdf.len());
 }
+
+/// a font with Bengali but no Latin letters (Noto Sans Bengali, or RDNEXT_BENGALI_ONLY_FONT)
+fn bengali_only_font() -> Option<String> {
+    [std::env::var("RDNEXT_BENGALI_ONLY_FONT").ok(), Some("/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf".into())]
+        .into_iter().flatten().find(|p| std::path::Path::new(p).exists())
+}
+
+#[test]
+fn latin_is_shown_with_base14_when_only_a_script_font_is_registered() {
+    let Some(p) = bengali_only_font() else { eprintln!("no Bengali-only font; skipping"); return };
+    let mut reg = FontRegistry::new();
+    reg.add(std::fs::read(&p).unwrap(), None, None, None).unwrap();
+    if reg.has_char_pub(0, 'H') { eprintln!("font has Latin; skipping"); return; }
+    let text = "Hi বাংলা";
+    let g = reg.layout_line(0, text);
+    assert!(g.iter().filter(|(f, _)| *f == rdnext_core::fonts::BASE14).count() >= 2, "'H' and 'i' come from base-14");
+    assert!(g.iter().any(|(f, _)| *f == 0), "Bengali from the registered face");
+    let fam = reg.faces[0].family.clone();
+    let pdf = render_pdf_with_fonts(&report(&fam, text), Arc::new(reg)).unwrap();
+    let s = String::from_utf8_lossy(&pdf);
+    assert!(s.contains("/Helvetica") && s.contains("(H) Tj") && s.contains("(i) Tj"), "Latin letters drawn with Helvetica");
+    assert!(s.contains("/Identity-H"));
+    if let Ok(o) = std::env::var("RDNEXT_OUT") { std::fs::write(o, &pdf).unwrap(); }
+}

@@ -8,9 +8,14 @@
 //! registered face that has the character), and every segment is shaped in its own direction. A
 //! line that is all left-to-right and covered by one face takes the plain single-shape path.
 //!
-//! Limits: no mirroring of brackets inside right-to-left runs; a character no registered face has
-//! is drawn as the chosen face's .notdef glyph.
+//! A character no registered face has is shown with the item's base-14 font when WinAnsi can
+//! represent it (so Latin text works with only a script-specific font registered), otherwise as the
+//! chosen face's .notdef glyph. Limits: no mirroring of brackets inside right-to-left runs.
 use std::sync::Arc;
+
+/// pseudo face index: a character no registered face has but the base-14 fonts can show (WinAnsi);
+/// its glyph `gid` is the Latin-1 byte and advances are Helvetica widths in 1000 units
+pub const BASE14: usize = usize::MAX;
 
 pub struct FontFace {
     pub data: Arc<Vec<u8>>,
@@ -127,6 +132,9 @@ impl FontRegistry {
         }).collect()
     }
 
+    /// does registered face `i` have a glyph for `c`
+    pub fn has_char_pub(&self, i: usize, c: char) -> bool { self.has_char(i, c) }
+
     fn has_char(&self, i: usize, c: char) -> bool {
         let f = &self.faces[i];
         ttf_parser::Face::parse(&f.data, f.index).ok().is_some_and(|face| face.glyph_index(c).is_some())
@@ -149,7 +157,7 @@ impl FontRegistry {
                 for (off, c) in text[run.clone()].char_indices() {
                     let at = run.start + off;
                     let neutral = c.is_whitespace() || c.is_control();
-                    let face = if neutral { cur.unwrap_or(primary) } else if self.has_char(primary, c) { primary } else { (0..self.faces.len()).find(|&i| self.has_char(i, c)).unwrap_or(primary) };
+                    let face = if neutral { cur.unwrap_or(primary) } else if self.has_char(primary, c) { primary } else { (0..self.faces.len()).find(|&i| self.has_char(i, c)).unwrap_or_else(|| if crate::pdf::to_latin1(&c.to_string()) != "?" { BASE14 } else { primary }) };
                     match segs.last_mut() {
                         Some(l) if l.2 == face => l.1 = at + c.len_utf8(),
                         _ => segs.push((at, at + c.len_utf8(), face)),
@@ -158,6 +166,16 @@ impl FontRegistry {
                 }
                 if rtl { segs.reverse(); }
                 for (a, b, face) in segs {
+                    if face == BASE14 {
+                        let mut gs: Vec<ShapedGlyph> = text[a..b].char_indices().map(|(o, c)| ShapedGlyph {
+                            gid: crate::pdf::to_latin1(&c.to_string()).chars().next().map_or(63, |l| l as u16),
+                            x_advance: crate::pdf::helv_width(crate::pdf::to_latin1(&c.to_string()).chars().next().unwrap_or('?')).round() as i32,
+                            x_offset: 0, y_offset: 0, cluster: a + o,
+                        }).collect();
+                        if rtl { gs.reverse(); }
+                        out.extend(gs.into_iter().map(|g| (BASE14, g)));
+                        continue;
+                    }
                     for mut g in self.shape_dir(face, &text[a..b], Some(rtl)) { g.cluster += a; out.push((face, g)); }
                 }
             }
@@ -165,9 +183,11 @@ impl FontRegistry {
         out
     }
 
+    pub fn upem_of(&self, face: usize) -> f64 { if face == BASE14 { 1000.0 } else { self.faces[face].upem } }
+
     /// width in points of a laid-out line
     pub fn line_width(&self, primary: usize, text: &str, size: f64) -> f64 {
-        self.layout_line(primary, text).iter().map(|(f, g)| g.x_advance as f64 * size / self.faces[*f].upem).sum()
+        self.layout_line(primary, text).iter().map(|(f, g)| g.x_advance as f64 * size / self.upem_of(*f)).sum()
     }
 
     pub fn text_width(&self, idx: usize, text: &str, size: f64) -> f64 { self.line_width(idx, text, size) }

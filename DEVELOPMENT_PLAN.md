@@ -221,7 +221,7 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 16 — Designer previews: QR, image and sparkline items draw on the canvas; image file picker (data: URI); Sparkline added to the toolbox; end-to-end test extended. Charts and cross-tabs draw with the real rows on the canvas too (step 17 note: subreports, rich text and barcodes keep labelled placeholders)
 
-- [x] Step 17 — Text engine: bidi reordering (`unicode-bidi`) and per-character font fallback across registered faces for embedded fonts in PDF; mixed Arabic/Bengali/Latin/digit lines tested and checked visually. Open: bracket mirroring in RTL runs, Latin fallback to the base-14 fonts when only a script-specific font is registered
+- [x] Step 17 — Text engine: bidi reordering (`unicode-bidi`) and per-character font fallback across registered faces for embedded fonts in PDF; mixed Arabic/Bengali/Latin/digit lines tested and checked visually. Latin and other WinAnsi characters missing from every registered face fall back to the base-14 font (step 18). Open: bracket mirroring in RTL runs
 
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
