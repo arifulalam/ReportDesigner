@@ -1,0 +1,116 @@
+# Concepts
+
+## The pieces
+
+1. **Report definition**: a JSON file saved by the designer (`*.report.json`). It holds the layout, expressions, groups,
+   parameters and data-source declarations. Version it with your code. A JSON Schema is in
+   `packages/sample/report-schema-1.0.json`; a sample is `packages/sample/invoice.report.json`.
+2. **Request**: what you send for one render.
+
+   ```json
+   {
+     "report":     { "...": "the report definition" },
+     "parameters": { "Region": "EU", "MinAmount": 500 },
+     "data":       { "invoices": [ { "InvoiceNo": "A-1", "Amount": 120.5 } ] },
+     "subreports": { "region-customers.subreport.json": { "...": "..." } },
+     "now":        "2026-11-26T09:00:00Z",
+     "tier":       "community",
+     "grants":     []
+   }
+   ```
+3. **Engine**: create one per process, optionally add fonts and a data-source callback, then call `renderHtml`,
+   `renderPdf`, `renderXlsx` or `renderDocx`.
+
+Every SDK exposes the same shape; only the spelling differs (`RenderPdf`, `renderPdf`, `render_pdf`).
+
+## Where the data comes from
+
+| Source type in the report | Who supplies the rows |
+|---|---|
+| `inline` | the report file itself (`rows`) |
+| `memory` | **you**, in the request's `data` under the source's name (any rows you already have: ORM results, API responses) |
+| `sql`, `rest`, ... | **your callback** (the engine calls it with the source definition and the report parameters in effect, you return rows) |
+
+The engine never opens a database connection itself. That keeps it identical on every platform and means any database works:
+SQL Server, SQLite, PostgreSQL, MySQL, Oracle, MongoDB, a REST API, anything you can turn into rows.
+
+Ready-made providers handle the common case. For `sql` sources they all follow the same convention:
+
+- The report source has `connection` (a name **you** register, empty = the first registered) and `query`.
+- `@Name` in the query is bound from the report parameter `Name` (missing = `NULL`). Quoted strings, `[identifiers]`,
+  comments and `@@globals` are left alone.
+- The providers sit on each platform's standard database layer (ADO.NET, DB-API, PDO, JDBC), so SQL Server, SQLite,
+  PostgreSQL, MySQL and others work with their usual drivers. SQLite is what the automated tests run against; SQL Server
+  works through the same layer (Microsoft.Data.SqlClient, pyodbc/pymssql, pdo_sqlsrv, the Microsoft JDBC driver). For a
+  database without a standard driver, write the callback yourself (it is a few lines in any language).
+
+Prefer `memory` sources when your application already loaded the data (ORM, API): you control paging, security and caching,
+and the request is self-contained and reproducible.
+
+## Parameters
+
+Report parameters (`?Region` in expressions, `@Region` in SQL) have declared types and defaults in the report.
+Pass values in `parameters`; anything you omit takes the report's default. Dates may be ISO-8601 strings.
+
+## Time
+
+`Today()` and `Now()` use the request's `now`; if you leave it out the SDK fills in the current UTC time. Pass a fixed
+`now` in tests and for reproducible archives: the same report, data and `now` give byte-identical HTML and PDF.
+
+## Fonts
+
+Without registering fonts, reports use the PDF base-14 fonts (Helvetica, Times, Courier), which cover Latin text. For
+**Bengali, Arabic, Hebrew, Hindi/Indic scripts, CJK, or a brand typeface**, register TrueType/OpenType files with
+`addFont` (you read the bytes, the engine never touches the disk). Fonts are subset into the PDF; complex scripts are shaped,
+mixed left-to-right / right-to-left lines are reordered, and a character missing from the selected font falls back to another
+registered font (or to Helvetica for Latin characters). A font is chosen by the report item's `fontFamily`.
+Register a Latin font next to a script font if you want the same typeface for both.
+
+Embedded fonts apply to **PDF**. HTML uses the browser's fonts; Word and Excel use font names.
+
+## Output formats
+
+| Format | Notes |
+|---|---|
+| HTML | paginated pages, charts and QR codes as inline SVG, images as given |
+| PDF | vector charts/QR, JPEG and PNG (with transparency) images, embedded subset fonts |
+| XLSX | one worksheet; cross-tabs become numeric cells, charts/images become notes |
+| DOCX | text and shapes positioned like the page; charts, QR codes, images and cross-tabs included |
+
+Images must be `data:` URIs or base64 (static or from a field); the engine does no file or network I/O. QR codes hold up to
+213 bytes of UTF-8.
+
+## Licensing tiers
+
+The Community tier covers most reports. Features that need a higher tier are listed by `featuresUsed(report, tier)`, which
+returns `{ used: [...], unlicensed: [...] }`; pass `tier` in a request to have the engine enforce it. Omit `tier` to skip checks.
+
+## Errors
+
+A failed render throws the SDK's report exception (`ReportException`, `ReportError`, `Error`) with the engine's message, which
+names the item or expression at fault. Errors from your data-source callback reach the caller with your message.
+
+## Threads, processes and lifetime
+
+- One engine per process; share it between threads/requests (rendering is thread-safe). Do not call `addFont` while renders run.
+- Pre-forking servers (gunicorn `--preload`, PHP-FPM, Node cluster): create the engine **after** the fork, in each worker.
+- Dispose the engine on shutdown (`Dispose`/`close`/`with`); leaking one at exit is harmless.
+- Rendering is CPU-bound and synchronous. In async runtimes (ASP.NET, Node, asyncio, tokio) run it on a worker thread / pool when reports are large.
+
+## Deploying
+
+- Linux builds target glibc 2.35+ (Ubuntu 22.04, Debian 12, RHEL 9). Alpine/musl is not built; use a Debian/Ubuntu-slim base image.
+- Containers need nothing extra: no fonts, no Chromium, no LibreOffice.
+- Override the library location with the `RDNEXT_LIB` environment variable (full path) if your platform packaging moves it.
+- The native library and the SDK must have the same ABI version; each SDK refuses a mismatched library with a clear error.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| "cannot load native library" / `DllNotFoundException` | wrong OS/arch package, or a musl image; set `RDNEXT_LIB`; on .NET Framework make sure `x64\rdnext.dll` / `x86\rdnext.dll` were copied to the output folder |
+| PDF shows `?` for non-Latin text | register a font that has those characters (`addFont`) and set the item's `fontFamily` |
+| Blank boxes in the PDF | no registered font has that character; add one |
+| "connection ... is not registered" | the report's `connection` name must match what you registered; empty means the first registered |
+| Dates differ between runs | pass a fixed `now` |
+| Output differs between SDKs | it should not for HTML/PDF; report it with the request JSON |

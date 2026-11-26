@@ -223,6 +223,8 @@ Each of these has a `planned` key in `packages/core/src/features.manifest.json` 
 
 - [x] Step 17 — Text engine: bidi reordering (`unicode-bidi`) and per-character font fallback across registered faces for embedded fonts in PDF; mixed Arabic/Bengali/Latin/digit lines tested and checked visually. Latin and other WinAnsi characters missing from every registered face fall back to the base-14 font (step 18). Brackets are mirrored in RTL runs by the shaper (verified by a test)
 
+- [x] Step 19 — Rust SDK (`crates/reportdesigner`) and the `docs/` integration guides (every language and its frameworks, C ABI, adding a binding), README, crates.io release job
+
 **Phase 1 — MVP Designer + Core Renderers (Months 3–8)**
 - React designer: canvas, toolbox, property grid, section editor, undo/redo
 - Data connectors: SQL Server, Postgres, MySQL, SQLite, CSV, JSON, REST

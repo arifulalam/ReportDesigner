@@ -185,3 +185,10 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.3.14 — bracket mirroring verified
 
 - Embedded fonts: brackets inside right-to-left runs are mirrored by the shaper; a regression test now covers it and the documented limit is removed.
+
+## 0.4.0 — Rust SDK, integration documentation
+
+- New crate `reportdesigner`: `Engine`, `Request` builder, `render_html/pdf/xlsx/docx`, `add_font`, `data_source` callback, `features_used`, `bind_named`, and (feature `sqlite`) `SqliteProvider`. HTML/PDF byte-identical to the golden files; tests run the shared fixtures. Example: `cargo run -p reportdesigner --example invoice`.
+- Release: `crates` job publishes `rdnext-core` then `reportdesigner` when `CARGO_REGISTRY_TOKEN` is set (always dry-runs); `set-version` stamps the Rust crates; `rdnext-capi` and `rdnext-wasm` are marked `publish = false`.
+- Docs: new `docs/` with concepts and one page per language/framework (.NET, Node, Python, PHP, Java, Rust, browser), the C ABI guide, and "adding a language or framework". Runnable examples for Express, Flask, FastAPI, plain PHP, and C++/Go/Ruby over the C ABI (all verified, PDFs byte-identical to the golden file).
+- Repository `README.md` rewritten (was a two-line stub).

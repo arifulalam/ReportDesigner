@@ -13,4 +13,6 @@ edit('sdk/python/pyproject.toml', (s) => s.replace(/^version = ".*"$/m, `version
 edit('sdk/java/pom.xml', (s) => s.replace(/(<artifactId>reportdesigner<\/artifactId>\s*<version>)[^<]+/, `$1${v}`));
 edit('dotnet/src/ReportDesigner/ReportDesigner.csproj', (s) => s.replace(/<Version>[^<]+<\/Version>/, `<Version>${v}</Version>`));
 edit('sdk/php/composer.json', (s) => (/"version"/.test(s) ? s.replace(/("version":\s*")[^"]+/, `$1${v}`) : s)); // Packagist takes the version from the git tag
+edit('Cargo.toml', (s) => s.replace(/^version = ".*"$/m, `version = "${v}"`)); // [workspace.package]
+edit('crates/reportdesigner/Cargo.toml', (s) => s.replace(/(rdnext-core = \{ path = "..\/rdnext-core", version = ")[^"]+/, `$1${v}`));
 console.log(`version set to ${v}`);

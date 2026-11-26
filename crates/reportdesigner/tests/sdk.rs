@@ -1,0 +1,108 @@
+//! Same checks as every other SDK: the golden invoice renders byte-identically, a SQL source reaches the host
+//! callback with defaulted parameters, and the ready-made SQLite provider works.
+use reportdesigner::{bind_named, features_used, Engine, Error, Request, SqliteProvider};
+use serde_json::json;
+use std::path::PathBuf;
+
+fn fixtures() -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../sdk/fixtures") }
+fn read(name: &str) -> Vec<u8> { std::fs::read(fixtures().join(name)).unwrap() }
+fn request(name: &str) -> Request { Request::from_json(&String::from_utf8(read(name)).unwrap()).unwrap() }
+
+#[test]
+fn golden_invoice_is_byte_identical() {
+    let engine = Engine::new();
+    let req = request("invoice-request.json");
+    assert_eq!(engine.render_html(&req).unwrap().as_bytes(), read("invoice.golden.html").as_slice());
+    assert_eq!(engine.render_pdf(&req).unwrap(), read("invoice.golden.pdf"));
+}
+
+#[test]
+fn xlsx_and_docx_are_zip_packages() {
+    let engine = Engine::new();
+    let req = request("invoice-request.json");
+    assert_eq!(&engine.render_xlsx(&req).unwrap()[..4], b"PK\x03\x04");
+    assert_eq!(&engine.render_docx(&req).unwrap()[..4], b"PK\x03\x04");
+}
+
+#[test]
+fn data_source_callback_gets_the_defaulted_parameters() {
+    let mut engine = Engine::new();
+    engine.data_source(|call| {
+        assert_eq!((call.name.as_str(), call.kind.as_str(), call.connection.as_deref()), ("q", "sql", Some("main")));
+        assert_eq!(call.parameters.get("Region"), Some(&json!("EU")), "the report default is applied");
+        Ok(vec![json!({ "Name": "Ada" }), json!({ "Name": "Linus" })])
+    });
+    let html = engine.render_html(&request("sql-request.json")).unwrap();
+    assert!(html.contains("Ada") && html.contains("Linus"));
+}
+
+#[test]
+fn callback_errors_reach_the_caller() {
+    let mut engine = Engine::new();
+    engine.data_source(|_| Err(Error("database is down".into())));
+    let e = engine.render_html(&request("sql-request.json")).unwrap_err();
+    assert!(e.to_string().contains("database is down"), "{e}");
+}
+
+/// a seeded SQLite file that is deleted when the guard drops
+fn sqlite_file() -> (PathBuf, impl Drop) {
+    struct Cleanup(PathBuf);
+    impl Drop for Cleanup { fn drop(&mut self) { let _ = std::fs::remove_file(&self.0); } }
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let p = std::env::temp_dir().join(format!("rd-sdk-{}-{}.db", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
+    let _ = std::fs::remove_file(&p);
+    rusqlite::Connection::open(&p).unwrap()
+        .execute_batch("create table t(Name text, r text); insert into t values ('Ada','EU'),('Grace','US'),('Linus','EU');").unwrap();
+    (p.clone(), Cleanup(p))
+}
+
+#[test]
+fn sqlite_provider_binds_report_parameters() {
+    let (path, _guard) = sqlite_file();
+    let mut engine = Engine::new();
+    engine.data_source(SqliteProvider::new().path("main", &path).into_data_source());
+    let html = engine.render_html(&request("sql-request.json")).unwrap();
+    assert!(html.contains("Ada") && html.contains("Linus") && !html.contains("Grace"), "default Region=EU");
+    let us = engine.render_html(&request("sql-request.json").parameter("Region", "US")).unwrap();
+    assert!(us.contains("Grace") && !us.contains("Ada"));
+}
+
+#[test]
+fn sqlite_provider_errors_are_clear() {
+    let (path, _g) = sqlite_file();
+    let mut engine = Engine::new();
+    engine.data_source(SqliteProvider::new().path("other", &path).into_data_source());
+    let e = engine.render_html(&request("sql-request.json")).unwrap_err().to_string();
+    assert!(e.contains("\"main\" is not registered") && e.contains("other"), "{e}");
+}
+
+#[test]
+fn bind_named_skips_strings_identifiers_comments_and_globals() {
+    let (t, n) = bind_named("select '@no', \"@no\", [@no], @@ROWCOUNT, @A, @b_2 -- @c\n from t /* @d */ where x=@A");
+    assert_eq!(n, ["A", "b_2", "A"]);
+    assert_eq!(t, "select '@no', \"@no\", [@no], @@ROWCOUNT, ?, ? -- @c\n from t /* @d */ where x=?");
+}
+
+#[test]
+fn request_builder_and_features() {
+    let req = Request::new(json!({ "version": "1.0" })).parameter("A", 1).data("d", vec![json!({ "x": 1 })]).now("2026-01-01T00:00:00Z").tier("pro").grant("g");
+    let v: serde_json::Value = serde_json::from_str(&req.to_json()).unwrap();
+    assert_eq!(v["parameters"]["A"], 1);
+    assert_eq!(v["data"]["d"][0]["x"], 1);
+    assert_eq!(v["tier"], "pro");
+    assert_eq!(v["grants"][0], "g");
+    let f = features_used(&request("invoice-request.json").report_json(), None).unwrap();
+    assert!(f["used"].is_array());
+}
+
+trait ReportJson { fn report_json(&self) -> serde_json::Value; }
+impl ReportJson for Request {
+    fn report_json(&self) -> serde_json::Value { serde_json::from_str::<serde_json::Value>(&self.to_json()).unwrap()["report"].clone() }
+}
+
+#[test]
+fn engine_can_be_shared_between_threads() {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<Engine>();
+    assert_send_sync::<Request>();
+}

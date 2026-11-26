@@ -1,5 +1,6 @@
 [package]
 name = "rdnext-wasm"
+publish = false
 description = "ReportDesigner engine for the browser and Node (WebAssembly)"
 version.workspace = true
 edition.workspace = true

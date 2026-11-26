@@ -1,5 +1,6 @@
 [package]
 name = "rdnext-capi"
+publish = false
 description = "ReportDesigner engine C ABI (rdnext.dll / librdnext.so / librdnext.dylib) for .NET, Java, Python, PHP, Node and C/C++"
 version.workspace = true
 edition.workspace = true

@@ -18,6 +18,7 @@ Dry run without publishing: Actions → release → Run workflow (default versio
 | NuGet (`ReportDesigner`) | create an API key on nuget.org scoped to the package, add it as the secret `NUGET_API_KEY` |
 | PyPI (`reportdesigner`) | on pypi.org add a *trusted publisher* (owner `arifulalam`, repository `ReportDesigner`, workflow `release.yml`), then set the repository variable `PUBLISH_PYPI` to `true` |
 | Maven Central (`dev.reportdesigner:reportdesigner`) | needs a verified namespace on central.sonatype.com and GPG signing; not automated yet. The jar with all libraries is attached to every GitHub release |
+| crates.io (`rdnext-core`, `reportdesigner`) | log in to crates.io with GitHub, create an API token with *publish-new* and *publish-update* scopes, add it as the secret `CARGO_REGISTRY_TOKEN`; the `crates` job publishes the engine, then the SDK. Check both names are free first (`cargo search reportdesigner`) |
 | Packagist (`reportdesigner/reportdesigner`) | submit the repository URL once; Packagist reads versions from git tags. Binaries are not in git, so PHP users take `reportdesigner-php-<version>.zip` from the release (it contains `src/` and every `native/<os>-<arch>/` library) |
 
 Packages published without their registry being set up are simply skipped; nothing fails.
@@ -35,7 +36,8 @@ Do these in order; each takes minutes except the Maven namespace.
 3. **npm**: create the `reportdesigner` organisation, create an *automation* token (Granular token, publish rights to the org's packages), store it as the repository secret `NPM_TOKEN`.
 4. **NuGet**: create an API key scoped to the package id (glob `ReportDesigner*` works before the first push), store it as `NUGET_API_KEY`.
 5. **PyPI**: pypi.org → Publishing → *Add a pending publisher*: project `reportdesigner`, owner `arifulalam`, repository `ReportDesigner`, workflow `release.yml`, environment blank. Then set the repository variable `PUBLISH_PYPI` to `true` (Settings → Secrets and variables → Actions → Variables).
-6. **Packagist**: submit `https://github.com/arifulalam/ReportDesigner`; enable the GitHub hook it offers so new tags appear by themselves.
+6. **crates.io**: add `CARGO_REGISTRY_TOKEN` (see the table). The first publish of a name claims it, so confirm `reportdesigner` and `rdnext-core` are free. Rename in `crates/*/Cargo.toml` if not.
+6b. **Packagist**: submit `https://github.com/arifulalam/ReportDesigner`; enable the GitHub hook it offers so new tags appear by themselves.
 7. **Maven Central** (can wait for a later release, the jar is on every GitHub release meanwhile). Sonatype only verifies a namespace you can prove you own:
    - `dev.reportdesigner` requires control of the domain `reportdesigner.dev` (a DNS TXT record). If you do not own it, use `io.github.arifulalam`, which Sonatype verifies by asking for a temporary public repository on your GitHub account. The Java package names inside the jar need not change; only `groupId` in `sdk/java/pom.xml` and the install snippet in `sdk/README.md` do.
    - Then: create a Central Portal user token and a GPG key (`gpg --full-generate-key`, publish the public key to keys.openpgp.org), and add `CENTRAL_USERNAME`, `CENTRAL_PASSWORD`, `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` as secrets. The signing and `central-publishing-maven-plugin` step is the one piece not wired into the workflow yet; ask for it once the namespace shows *Verified*.

@@ -1,0 +1,25 @@
+[package]
+name = "reportdesigner"
+description = "ReportDesigner for Rust: Crystal-Reports-class reports (HTML, PDF, Excel, Word) from a JSON report definition and your data"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["report", "pdf", "reporting", "xlsx", "docx"]
+categories = ["template-engine", "text-processing"]
+exclude = ["tests/fixtures/*"]
+
+[features]
+default = []
+# ready-made `sql` data source for SQLite (bundles SQLite)
+sqlite = ["dep:rusqlite"]
+
+[dependencies]
+rdnext-core = { path = "../rdnext-core", version = "0.1.0" }
+serde_json = "1"
+indexmap = "2"
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+
+[dev-dependencies]
+reportdesigner = { path = ".", features = ["sqlite"] }
+rusqlite = { version = "0.32", features = ["bundled"] }

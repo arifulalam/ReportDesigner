@@ -11,7 +11,9 @@ byte-identical to the golden files, and a SQL data source must reach the host ca
 | Python | `sdk/python` | ctypes (no dependencies) | 3.8+ |
 | Java | `sdk/java` | JNA | Java 8+ |
 | PHP | `sdk/php` | ext-ffi (`ffi.enable=1`) | 8.0+ |
+| Rust | `crates/reportdesigner` | native (no FFI) | stable Rust, edition 2021 |
 | Browser / Node WASM | `crates/rdnext-wasm` | wasm-bindgen | modern browsers |
+| Anything else | `crates/rdnext-capi` | C ABI header `rdnext.h` (see `docs/c-abi.md`) | any |
 
 Common shape: `engine = ReportEngine(dataSource?)`, `engine.addFont(bytes)`, `engine.renderHtml(request)`, `engine.renderPdf(request)`,
 `featuresUsed(report, tier)`. A *request* is `{ report, parameters, data, subreports, now, tier, grants }`.
@@ -20,7 +22,7 @@ The data-source callback receives the source definition and the report parameter
 
 ## Ready-made SQL providers
 
-For `sql` sources every SDK ships a provider, so a connection registry is all you write. The report's `connection` names a
+For `sql` sources every SDK ships a provider (Rust: SQLite built in, other databases through your closure), so a connection registry is all you write. The report's `connection` names a
 registry entry (empty = the first one); `@Name` in the query is bound from the report parameter of the same name (missing = NULL;
 quotes, `[identifiers]` and comments are skipped).
 
@@ -35,6 +37,10 @@ ReportEngine(data_source=SqlProvider({"main": lambda: pyodbc.connect(CONN_STR)})
 ```php
 // PHP: PDO (pdo_sqlite, pdo_sqlsrv, pdo_odbc, pdo_dblib ...), instance or factory
 new ReportEngine(new SqlProvider(['main' => fn() => new PDO('sqlsrv:Server=.;Database=Sales')]));
+```
+```rust
+// Rust: SQLite (feature `sqlite`) or your own closure
+engine.data_source(SqliteProvider::new().path("main", "sales.db").into_data_source());
 ```
 ```csharp
 // .NET: ADO.NET, any DbProviderFactory (Microsoft.Data.SqlClient, Microsoft.Data.Sqlite, ...)
