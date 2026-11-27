@@ -169,10 +169,13 @@ jobs:
         env:
           NUGET_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || env.NUGET_API_KEY }}
         run: dotnet nuget push "dist/*.nupkg" --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+      - name: PyPI files (only wheels/sdists; dist/ also holds .nupkg, .jar, .tgz)
+        if: ${{ !cancelled() && vars.PUBLISH_PYPI == 'true' }}
+        run: mkdir pypi-dist && cp dist/*.whl pypi-dist/
       - name: PyPI (trusted publishing)
         if: ${{ !cancelled() && vars.PUBLISH_PYPI == 'true' }}
         uses: pypa/gh-action-pypi-publish@release/v1
-        with: { packages-dir: dist/, skip-existing: true }
+        with: { packages-dir: pypi-dist/, skip-existing: true }
 
   crates:
     # crates.io: `rdnext-core` (engine) then `reportdesigner` (the Rust SDK). Always dry-runs; publishes on a tag when CARGO_REGISTRY_TOKEN is set.

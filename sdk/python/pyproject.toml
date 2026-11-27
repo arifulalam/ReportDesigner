@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "reportdesigner"
 version = "0.1.0"
 description = "ReportDesigner engine for Python (Django, Flask, FastAPI, scripts): JSON report + data -> HTML/PDF. Native Rust core."
+readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.8"
 dependencies = []

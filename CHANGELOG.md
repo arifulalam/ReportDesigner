@@ -210,3 +210,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - npm: CI uses `npm stage publish` (npm now requires staged publishing for automation tokens); approve the staged version on npmjs.com.
 - PyPI: publish job declares `environment: pypi` to match the registered trusted publisher.
+
+## 0.4.5 — registry fixes
+
+- PyPI upload now takes only the wheel (the publish folder also holds .nupkg/.jar/.tgz, which PyPI rejected). READMEs for the Python and Node packages.
