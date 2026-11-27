@@ -134,6 +134,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [package, verify]
     runs-on: ubuntu-latest
+    environment: pypi   # the PyPI pending publisher was registered with environment name `pypi`
     permissions:
       contents: write
       id-token: write
@@ -152,7 +153,11 @@ jobs:
         if: ${{ !cancelled() && env.NPM_TOKEN != '' }}
         run: |
           echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-          npm publish ./dist/syncmachine-reportdesigner-*.tgz --access public
+          # npm now routes automation tokens through staged publishing: this uploads the version to a
+          # staging queue; approve it on npmjs.com (Staged Packages tab, needs your 2FA) to make it public.
+          npm install -g npm@latest
+          npm --version
+          npm stage publish ./dist/syncmachine-reportdesigner-*.tgz --access public
       - name: NuGet login (trusted publishing, no stored key)
         id: nuget-login
         if: ${{ !cancelled() && vars.NUGET_USER != '' }}

@@ -205,3 +205,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.4.3 — publish fixes
 
 - npm publish path is `./dist/...` (npm treated `dist/x.tgz` as a GitHub repo); each registry step now runs even if another failed.
+
+## 0.4.4 — registry publishing
+
+- npm: CI uses `npm stage publish` (npm now requires staged publishing for automation tokens); approve the staged version on npmjs.com.
+- PyPI: publish job declares `environment: pypi` to match the registered trusted publisher.
