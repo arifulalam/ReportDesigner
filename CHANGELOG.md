@@ -201,3 +201,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - npm package renamed `@syncmachine/reportdesigner` (the npm organization is `syncmachine`; a scope must match an organization you own).
 - NuGet publishes through trusted publishing (`NuGet/login`, variable `NUGET_USER`); the `NUGET_API_KEY` secret remains a fallback.
+
+## 0.4.3 — publish fixes
+
+- npm publish path is `./dist/...` (npm treated `dist/x.tgz` as a GitHub repo); each registry step now runs even if another failed.

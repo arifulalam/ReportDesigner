@@ -149,23 +149,23 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
       - name: npm
-        if: env.NPM_TOKEN != ''
+        if: ${{ !cancelled() && env.NPM_TOKEN != '' }}
         run: |
           echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-          npm publish dist/syncmachine-reportdesigner-*.tgz --access public
+          npm publish ./dist/syncmachine-reportdesigner-*.tgz --access public
       - name: NuGet login (trusted publishing, no stored key)
         id: nuget-login
-        if: vars.NUGET_USER != ''
+        if: ${{ !cancelled() && vars.NUGET_USER != '' }}
         uses: NuGet/login@v1
         with:
           user: ${{ vars.NUGET_USER }}
       - name: NuGet
-        if: vars.NUGET_USER != '' || env.NUGET_API_KEY != ''
+        if: ${{ !cancelled() && (vars.NUGET_USER != '' || env.NUGET_API_KEY != '') }}
         env:
           NUGET_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || env.NUGET_API_KEY }}
         run: dotnet nuget push "dist/*.nupkg" --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
       - name: PyPI (trusted publishing)
-        if: vars.PUBLISH_PYPI == 'true'
+        if: ${{ !cancelled() && vars.PUBLISH_PYPI == 'true' }}
         uses: pypa/gh-action-pypi-publish@release/v1
         with: { packages-dir: dist/, skip-existing: true }
 
