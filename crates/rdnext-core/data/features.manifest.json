@@ -352,7 +352,7 @@
     "layout.suppress-duplicates": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Suppress if duplicated"
     },
     "layout.page-number-reset": {

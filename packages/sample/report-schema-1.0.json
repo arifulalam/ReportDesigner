@@ -560,6 +560,9 @@
         "suppressIf": {
           "type": "string"
         },
+        "suppressIfDuplicated": {
+          "type": "boolean"
+        },
         "text": {
           "type": "string"
         },

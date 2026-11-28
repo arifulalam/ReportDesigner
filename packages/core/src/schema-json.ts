@@ -224,6 +224,7 @@ export const REPORT_SCHEMA_V1 = {
           },
         },
         suppressIf: { type: 'string' },
+        suppressIfDuplicated: { type: 'boolean' },
         // type-specific (validated loosely here; strict per-type via oneOf later)
         text: { type: 'string' },
         value: { type: 'string' },

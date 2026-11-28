@@ -42,6 +42,19 @@ try {
     assert.equal(await page.getByTestId('p-value').inputValue(), '{InvoiceNo}');
   });
 
+  await t('"hide if same as previous row" is stored on a field', async () => {
+    await page.getByText('Conditions').first().click();
+    await page.getByTestId('p-suppress-dup').check();
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"suppressIfDuplicated": true'));
+    await page.getByTestId('side-props').click();
+    await page.getByText('Conditions').first().click();   // the panel remounts collapsed
+    await page.getByTestId('p-suppress-dup').uncheck();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('suppressIfDuplicated'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('arrow keys nudge; one undo reverts the whole burst', async () => {
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Shift+ArrowDown');

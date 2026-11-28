@@ -14,7 +14,7 @@ Dry run without publishing: Actions → release → Run workflow (default versio
 
 | Registry | What to set up |
 |---|---|
-| npm (`@syncmachine/reportdesigner`) | create the `@reportdesigner` organisation on npmjs.com, add an automation token as the repository secret `NPM_TOKEN` |
+| npm (`@syncmachine/reportdesigner`) | create the `syncmachine` organisation on npmjs.com (the package scope must match an organisation you own); CI uses `npm stage publish`, so approve each staged version on npmjs.com with 2FA, add an automation token as the repository secret `NPM_TOKEN` |
 | NuGet (`ReportDesigner`) | trusted publishing: nuget.org → your name → Trusted Publishing → add policy (repository owner `arifulalam`, repository `ReportDesigner`, workflow `release.yml`); then add the repository **variable** `NUGET_USER` = your nuget.org profile name (not email). An `NUGET_API_KEY` secret still works as a fallback |
 | PyPI (`reportdesigner`) | on pypi.org add a *trusted publisher* (owner `arifulalam`, repository `ReportDesigner`, workflow `release.yml`), then set the repository variable `PUBLISH_PYPI` to `true` |
 | Maven Central (`io.github.arifulalam:reportdesigner`) | central.sonatype.com (sign in with GitHub; the `io.github.arifulalam` namespace is verified automatically) -> Generate User Token -> secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`; a GPG key published to keyserver.ubuntu.com -> secrets `MAVEN_GPG_PRIVATE_KEY`, `MAVEN_GPG_PASSPHRASE`. After the `maven` job, click **Publish** at central.sonatype.com/publishing |
@@ -32,7 +32,7 @@ Do these in order; each takes minutes except the Maven namespace.
    - PyPI `reportdesigner`: free at the time of checking. Register it by publishing, or create the *pending trusted publisher* first (below).
    - npm `@reportdesigner/*`: no package exists, but a scope can only be claimed by creating the organisation, so do that now (free for public packages).
    - NuGet `ReportDesigner`: could not be checked automatically. Open `https://www.nuget.org/packages/ReportDesigner`; if it is taken, rename the package id in `dotnet/src/ReportDesigner/ReportDesigner.csproj` (for example `ReportDesigner.Net` or a prefix you reserve) before tagging, because ids cannot be changed after publishing.
-   3. **npm**: create the `reportdesigner` organisation, create an *automation* token (Granular token, publish rights to the org's packages), store it as the repository secret `NPM_TOKEN`.
+   3. **npm**: create the `syncmachine` organisation, create a granular token (Granular token, publish rights to the org's packages), store it as the repository secret `NPM_TOKEN`.
 4. **NuGet**: set up the trusted-publishing policy and the `NUGET_USER` variable (see the table).
 5. **PyPI**: pypi.org → Publishing → *Add a pending publisher*: project `reportdesigner`, owner `arifulalam`, repository `ReportDesigner`, workflow `release.yml`, environment blank. Then set the repository variable `PUBLISH_PYPI` to `true` (Settings → Secrets and variables → Actions → Variables).
 6. **crates.io**: add `CARGO_REGISTRY_TOKEN` (see the table). The first publish of a name claims it, so confirm `reportdesigner` and `rdnext-core` are free. Rename in `crates/*/Cargo.toml` if not.

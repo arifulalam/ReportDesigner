@@ -47,6 +47,12 @@ Ready-made providers handle the common case. For `sql` sources they all follow t
 Prefer `memory` sources when your application already loaded the data (ORM, API): you control paging, security and caching,
 and the request is self-contained and reproducible.
 
+## Hiding repeated values
+
+A field item can have `"suppressIfDuplicated": true` (designer: *Conditions > Hide if same as previous row*). The value is hidden when it
+equals the same item's value in the previous row of the same section, which gives the familiar "customer name only on the first line"
+layout. It starts afresh at every group header, and an empty value equals another empty value. Empty space is left where the value was.
+
 ## Parameters
 
 Report parameters (`?Region` in expressions, `@Region` in SQL) have declared types and defaults in the report.

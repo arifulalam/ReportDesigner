@@ -74,6 +74,7 @@ export function featuresUsedBy(
     if (it.type === 'chart') used.add(CHART_FEATURES[(it as ChartItem).chartType]);
     else used.add(ITEM_FEATURES[it.type]);
     if (it.conditional?.length) used.add('format.conditional');
+    if (it.suppressIfDuplicated) used.add('layout.suppress-duplicates');
     if (it.type === 'subreport') {
       const ref = (it as SubreportItem).report;
       const sub = typeof ref === 'string' ? resolve?.(ref) : ref;

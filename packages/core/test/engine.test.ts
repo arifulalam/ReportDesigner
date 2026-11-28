@@ -111,3 +111,22 @@ test('pagination: pages are numbered and totals are consistent', async () => {
   assert.equal(p.pages.length, p.totalPages);
   p.pages.forEach((pg, i) => assert.equal(pg.number, i + 1));
 });
+
+test('suppressIfDuplicated hides repeated values and starts afresh at every group header', async () => {
+  const rows = [
+    { G: 'a', V: 1, N: 'x' }, { G: 'a', V: 1, N: 'y' }, { G: 'a', V: 2, N: 'z' },
+    { G: 'b', V: 2, N: 'p' }, { G: 'b', V: 2, N: 'q' }, { G: 'b', V: null, N: 'r' }, { G: 'b', V: undefined, N: 's' },
+  ];
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    groups: [{ field: 'G', header: { height: 10, items: [] } }],
+    sections: { details: { height: 12, items: [
+      { type: 'field', value: 'V', x: 0, y: 0, width: 40, height: 12, suppressIfDuplicated: true },
+      { type: 'field', value: 'N', x: 50, y: 0, width: 40, height: 12 },
+    ] } },
+  } as unknown as ReportDef;
+  const r = await layout(def, { memoryData: { d: rows } });
+  const shown = r.bands.filter(b => b.type === 'details').map(b => b.items.map(mi => (mi.item as { value: string }).value).join(','));
+  // a: 1 shown, 1 hidden, 2 shown | b (group header resets): 2 shown, 2 hidden, null shown, undefined hidden (null == undefined)
+  assert.deepEqual(shown, ['V,N', 'N', 'V,N', 'V,N', 'N', 'V,N', 'N']);
+});

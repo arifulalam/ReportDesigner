@@ -136,6 +136,16 @@ cases.push({
   } as unknown as ReportDef,
   memoryData: { d: rowsMixed },
 });
+cases.push({
+  name: 'suppress-if-duplicated',
+  report: {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sort: [{ field: 'Dept', direction: 'asc' }, { field: 'Year', direction: 'asc' }],
+    groups: [{ field: 'Dept', name: 'D', header: { height: 14, items: [t('Dept {Groups.D}'), f('Year', 120, { suppressIfDuplicated: true })] } }],
+    sections: { details: { height: 12, items: [f('Dept', 0, { suppressIfDuplicated: true }), f('Year', 60, { suppressIfDuplicated: true }), f('Name', 120), f('Score', 180, { suppressIfDuplicated: true })] } },
+  } as unknown as ReportDef,
+  memoryData: { d: [...rowsMixed, { Dept: 'B', Year: 2025, N: 4, Name: 'q', Score: 0 }, { Dept: 'B', Year: 2025, N: 5, Name: 'r', Score: null }, { Dept: 'B', Year: 2025, N: 6, Name: 's', Score: undefined }] },
+});
 const many = Array.from({ length: 140 }, (_, i) => ({ G: 'g' + (i % 5), V: (i * 37) % 101, Name: 'Item ' + i }));
 cases.push({
   name: 'pagination-many-rows',

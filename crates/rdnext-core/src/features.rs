@@ -67,6 +67,7 @@ fn walk_item(it: &Item, resolve: Option<Resolver<'_>>, used: &mut BTreeSet<Strin
         }
     }
     if it.base().conditional.as_ref().is_some_and(|c| !c.is_empty()) { used.insert("format.conditional".into()); }
+    if it.base().suppress_if_duplicated == Some(true) { used.insert("layout.suppress-duplicates".into()); }
 }
 
 fn walk_section(s: &Option<Section>, resolve: Option<Resolver<'_>>, used: &mut BTreeSet<String>) {

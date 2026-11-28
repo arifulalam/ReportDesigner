@@ -33,7 +33,7 @@ impl BandType {
 }
 
 /// which section of the owning definition a band was built from
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SectionRef { ReportHeader, PageHeader, ReportFooter, PageFooter, Details, GroupHeader(usize), GroupFooter(usize) }
 
 #[derive(Clone)]
@@ -322,5 +322,31 @@ fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String,
     }
 
     emit(&mut bands, BandType::ReportFooter, SectionRef::ReportFooter, secs.report_footer.as_ref(), &report_ctx, none, None)?;
+    suppress_duplicates(&def, &mut bands);
     Ok(LayoutResult { bands, parameters, row_count: rows_arc.len(), def })
+}
+
+/// Field items with `suppressIfDuplicated` disappear when their value equals the same item's value in the previous band of the
+/// same section; every group header starts afresh (mirrors the TypeScript reference).
+fn suppress_duplicates(def: &Arc<ReportDef>, bands: &mut [Band]) {
+    let probe = LayoutResult { bands: vec![], parameters: IndexMap::new(), row_count: 0, def: def.clone() };
+    let wants = |b: &Band, mi: &MaterializedItem| -> bool {
+        matches!(probe.item(b, mi), Some(it @ Item::Field { .. }) if it.base().suppress_if_duplicated == Some(true))
+    };
+    let mut last: std::collections::HashMap<(SectionRef, usize), Value> = std::collections::HashMap::new();
+    for b in bands.iter_mut() {
+        if b.kind == BandType::GroupHeader { last.clear(); }
+        if !b.items.iter().any(|mi| wants(b, mi)) { continue; }
+        let section = b.section;
+        let old = std::mem::take(&mut b.items);
+        let mut kept = Vec::with_capacity(old.len());
+        for mi in old {
+            let Some(Item::Field { value, .. }) = probe.section(section).and_then(|s| s.items.get(mi.index)).filter(|it| it.base().suppress_if_duplicated == Some(true)) else { kept.push(mi); continue };
+            let v = match crate::expression::evaluate(value, &mi.ctx) { Ok(v) => v, Err(_) => { kept.push(mi); continue } };
+            let dup = last.get(&(section, mi.index)).is_some_and(|prev| (prev.is_nullish() && v.is_nullish()) || compare_values(prev, &v) == 0);
+            last.insert((section, mi.index), v);
+            if !dup { kept.push(mi); }
+        }
+        b.items = kept;
+    }
 }

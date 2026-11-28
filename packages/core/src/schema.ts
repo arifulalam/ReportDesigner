@@ -97,6 +97,8 @@ interface ItemBase {
   conditional?: { expression: string; style: Style }[];
   /** suppression condition — hide when truthy */
   suppressIf?: string;
+  /** field items only: hide the value when it equals the previous row's value in the same section (Crystal "Suppress if duplicated"); the memory resets at every group header */
+  suppressIfDuplicated?: boolean;
 }
 
 export interface TextItem extends ItemBase { type: 'text'; text: string; }

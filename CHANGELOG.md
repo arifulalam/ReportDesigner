@@ -230,3 +230,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - Designer can be embedded in an iframe and driven with `postMessage` (`rd:load`, `rd:get`, `rd:change`, `rd:save`, ...). Helper `embed-client.js` (`ReportDesignerFrame`), demo page `embed-demo.html`, guide `docs/embed.md`. Origin-restricted (`?origin=`), Save posts to the host instead of downloading. Tested end to end.
 - CI: runs on pushes to `main` and pull requests only (tags are covered by the release workflow), skips documentation-only changes, cancels superseded runs, caches Rust builds, installs wasm-pack from a binary, and runs the Windows/macOS legs only from manual dispatch.
+
+## 0.5.1 — Suppress if duplicated
+
+- Field items accept `suppressIfDuplicated`: the value is hidden when it equals the previous row's value in the same section; restarts at every group header. Implemented in the TypeScript reference and the Rust engine (shared conformance case `suppress-if-duplicated`, HTML/PDF identical), feature key `layout.suppress-duplicates` now `implemented`, designer checkbox, JSON Schema updated.

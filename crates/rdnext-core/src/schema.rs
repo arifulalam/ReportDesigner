@@ -113,6 +113,8 @@ pub struct ItemBase {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub style: Option<Style>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub conditional: Option<Vec<Conditional>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub suppress_if: Option<String>,
+    /// field items only: hide the value when it equals the previous row's value in the same section
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub suppress_if_duplicated: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

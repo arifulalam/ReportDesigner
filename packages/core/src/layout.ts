@@ -328,5 +328,27 @@ function buildLayout(
 
   for (const b of emitSection('reportFooter', def.sections.reportFooter, reportScopeCtx, {}, opts, depth)) bands.push(b);
 
+  suppressDuplicates(bands);
   return { bands, parameters, rowCount: rows.length, def };
+}
+
+/**
+ * Field items with `suppressIfDuplicated` disappear when their value equals the value of the same item in the previous band of
+ * the same section; every group header starts afresh (the value is shown again for a new group).
+ */
+function suppressDuplicates(bands: Band[]): void {
+  const last = new Map<object, unknown>();
+  for (const b of bands) {
+    if (b.type === 'groupHeader') last.clear();
+    if (!b.items.some(mi => mi.item.type === 'field' && mi.item.suppressIfDuplicated)) continue;
+    b.items = b.items.filter(mi => {
+      const it = mi.item;
+      if (it.type !== 'field' || !it.suppressIfDuplicated) return true;
+      let v: unknown;
+      try { v = evaluate(it.value, mi.ctx); } catch { return true; }
+      const had = last.has(it), prev = last.get(it);
+      last.set(it, v);
+      return !(had && ((prev == null && v == null) || compareValues(prev, v) === 0));
+    });
+  }
 }

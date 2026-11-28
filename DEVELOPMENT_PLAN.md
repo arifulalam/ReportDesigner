@@ -171,7 +171,7 @@ Licence: **Apache-2.0** for the public core. Community is free; Pro and Enterpri
 
 A feature audit against Crystal Reports, SSRS, JasperReports, List & Label and similar engines found 158 features: 11 in the prototype, 42 in plan, 33 partial, **72 missing from this plan**. The full table with tiers lives in the "Feature inventory" tab of the ReportDesigner doc. The must-have additions, in priority order:
 
-- [ ] Page control: repeat group/table headers, print-at-bottom sections, multi-column layout, label sheets, suppress-if-duplicated, page numbers that reset per group
+- [ ] Page control: repeat group/table headers, print-at-bottom sections, multi-column layout, label sheets, page numbers that reset per group  (suppress-if-duplicated: done in step 40)
 - [ ] Grouping depth: group on date intervals and ranges, group selection (after-grouping filter), sort groups by aggregate, running totals with reset rules
 - [ ] Regional formatting: locale-aware currency and digit grouping (including 12,34,567), native digits, time zones, number-to-words
 - [ ] Navigation: hyperlinks, bookmarks, drill-through, toggle visibility
@@ -287,3 +287,4 @@ Still open:
 - Exact first premium set (the manifest lists suggested defaults: Word/PowerPoint export, PDF/A, tagged PDF, white-label designer, AI authoring, row-level security, report server).
 - OEM licence terms for the white-label designer.
 - Where the private `pro` repository and licence-key issuing live.
+- [x] Step 40 — Suppress if duplicated (field items), engine and designer; embed API and cheaper CI (steps 39); publishing fixes (steps 33-38)
