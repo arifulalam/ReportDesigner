@@ -340,7 +340,7 @@
     "layout.repeat-header": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Repeat group/table headers on every page"
     },
     "layout.print-at-bottom": {

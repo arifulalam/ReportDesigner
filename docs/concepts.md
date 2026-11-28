@@ -53,6 +53,12 @@ A field item can have `"suppressIfDuplicated": true` (designer: *Conditions > Hi
 equals the same item's value in the previous row of the same section, which gives the familiar "customer name only on the first line"
 layout. It starts afresh at every group header, and an empty value equals another empty value. Empty space is left where the value was.
 
+## Repeating group headers
+
+Set `"repeatHeader": true` on a group (designer: the ↻ box next to the group) and its header band is printed again at the top of every
+page the group continues onto, so long groups never lose their heading. With nested groups the outer headers come first. A group
+whose own header starts the page is not doubled.
+
 ## Parameters
 
 Report parameters (`?Region` in expressions, `@Region` in SQL) have declared types and defaults in the report.

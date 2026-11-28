@@ -134,6 +134,10 @@ export function paginate(result: LayoutResult): PaginateResult {
     if (current.length) { pages.push({ number: pages.length + 1, bands: current }); current = []; used = 0; }
   };
 
+  // groups whose header is open (printed, footer not yet reached); those flagged repeatHeader are printed again on every new page
+  let open: Band[] = [];
+  const repeats = (hb: Band) => result.def.groups?.find(g => (g.name ?? g.field) === hb.groupName)?.repeatHeader === true;
+
   for (let i = 0; i < content.length; i++) {
     const b = content[i];
     const h = heights.get(b)!;
@@ -146,8 +150,19 @@ export function paginate(result: LayoutResult): PaginateResult {
 
     if (used + needed > usable && current.length) flush();
 
+    if (!current.length && pages.length) {
+      // a new page: repeat the headers of the groups we are still inside (outer groups only when b opens a new inner group)
+      for (const hb of open) {
+        if (!repeats(hb)) continue;
+        if (b.type === 'groupHeader' && (hb.groupLevel ?? 0) >= (b.groupLevel ?? 0)) continue;
+        current.push(hb); used += heights.get(hb)!;
+      }
+    }
+
     current.push(b);
     used += h;
+    if (b.type === 'groupHeader') open = [...open.filter(x => (x.groupLevel ?? 0) < (b.groupLevel ?? 0)), b];
+    else if (b.type === 'groupFooter') open = open.filter(x => (x.groupLevel ?? 0) < (b.groupLevel ?? 0));
 
     if (b.section.newPageAfter) flush();
   }

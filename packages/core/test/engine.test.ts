@@ -130,3 +130,25 @@ test('suppressIfDuplicated hides repeated values and starts afresh at every grou
   // a: 1 shown, 1 hidden, 2 shown | b (group header resets): 2 shown, 2 hidden, null shown, undefined hidden (null == undefined)
   assert.deepEqual(shown, ['V,N', 'N', 'V,N', 'V,N', 'N', 'V,N', 'N']);
 });
+
+test('repeatHeader prints the group header again on every page the group continues onto', async () => {
+  const rows = Array.from({ length: 120 }, (_, i) => ({ G: i < 70 ? 'a' : 'b', N: i }));
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: { details: { height: 14, items: [{ type: 'field', value: 'N', x: 0, y: 0, width: 50, height: 14 }] } },
+    groups: [{ field: 'G', name: 'G', repeatHeader: true, header: { height: 16, items: [{ type: 'text', text: 'H', x: 0, y: 0, width: 20, height: 16 }] } }],
+  } as unknown as ReportDef;
+  const pages = paginate(await layout(def, { memoryData: { d: rows } })).pages;
+  assert.ok(pages.length >= 3);
+  // group a continues across pages 1-2 (and maybe 3): every page that holds a's rows starts with its header
+  assert.equal(pages[0].bands[0].type, 'groupHeader');
+  assert.equal(pages[1].bands[0].type, 'groupHeader');
+  assert.equal(pages[1].bands[0].groupValue, 'a');
+  // page 2 holds the repeated header of a, then b's own header: each group header at most once per page
+  for (const p of pages) { const v = p.bands.filter(b => b.type === 'groupHeader').map(b => b.groupValue); assert.equal(new Set(v).size, v.length); }
+  assert.deepEqual(pages[1].bands.filter(b => b.type === 'groupHeader').map(b => b.groupValue), ['a', 'b']);
+  assert.equal(pages[2].bands[0].groupValue, 'b');
+  const off = { ...def, groups: [{ ...def.groups![0], repeatHeader: false }] } as unknown as ReportDef;
+  assert.equal(paginate(await layout(off, { memoryData: { d: rows } })).pages[1].bands[0].type, 'details');
+});

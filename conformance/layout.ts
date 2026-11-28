@@ -162,6 +162,23 @@ cases.push({
   } as unknown as ReportDef,
   memoryData: { d: many },
 });
+const spans = Array.from({ length: 90 }, (_, i) => ({ Region: i < 50 ? 'North' : 'South', City: 'C' + (i % 9), N: i, Name: 'Row ' + i }));
+cases.push({
+  name: 'repeat-group-header',
+  report: {
+    version: '1.0', name: 'Repeat', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      pageHeader: { height: 20, items: [t('Page {PageNum()}/{TotalPages()}')] },
+      details: { height: 14, items: [f('Name'), f('N', 120)] },
+    },
+    groups: [
+      { field: 'Region', name: 'R', repeatHeader: true, header: { height: 18, items: [t('Region {Groups.R}')] }, footer: { height: 16, items: [t('end region')] } },
+      { field: 'City', name: 'C', repeatHeader: true, header: { height: 14, items: [t('  City {Groups.C}')] } },
+    ],
+  } as unknown as ReportDef,
+  memoryData: { d: spans },
+});
 cases.push({
   name: 'text-growth-padding',
   report: {

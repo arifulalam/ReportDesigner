@@ -221,6 +221,8 @@ pub struct GroupDef {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub sort: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub keep_together: Option<bool>,
+    /// print the group header again at the top of every page the group continues onto
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub repeat_header: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub top_n: Option<TopN>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub header: Option<Section>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub footer: Option<Section>,

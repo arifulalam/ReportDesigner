@@ -173,6 +173,19 @@ try {
     assert.equal(await page.locator('[data-testid^="band-group:"]').count(), before + 2);
   });
 
+  await t('a group can repeat its header on every page', async () => {
+    const box0 = page.getByTestId('g-repeat-0');
+    assert.equal(await box0.isChecked(), false);
+    await box0.check();
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"repeatHeader": true'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('g-repeat-0').uncheck();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('repeatHeader'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('page orientation changes the page width', async () => {
     const w0 = (await box(page.locator('.page'))).width;
     await page.getByTestId('p-orient').selectOption('landscape');

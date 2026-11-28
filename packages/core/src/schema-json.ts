@@ -148,6 +148,7 @@ export const REPORT_SCHEMA_V1 = {
         name: { type: 'string' },
         sort: { enum: ['asc', 'desc'] },
         keepTogether: { type: 'boolean' },
+        repeatHeader: { type: 'boolean' },
         topN: {
           type: 'object',
           required: ['n', 'aggregate'],

@@ -234,3 +234,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.1 — Suppress if duplicated
 
 - Field items accept `suppressIfDuplicated`: the value is hidden when it equals the previous row's value in the same section; restarts at every group header. Implemented in the TypeScript reference and the Rust engine (shared conformance case `suppress-if-duplicated`, HTML/PDF identical), feature key `layout.suppress-duplicates` now `implemented`, designer checkbox, JSON Schema updated.
+
+## 0.5.2 — Repeat group header on each page
+
+- Groups accept `repeatHeader`: the header band is printed again at the top of every page the group continues onto (outer groups first, never doubled). TypeScript reference and Rust engine, shared conformance case `repeat-group-header` (HTML and PDF identical), feature `layout.repeat-header` implemented, designer checkbox, JSON Schema.

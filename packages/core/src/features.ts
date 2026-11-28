@@ -99,6 +99,7 @@ export function featuresUsedBy(
     if (d.groups?.length) used.add('layout.groups');
     for (const g of d.groups ?? []) {
       if (g.topN) used.add('layout.group-topn');
+      if (g.repeatHeader) used.add('layout.repeat-header');
       walkSection(g.header); walkSection(g.footer);
     }
   };

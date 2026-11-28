@@ -92,6 +92,7 @@ fn walk_def(d: &ReportDef, resolve: Option<Resolver<'_>>, used: &mut BTreeSet<St
     if d.groups.as_ref().is_some_and(|g| !g.is_empty()) { used.insert("layout.groups".into()); }
     for g in d.groups.iter().flatten() {
         if g.top_n.is_some() { used.insert("layout.group-topn".into()); }
+        if g.repeat_header == Some(true) { used.insert("layout.repeat-header".into()); }
         walk_section(&g.header, resolve, used);
         walk_section(&g.footer, resolve, used);
     }

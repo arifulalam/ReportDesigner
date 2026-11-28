@@ -223,6 +223,7 @@ function ReportProps({ s, dispatch, fields }: P) {
           <div className="listrow" key={i}>
             <Pick value={g.field} options={['', ...names, ...(g.field && !names.includes(g.field) ? [g.field] : [])]} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { field: v, name: v }))} />
             <Pick value={g.sort ?? 'asc'} options={['asc', 'desc']} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { sort: v }))} />
+            <label className="mini" title="Repeat this group's header at the top of every page the group continues onto"><input type="checkbox" data-testid={`g-repeat-${i}`} checked={!!g.repeatHeader} onChange={(e) => edit(dispatch, (d) => updateGroup(d, i, { repeatHeader: e.target.checked ? true : undefined }))} />↻</label>
             <button className="mini danger" title="Remove group" onClick={() => edit(dispatch, (d) => removeGroup(d, i))}>✕</button>
           </div>
         ))}

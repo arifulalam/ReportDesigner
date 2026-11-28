@@ -344,6 +344,9 @@
         "keepTogether": {
           "type": "boolean"
         },
+        "repeatHeader": {
+          "type": "boolean"
+        },
         "topN": {
           "type": "object",
           "required": [

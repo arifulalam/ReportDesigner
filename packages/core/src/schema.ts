@@ -190,6 +190,8 @@ export interface GroupDef {
   sort?: 'asc' | 'desc';
   /** keep whole group on one page if it fits */
   keepTogether?: boolean;
+  /** print the group header again at the top of every page the group continues onto (Crystal "Repeat group header on each page") */
+  repeatHeader?: boolean;
   /** top-N filtering e.g. { n: 5, aggregate: "Sum(Amount)", otherLabel: "Others" } */
   topN?: { n: number; aggregate: string; otherLabel?: string };
   header?: Section;

@@ -95,6 +95,12 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
     let flush = |current: &mut Vec<usize>, used: &mut f64, pages: &mut Vec<Page>| {
         if !current.is_empty() { let n = pages.len() + 1; pages.push(Page { number: n, bands: std::mem::take(current), page_header: None, page_footer: None }); *used = 0.0; }
     };
+    // groups whose header is open (printed, footer not yet reached); those flagged repeatHeader are printed again on every new page
+    let mut open: Vec<(usize, usize)> = vec![];   // (group level, band index of its header)
+    let height_of: std::collections::HashMap<usize, f64> = content.iter().copied().zip(heights.iter().copied()).collect();
+    let repeats = |hb: &Band| -> bool {
+        result.def.groups.iter().flatten().find(|g| Some(g.name.clone().unwrap_or_else(|| g.field.clone())) == hb.group_name).and_then(|g| g.repeat_header).unwrap_or(false)
+    };
     for (k, &bi) in content.iter().enumerate() {
         let b = &result.bands[bi];
         let h = heights[k];
@@ -102,8 +108,21 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
         if section.is_some_and(|s| s.new_page_before == Some(true)) && !current.is_empty() { flush(&mut current, &mut used, &mut pages); }
         let pair = if must_pair(b) { heights.get(k + 1).copied().unwrap_or(0.0) } else { 0.0 };
         if used + (h + pair) > usable && !current.is_empty() { flush(&mut current, &mut used, &mut pages); }
+        if current.is_empty() && !pages.is_empty() {
+            for &(level, hi) in &open {
+                if !repeats(&result.bands[hi]) { continue; }
+                if b.kind == BandType::GroupHeader && level >= b.group_level.unwrap_or(0) { continue; }
+                current.push(hi);
+                used += height_of[&hi];
+            }
+        }
         current.push(bi);
         used += h;
+        match b.kind {
+            BandType::GroupHeader => { let l = b.group_level.unwrap_or(0); open.retain(|&(x, _)| x < l); open.push((l, bi)); }
+            BandType::GroupFooter => { let l = b.group_level.unwrap_or(0); open.retain(|&(x, _)| x < l); }
+            _ => {}
+        }
         if section.is_some_and(|s| s.new_page_after == Some(true)) { flush(&mut current, &mut used, &mut pages); }
     }
     flush(&mut current, &mut used, &mut pages);
