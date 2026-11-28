@@ -1,17 +1,17 @@
-# dev.reportdesigner:reportdesigner (Java)
+# io.github.arifulalam:reportdesigner (Java)
 
 Render **ReportDesigner** reports to PDF, HTML, Excel and Word from Java, Kotlin or Scala: Spring Boot, Jakarta EE and desktop apps. The native Rust engine is called through JNA and is carried in the jar.
 
 ```xml
 <dependency>
-  <groupId>dev.reportdesigner</groupId>
+  <groupId>io.github.arifulalam</groupId>
   <artifactId>reportdesigner</artifactId>
   <version>0.4.5</version>
 </dependency>
 ```
 Java 8 or newer. Windows, Linux (x64, arm64) and macOS.
 
-> Maven Central publishing is being set up. Until it is live, download `reportdesigner-<version>.jar` from the [GitHub releases](https://github.com/arifulalam/ReportDesigner/releases) and add it (plus `net.java.dev.jna:jna`) to your build. The coordinates may change to `io.github.arifulalam`.
+> Published to Maven Central under the namespace `io.github.arifulalam`. (Java package names inside the jar stay `dev.reportdesigner`.)
 
 ## Quick start
 

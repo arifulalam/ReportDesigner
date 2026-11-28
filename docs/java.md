@@ -1,21 +1,19 @@
 # Java, Kotlin, Scala (JVM)
 
-Library `dev.reportdesigner:reportdesigner` (Java 8+; the snippets below use Java 11+ conveniences such as `Path.of` and `Map.of`). It uses **JNA** to call the native library, which the jar carries for
+Library `io.github.arifulalam:reportdesigner` (Java 8+; the snippets below use Java 11+ conveniences such as `Path.of` and `Map.of`). It uses **JNA** to call the native library, which the jar carries for
 Windows, Linux x64/arm64 and macOS; no JNI build step.
 
 ```xml
 <dependency>
-  <groupId>dev.reportdesigner</groupId>
+  <groupId>io.github.arifulalam</groupId>
   <artifactId>reportdesigner</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.6</version>
 </dependency>
 ```
 ```kotlin
-implementation("dev.reportdesigner:reportdesigner:0.3.0")      // Gradle (Kotlin DSL)
+implementation("io.github.arifulalam:reportdesigner:0.4.6")      // Gradle (Kotlin DSL)
 ```
-Maven Central publication is pending; until then download the jar from the GitHub release and install it
-(`mvn install:install-file ...`) or add it as a file dependency. The Maven coordinates may change to `io.github.arifulalam`
-when the namespace is verified; check the release notes.
+Published on Maven Central. The Java packages inside the jar are still `dev.reportdesigner` (`import dev.reportdesigner.ReportEngine;`); only the Maven group id is `io.github.arifulalam`.
 
 ## Minimal use
 

@@ -81,7 +81,7 @@ jobs:
           (cd sdk/python && python -m build --wheel --outdir ../../dist)
           (cd sdk/java && mvn -B -q package -DskipTests && cp target/reportdesigner-*.jar ../../dist/)
           dotnet pack dotnet/src/ReportDesigner -c Release -o dist
-          (cd sdk/php && zip -qr ../../dist/reportdesigner-php-${{ steps.v.outputs.version }}.zip src native composer.json)
+          (cd sdk/php && zip -qr ../../dist/reportdesigner-php-${{ steps.v.outputs.version }}.zip src native composer.json README.md LICENSE)
       - uses: actions/download-artifact@v4
         with: { name: wasm, path: dist }
       - name: Check that the packages really contain every native library
@@ -141,6 +141,7 @@ jobs:
     env:
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+      PHP_REPO_TOKEN: ${{ secrets.PHP_REPO_TOKEN }}
     steps:
       - uses: actions/download-artifact@v4
         with: { name: packages, path: dist }
@@ -169,6 +170,21 @@ jobs:
         env:
           NUGET_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || env.NUGET_API_KEY }}
         run: dotnet nuget push "dist/*.nupkg" --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+      - name: PHP split repository (Packagist watches arifulalam/reportdesigner-php)
+        if: ${{ !cancelled() && env.PHP_REPO_TOKEN != '' }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          git clone "https://x-access-token:${PHP_REPO_TOKEN}@github.com/arifulalam/reportdesigner-php.git" php-repo
+          cd php-repo
+          git checkout -B main
+          git rm -rq . 2>/dev/null || true
+          unzip -q ../dist/reportdesigner-php-*.zip
+          git config user.name "release-bot"
+          git config user.email "release-bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Release ${V}" --allow-empty
+          git tag "v${V}"
+          git push origin main "v${V}"
       - name: PyPI files (only wheels/sdists; dist/ also holds .nupkg, .jar, .tgz)
         if: ${{ !cancelled() && vars.PUBLISH_PYPI == 'true' }}
         run: mkdir pypi-dist && cp dist/*.whl pypi-dist/
@@ -176,6 +192,40 @@ jobs:
         if: ${{ !cancelled() && vars.PUBLISH_PYPI == 'true' }}
         uses: pypa/gh-action-pypi-publish@release/v1
         with: { packages-dir: pypi-dist/, skip-existing: true }
+
+  maven:
+    # Maven Central via the Central Portal. Uploads a signed bundle; the version stays "validated" until you click Publish at
+    # https://central.sonatype.com/publishing (autoPublish is off for safety). Needs the four MAVEN_* secrets.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [verify]
+    runs-on: ubuntu-latest
+    env:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        if: ${{ env.MAVEN_CENTRAL_USERNAME != '' }}
+        with:
+          distribution: temurin
+          java-version: 17
+          server-id: central
+          server-username: MAVEN_CENTRAL_USERNAME
+          server-password: MAVEN_CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      - uses: actions/download-artifact@v4
+        if: ${{ env.MAVEN_CENTRAL_USERNAME != '' }}
+        with: { path: natives, pattern: "native-*" }
+      - name: Stage natives, stamp the version, deploy
+        if: ${{ env.MAVEN_CENTRAL_USERNAME != '' }}
+        run: |
+          node scripts/stage-natives.mjs natives
+          node scripts/set-version.mjs "${GITHUB_REF_NAME#v}"
+          cd sdk/java && mvn -B -P release -DskipTests deploy
 
   crates:
     # crates.io: `rdnext-core` (engine) then `reportdesigner` (the Rust SDK). Always dry-runs; publishes on a tag when CARGO_REGISTRY_TOKEN is set.

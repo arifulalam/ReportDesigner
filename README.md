@@ -19,7 +19,7 @@ SQL Server and SQLite are the first databases; any other source works through yo
 | Node.js | `npm i @syncmachine/reportdesigner` | `new ReportEngine().renderPdf({ report, data })` |
 | Python | `pip install reportdesigner` | `ReportEngine().render_pdf(report, data={...})` |
 | PHP | `composer require reportdesigner/reportdesigner` | `(new ReportEngine())->renderPdf($request)` |
-| Java / Kotlin | `dev.reportdesigner:reportdesigner` | `new ReportEngine().renderPdf(requestJson)` |
+| Java / Kotlin | `io.github.arifulalam:reportdesigner` | `new ReportEngine().renderPdf(requestJson)` |
 | Rust | `cargo add reportdesigner` | `Engine::new().render_pdf(&request)?` |
 
 Packages appear on each registry with the first release; until then use the artifacts of the GitHub release or build from source.

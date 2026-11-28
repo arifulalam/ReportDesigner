@@ -220,3 +220,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Full README for every package (npm, PyPI, NuGet, crates.io x2, Maven, Packagist) with install, quick start, data, fonts, features and links.
 - Package metadata: repository, homepage, keywords, authors, classifiers; `LICENSE` (Apache-2.0 text) added at the repo root and inside each package; NuGet package now carries its README.
 - Docs: removed "until the crates are published" wording.
+
+## 0.4.7 — Maven Central and Packagist publishing
+
+- Java group id is now `io.github.arifulalam` (Java packages unchanged). `maven` release job: signed sources/javadoc/jar bundle uploaded to the Central Portal; you click Publish there.
+- PHP: each release is pushed to `arifulalam/reportdesigner-php` (needs secret `PHP_REPO_TOKEN`), which Packagist watches. The PHP zip now carries README and LICENSE.
