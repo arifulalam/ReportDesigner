@@ -165,6 +165,17 @@ try {
     assert.ok((await num('p-bandh')) >= before + 25, 'height grew');
   });
 
+  await t('a section can be printed at the bottom of its page', async () => {
+    await page.getByTestId('p-bottom').check();
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"printAtBottom": true'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('p-bottom').uncheck();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('printAtBottom'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('adding a group adds group sections', async () => {
     await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
     await page.getByTestId('props-report').waitFor();

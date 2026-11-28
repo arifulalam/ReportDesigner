@@ -144,7 +144,11 @@ fn band_html(result: &LayoutResult, band: &Band, page_width: f64) -> R<String> {
 fn page_html(result: &LayoutResult, page: &Page, content_w: f64) -> R<String> {
     let mut parts: Vec<String> = vec![];
     if let Some(h) = &page.page_header { parts.push(band_html(result, h, content_w)?); }
-    parts.push(page.bands.iter().map(|&i| band_html(result, &result.bands[i], content_w)).collect::<R<Vec<_>>>()?.join("\n"));
+    let last = page.bands.len().saturating_sub(1);
+    parts.push(page.bands.iter().enumerate().map(|(k, &i)| {
+        let gap = if page.gap > 0.0 && k == last { format!("    <div class=\"rdn-gap\" style=\"height:{}pt\"></div>\n", n(page.gap)) } else { String::new() };
+        Ok(format!("{gap}{}", band_html(result, &result.bands[i], content_w)?))
+    }).collect::<R<Vec<_>>>()?.join("\n"));
     if let Some(f) = &page.page_footer { parts.push(band_html(result, f, content_w)?); }
     Ok(format!("  <div class=\"rdn-page\" data-page=\"{}\">\n{}\n  </div>", page.number, parts.join("\n")))
 }

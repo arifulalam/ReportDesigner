@@ -176,6 +176,8 @@ export interface Section {
   keepTogether?: boolean;
   newPageBefore?: boolean;
   newPageAfter?: boolean;
+  /** print this section at the bottom of its page (just above the page footer); the page ends after it */
+  printAtBottom?: boolean;
   /** underlay following sections (watermark/overlay effect) */
   underlayFollowing?: boolean;
   suppressIf?: string;

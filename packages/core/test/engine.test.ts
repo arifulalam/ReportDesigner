@@ -152,3 +152,23 @@ test('repeatHeader prints the group header again on every page the group continu
   const off = { ...def, groups: [{ ...def.groups![0], repeatHeader: false }] } as unknown as ReportDef;
   assert.equal(paginate(await layout(off, { memoryData: { d: rows } })).pages[1].bands[0].type, 'details');
 });
+
+test('printAtBottom pushes a section to the bottom of its page and ends the page', async () => {
+  const rows = [{ N: 1 }, { N: 2 }, { N: 3 }];
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      pageFooter: { height: 20, items: [] },
+      details: { height: 14, items: [{ type: 'field', value: 'N', x: 0, y: 0, width: 50, height: 14 }] },
+      reportFooter: { height: 40, printAtBottom: true, items: [{ type: 'text', text: 'T', x: 0, y: 0, width: 50, height: 40 }] },
+    },
+  } as unknown as ReportDef;
+  const pg = paginate(await layout(def, { memoryData: { d: rows } }));
+  assert.equal(pg.pages.length, 1);
+  // usable = 842 - 60 - 20 = 762; used = 3*14 + 40 = 82 -> gap 680
+  assert.equal(pg.pages[0].gap, 680);
+  assert.equal(pg.pages[0].bands.at(-1)!.type, 'reportFooter');
+  const plain = { ...def, sections: { ...def.sections, reportFooter: { ...def.sections.reportFooter!, printAtBottom: false } } } as unknown as ReportDef;
+  assert.equal(paginate(await layout(plain, { memoryData: { d: rows } })).pages[0].gap, undefined);
+});

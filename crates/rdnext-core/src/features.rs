@@ -74,6 +74,7 @@ fn walk_section(s: &Option<Section>, resolve: Option<Resolver<'_>>, used: &mut B
     let Some(s) = s else { return };
     for it in &s.items { walk_item(it, resolve, used); }
     if s.underlay_following == Some(true) { used.insert("layout.underlay".into()); }
+    if s.print_at_bottom == Some(true) { used.insert("layout.print-at-bottom".into()); }
 }
 
 fn walk_def(d: &ReportDef, resolve: Option<Resolver<'_>>, used: &mut BTreeSet<String>) {

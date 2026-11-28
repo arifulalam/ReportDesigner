@@ -205,6 +205,8 @@ pub struct Section {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub keep_together: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub new_page_before: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub new_page_after: Option<bool>,
+    /// print this section at the bottom of its page; the page ends after it
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub print_at_bottom: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub underlay_following: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub suppress_if: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub style: Option<Style>,

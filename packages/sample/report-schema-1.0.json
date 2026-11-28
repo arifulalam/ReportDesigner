@@ -305,6 +305,9 @@
         "newPageAfter": {
           "type": "boolean"
         },
+        "printAtBottom": {
+          "type": "boolean"
+        },
         "underlayFollowing": {
           "type": "boolean"
         },

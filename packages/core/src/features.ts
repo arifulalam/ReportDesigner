@@ -85,6 +85,7 @@ export function featuresUsedBy(
     if (!s) return;
     for (const it of s.items ?? []) walkItem(it);
     if (s.underlayFollowing) used.add('layout.underlay');
+    if (s.printAtBottom) used.add('layout.print-at-bottom');
   };
   const walkDef = (d: ReportDef) => {
     for (const ds of d.dataSources ?? []) {

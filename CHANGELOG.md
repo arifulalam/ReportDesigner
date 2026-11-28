@@ -238,3 +238,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.2 — Repeat group header on each page
 
 - Groups accept `repeatHeader`: the header band is printed again at the top of every page the group continues onto (outer groups first, never doubled). TypeScript reference and Rust engine, shared conformance case `repeat-group-header` (HTML and PDF identical), feature `layout.repeat-header` implemented, designer checkbox, JSON Schema.
+
+## 0.5.3 — Print at bottom
+
+- Sections accept `printAtBottom`: printed at the bottom of their page (above the page footer), and the page ends after them. TypeScript reference and Rust engine (HTML, PDF, Excel and Word share the same gap), conformance case `print-at-bottom` byte-identical, feature `layout.print-at-bottom` implemented, designer checkbox, JSON Schema.

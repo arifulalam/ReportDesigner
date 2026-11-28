@@ -180,6 +180,21 @@ cases.push({
   memoryData: { d: spans },
 });
 cases.push({
+  name: 'print-at-bottom',
+  report: {
+    version: '1.0', name: 'Bottom', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      pageHeader: { height: 20, items: [t('Page {PageNum()}/{TotalPages()}')] },
+      pageFooter: { height: 18, items: [t('footer')] },
+      details: { height: 14, items: [f('Name'), f('N', 120)] },
+      reportFooter: { height: 40, printAtBottom: true, items: [t('Grand total {Sum(N)}')] },
+    },
+    groups: [{ field: 'Region', name: 'R', header: { height: 16, items: [t('{Groups.R}')] }, footer: { height: 24, printAtBottom: true, items: [t('subtotal {Sum(N)}')] } }],
+  } as unknown as ReportDef,
+  memoryData: { d: [...Array.from({ length: 12 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 5 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i }))] },
+});
+cases.push({
   name: 'text-growth-padding',
   report: {
     version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'inline', rows: [{ A: 'one' }, { A: 'two' }] }],

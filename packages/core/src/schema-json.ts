@@ -133,6 +133,7 @@ export const REPORT_SCHEMA_V1 = {
         keepTogether: { type: 'boolean' },
         newPageBefore: { type: 'boolean' },
         newPageAfter: { type: 'boolean' },
+        printAtBottom: { type: 'boolean' },
         underlayFollowing: { type: 'boolean' },
         suppressIf: { type: 'string' },
         style: { $ref: '#/$defs/style' },

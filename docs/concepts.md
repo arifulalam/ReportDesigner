@@ -59,6 +59,12 @@ Set `"repeatHeader": true` on a group (designer: the ↻ box next to the group) 
 page the group continues onto, so long groups never lose their heading. With nested groups the outer headers come first. A group
 whose own header starts the page is not doubled.
 
+## Printing a section at the bottom of the page
+
+`"printAtBottom": true` on a section (designer: *Print at bottom*) places it at the bottom of the page it falls on, just above the page
+footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
+should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
+
 ## Parameters
 
 Report parameters (`?Region` in expressions, `@Region` in SQL) have declared types and defaults in the report.

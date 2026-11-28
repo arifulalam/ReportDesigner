@@ -346,7 +346,7 @@
     "layout.print-at-bottom": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Print-at-bottom-of-page sections"
     },
     "layout.suppress-duplicates": {

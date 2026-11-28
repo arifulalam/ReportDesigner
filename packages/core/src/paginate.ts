@@ -41,6 +41,8 @@ export function subreportHeight(sub: LayoutResult, _width?: number): number {
 export interface Page {
   number: number;
   bands: Band[];
+  /** extra space (pt) left above the last band when that band is printed at the bottom of the page */
+  gap?: number;
   /** re-materialized page header/footer items with this page's numbering ctx */
   pageHeader?: Band;
   pageFooter?: Band;
@@ -130,8 +132,10 @@ export function paginate(result: LayoutResult): PaginateResult {
   let current: Band[] = [];
   let used = 0;
 
+  let gap = 0;
   const flush = () => {
-    if (current.length) { pages.push({ number: pages.length + 1, bands: current }); current = []; used = 0; }
+    if (current.length) { pages.push({ number: pages.length + 1, bands: current, ...(gap > 0 ? { gap } : {}) }); current = []; used = 0; }
+    gap = 0;
   };
 
   // groups whose header is open (printed, footer not yet reached); those flagged repeatHeader are printed again on every new page
@@ -164,6 +168,7 @@ export function paginate(result: LayoutResult): PaginateResult {
     if (b.type === 'groupHeader') open = [...open.filter(x => (x.groupLevel ?? 0) < (b.groupLevel ?? 0)), b];
     else if (b.type === 'groupFooter') open = open.filter(x => (x.groupLevel ?? 0) < (b.groupLevel ?? 0));
 
+    if (b.section.printAtBottom) { gap = Math.max(0, usable - used); flush(); continue; }
     if (b.section.newPageAfter) flush();
   }
   flush();

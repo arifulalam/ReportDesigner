@@ -304,7 +304,8 @@ pub fn build(result: &LayoutResult) -> R<Scene> {
         let header_h = page.page_header.as_ref().map_or(0.0, section_h);
         if let Some(h) = &page.page_header { w.band(result, h, m.margin_left, m.margin_top, m.content_width, Role::PageHeader, false)?; }
         let mut y = m.margin_top + header_h;
-        for &bi in &page.bands {
+        for (k, &bi) in page.bands.iter().enumerate() {
+            if page.gap > 0.0 && k + 1 == page.bands.len() { y += page.gap; }
             let band = &result.bands[bi];
             let h = band_height(result, band).max(1.0);
             w.band(result, band, m.margin_left, y, m.content_width, Role::Body, false)?;

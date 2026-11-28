@@ -308,7 +308,8 @@ pub fn render_pdf_with_fonts(result: &LayoutResult, fonts: Arc<FontRegistry>) ->
         let header_h = page.page_header.as_ref().and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);
         if let Some(h) = &page.page_header { draw_band(&mut doc, result, h, m.margin_left, top, m.content_width)?; }
         let mut y = top - header_h;
-        for &bi in &page.bands {
+        for (k, &bi) in page.bands.iter().enumerate() {
+            if page.gap > 0.0 && k + 1 == page.bands.len() { y -= page.gap; }
             let band = &result.bands[bi];
             let mut h = band_height(result, band);
             if h <= 0.0 { h = 1.0; }

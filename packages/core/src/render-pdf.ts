@@ -311,7 +311,8 @@ export function renderPdf(result: LayoutResult): Uint8Array {
 
     // flow content bands downward from below header
     let y = topContent - headerH;
-    for (const band of page.bands) {
+    for (const [bi, band] of page.bands.entries()) {
+      if (page.gap && bi === page.bands.length - 1) y -= page.gap;
       let h = bandHeight(band);
       if (h <= 0) h = 1;
       drawBand(doc, band, metrics.margins.left, y, metrics.contentWidth);
