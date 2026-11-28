@@ -225,3 +225,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - Java group id is now `io.github.arifulalam` (Java packages unchanged). `maven` release job: signed sources/javadoc/jar bundle uploaded to the Central Portal; you click Publish there.
 - PHP: each release is pushed to `arifulalam/reportdesigner-php` (needs secret `PHP_REPO_TOKEN`), which Packagist watches. The PHP zip now carries README and LICENSE.
+
+## 0.5.0 — designer embedding API, cheaper CI
+
+- Designer can be embedded in an iframe and driven with `postMessage` (`rd:load`, `rd:get`, `rd:change`, `rd:save`, ...). Helper `embed-client.js` (`ReportDesignerFrame`), demo page `embed-demo.html`, guide `docs/embed.md`. Origin-restricted (`?origin=`), Save posts to the host instead of downloading. Tested end to end.
+- CI: runs on pushes to `main` and pull requests only (tags are covered by the release workflow), skips documentation-only changes, cancels superseded runs, caches Rust builds, installs wasm-pack from a binary, and runs the Windows/macOS legs only from manual dispatch.

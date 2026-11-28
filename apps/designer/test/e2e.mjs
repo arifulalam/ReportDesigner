@@ -309,6 +309,40 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-testid="preview-frame"]')?.getAttribute('srcdoc')?.includes('Ada'));
   });
 
+  // ---- embedding: a host page drives the designer through an iframe ----
+  {
+    const host = await browser.newPage({ viewport: { width: 1500, height: 900 } });
+    const hostErrors = [];
+    host.on('pageerror', (e) => hostErrors.push(String(e)));
+    await host.goto('http://localhost:5199/embed-demo.html');
+    const inner = host.frameLocator('iframe');
+    await inner.getByTestId('canvas').waitFor();
+    step = 'embed';
+    const report = { version: '1.0', name: 'Embedded', pageSetup: { size: 'A4', orientation: 'portrait', margins: { top: 36, right: 36, bottom: 36, left: 36 } }, dataSources: [{ name: 'd', type: 'memory', fields: [{ name: 'A', type: 'string' }] }], sections: { details: { height: 20, items: [{ id: 'f1', type: 'field', x: 0, y: 0, width: 100, height: 18, value: '{A}' }] } } };
+    await host.evaluate((r) => designer.load(r, { data: { d: [{ A: 'x' }] } }), report);
+    await inner.getByTestId('filename').filter({ hasText: 'Embedded' }).waitFor();
+    console.log('ok   embed: host loads a report into the designer');
+    assert.equal(await inner.getByTestId('new').count(), 0, 'hidden buttons are not rendered');
+    assert.equal(await host.evaluate(() => window.lastChange ?? null), null, 'a host load is not echoed back as a change');
+    await inner.locator('[data-testid="band-details"] [data-type="field"]').first().click();
+    await inner.getByTestId('props-item').waitFor();
+    await inner.getByTestId('p-x').fill('7');
+    await host.waitForFunction(() => window.lastChange && window.lastChange.dirty);
+    console.log('ok   embed: edits are reported to the host');
+    const got = await host.evaluate(() => designer.get());
+    assert.equal(got.report.name, 'Embedded');
+    assert.equal(got.report.sections.details.items[0].x, 7);
+    assert.deepEqual(got.data, { d: [{ A: 'x' }] });
+    console.log('ok   embed: host reads the edited report back');
+    await inner.getByTestId('save').click();
+    await host.waitForFunction(() => window.lastSave && window.lastSave.report.sections.details.items[0].x === 7);
+    console.log('ok   embed: Save posts the report to the host instead of downloading');
+    await host.evaluate(() => designer.load({ nope: true }));
+    await host.waitForFunction(() => true);
+    assert.deepEqual(hostErrors, [], 'no errors on the host page');
+    await host.close();
+  }
+
   assert.deepEqual(errors, [], 'no console errors');
   console.log('\nAll designer end-to-end checks passed');
 } catch (e) {

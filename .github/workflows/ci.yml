@@ -1,5 +1,19 @@
 name: ci
-on: [push, pull_request]
+# Cost control (private repos have a monthly minutes quota; Windows counts 2x, macOS 10x):
+#  - runs on pushes to main and on pull requests only (version tags are covered by the release workflow)
+#  - skipped for documentation-only changes and for commits containing [skip ci]
+#  - a newer push cancels the run still in progress
+#  - Windows/macOS legs run only from Actions -> ci -> Run workflow (the release workflow tests every platform anyway)
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', '**/LICENSE']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', '**/LICENSE']
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   rust:
     runs-on: ubuntu-latest
@@ -7,12 +21,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: wasm32-unknown-unknown, components: clippy }
+      - uses: Swatinem/rust-cache@v2
       - run: sudo apt-get update && sudo apt-get install -y fonts-noto-core
       - run: cargo clippy --all-targets -- -D warnings
       - run: RDNEXT_TEST_FONT=/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf cargo test
+      - uses: taiki-e/install-action@v2
+        with: { tool: wasm-pack }
       - name: Build WebAssembly
         run: |
-          cargo install wasm-pack --locked
           bash apps/preview/build.sh
       - uses: actions/upload-artifact@v4
         with: { name: rdnext-wasm, path: apps/preview/pkg }
@@ -26,11 +42,7 @@ jobs:
   native-and-dotnet:
     strategy:
       matrix:
-        include:
-          - { os: ubuntu-latest,  rid: linux-x64, target: x86_64-unknown-linux-gnu,  lib: librdnext.so }
-          - { os: windows-latest, rid: win-x64,   target: x86_64-pc-windows-msvc,    lib: rdnext.dll }
-          - { os: windows-latest, rid: win-x86,   target: i686-pc-windows-msvc,      lib: rdnext.dll }
-          - { os: macos-latest,   rid: osx-arm64, target: aarch64-apple-darwin,      lib: librdnext.dylib }
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[{"os":"ubuntu-latest","rid":"linux-x64","target":"x86_64-unknown-linux-gnu","lib":"librdnext.so"},{"os":"windows-latest","rid":"win-x64","target":"x86_64-pc-windows-msvc","lib":"rdnext.dll"},{"os":"windows-latest","rid":"win-x86","target":"i686-pc-windows-msvc","lib":"rdnext.dll"},{"os":"macos-latest","rid":"osx-arm64","target":"aarch64-apple-darwin","lib":"librdnext.dylib"}]' || '[{"os":"ubuntu-latest","rid":"linux-x64","target":"x86_64-unknown-linux-gnu","lib":"librdnext.so"}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -69,6 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - run: cargo build -p rdnext-capi --release
       - uses: actions/setup-node@v4
         with: { node-version: 22 }

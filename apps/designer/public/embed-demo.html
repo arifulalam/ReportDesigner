@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReportDesigner embed demo</title>
+<style>body{margin:0;font:14px system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{padding:8px 12px;border-bottom:1px solid #ccc;display:flex;gap:12px;align-items:center}#host{min-height:0}#log{font:12px ui-monospace,monospace;color:#555}</style></head>
+<body>
+<header><strong>Host page</strong><button id="get">Get report</button><span id="log" data-testid="log"></span></header>
+<div id="host"></div>
+<script src="./embed-client.js"></script>
+<script>
+  // Demo/test host: the designer is in an iframe, this page only talks to it through ReportDesignerFrame.
+  var log = function (t) { document.getElementById('log').textContent = t; };
+  window.designer = new ReportDesignerFrame('#host', { src: './' });
+  designer.hide(['open', 'new']);
+  designer.onChange = function (e) { window.lastChange = e; log('change: dirty=' + e.dirty + ', name=' + (e.report.name || '')); };
+  designer.onSave = function (d) { window.lastSave = d; log('saved: ' + (d.report.name || '')); };
+  document.getElementById('get').onclick = function () { designer.get().then(function (d) { log('got: ' + (d.report.name || '')); }); };
+</script></body></html>

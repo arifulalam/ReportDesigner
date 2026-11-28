@@ -15,6 +15,7 @@ Start with [Concepts](concepts.md), then open the page for your language:
 | Java, Kotlin, Scala | [Java](java.md) | Spring Boot, Jakarta Servlet, Quarkus / Micronaut, plain `main` |
 | Rust | [Rust](rust.md) | axum, actix-web, CLI tools, async (tokio) |
 | Browser / any web front end | [Browser](browser.md) | WebAssembly engine, hosting the designer, React / Angular / Vue / plain HTML |
+| The designer inside your own app | [Embedding](embed.md) | iframe + `postMessage`: load, change, save, hide buttons; any front end |
 | Go, Ruby, Dart/Flutter, Swift, C/C++, Delphi, ... | [C ABI](c-abi.md) | anything that can call a C library |
 | Writing a new binding | [Adding a language](adding-a-language.md) | the contract every SDK implements |
 

@@ -6,6 +6,7 @@ import { DataPanel, FieldExplorer, JsonPanel, Problems, Toolbox } from './Panels
 import { Preview } from './Preview.tsx';
 import { Properties } from './Properties.tsx';
 import { loadEngine, type Engine } from './engine.ts';
+import { PROTOCOL, createPeer, isEmbedded, type Peer } from './embed.ts';
 import { SAMPLE } from './sample.ts';
 import { emptyReport, initialState, reducer } from './state.ts';
 
@@ -13,6 +14,14 @@ function download(name: string, data: BlobPart, type: string) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function parseReport(j: any): { report: ReportDef; data?: any; params?: any; subreports?: any } {
+  // accept a bare report definition or a render request ({report, data, parameters, subreports})
+  const isReq = j && typeof j === 'object' && j.report && typeof j.report === 'object';
+  const report = (isReq ? j.report : j) as ReportDef;
+  if (!report?.sections || !Array.isArray(report.dataSources)) throw new Error('not a report definition');
+  return { report, data: isReq ? j.data : undefined, params: isReq ? j.parameters : undefined, subreports: isReq ? j.subreports : undefined };
 }
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
@@ -28,6 +37,42 @@ export default function App() {
   const fields = useMemo(() => fieldsFor(def, s.data), [def, s.data]);
 
   useEffect(() => { loadEngine().then(setEngine); }, []);
+
+  // ---- embedding (iframe + postMessage); inert when the designer runs as a normal page ----
+  const embedded = useMemo(isEmbedded, []);
+  const [hide, setHide] = useState<Set<string>>(new Set());
+  const show = (k: string) => !hide.has(k);
+  const peer = useRef<Peer | null>(null);
+  const engineRef = useRef<Engine | null>(null); engineRef.current = engine;
+  const skipNext = useRef(false);   // set while applying a host rd:load, so it is not echoed back as a change
+  const snapshot = () => { const c = sRef.current; return { report: c.h.present, data: c.data, parameters: c.params, subreports: c.subreports, fileName: c.fileName }; };
+  useEffect(() => {
+    if (!embedded) return;
+    const p = createPeer((m: any) => {
+      try {
+        if (m.type === 'rd:load') {
+          const r = parseReport(m);
+          skipNext.current = true;
+          dispatch({ type: 'load', report: r.report, data: r.data, params: r.params, subreports: r.subreports, fileName: typeof m.fileName === 'string' ? m.fileName : undefined });
+        } else if (m.type === 'rd:get') p.post('rd:result', { id: m.id, ...snapshot() });
+        else if (m.type === 'rd:configure') setHide(new Set(Array.isArray(m.hide) ? m.hide.map(String) : []));
+        else if (m.type === 'rd:font' && m.bytes instanceof ArrayBuffer) engineRef.current?.addFont(new Uint8Array(m.bytes));
+      } catch (e) { p.post('rd:error', { id: m.id, message: (e as Error).message }); }
+    });
+    peer.current = p;
+    p.post('rd:ready', { protocol: PROTOCOL });
+    return () => { p.dispose(); peer.current = null; };
+  }, [embedded]);
+  const lastSent = useRef<ReportDef | null>(null);
+  useEffect(() => {
+    if (!embedded || !peer.current) return;
+    if (lastSent.current === null) { lastSent.current = def; return; }   // first render: nothing to report
+    if (lastSent.current === def) return;
+    lastSent.current = def;
+    if (skipNext.current) { skipNext.current = false; return; }
+    const t = setTimeout(() => peer.current?.post('rd:change', { report: def, dirty: canUndo(sRef.current.h) }), 150);
+    return () => clearTimeout(t);
+  }, [def, embedded]);
   useEffect(() => { document.title = `${def.name ?? 'Report'} — ReportDesigner`; }, [def.name]);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 4000); return () => clearTimeout(t); }, [note]);
 
@@ -69,12 +114,8 @@ export default function App() {
   function openFile(file: File) {
     file.text().then((text) => {
       try {
-        const j = JSON.parse(text);
-        // accept a bare report definition or a render request ({report, data, parameters, subreports})
-        const isReq = j && typeof j === 'object' && j.report && typeof j.report === 'object';
-        const report = (isReq ? j.report : j) as ReportDef;
-        if (!report?.sections || !Array.isArray(report.dataSources)) throw new Error('not a report definition');
-        dispatch({ type: 'load', report, data: isReq ? j.data : undefined, params: isReq ? j.parameters : undefined, subreports: isReq ? j.subreports : undefined, fileName: file.name });
+        const p = parseReport(JSON.parse(text));
+        dispatch({ type: 'load', report: p.report, data: p.data, params: p.params, subreports: p.subreports, fileName: file.name });
         setNote(`Opened ${file.name}`);
       } catch (e) { setNote(`Cannot open ${file.name}: ${(e as Error).message}`); }
     });
@@ -99,9 +140,9 @@ export default function App() {
         <strong className="brand">ReportDesigner</strong>
         <span className="file" data-testid="filename">{def.name ?? s.fileName}</span>
         <span className="grow" />
-        <button data-testid="new" onClick={() => { if (!canUndo(s.h) || confirm('Discard the current report?')) dispatch({ type: 'load', report: emptyReport() }); }}>New</button>
-        <label className="btn">Open<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} /></label>
-        <button data-testid="save" onClick={() => download(s.fileName.endsWith('.json') ? s.fileName : `${s.fileName}.json`, JSON.stringify(def, null, 2), 'application/json')}>Save</button>
+        {show('new') && <button data-testid="new" onClick={() => { if (!canUndo(s.h) || confirm('Discard the current report?')) dispatch({ type: 'load', report: emptyReport() }); }}>New</button>}
+        {show('open') && <label className="btn">Open<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} /></label>}
+        {show('save') && <button data-testid="save" onClick={() => { if (embedded && peer.current) peer.current.post('rd:save', snapshot()); else download(s.fileName.endsWith('.json') ? s.fileName : `${s.fileName}.json`, JSON.stringify(def, null, 2), 'application/json'); }}>Save</button>}
         <span className="sep" />
         <button data-testid="undo" disabled={!canUndo(s.h)} onClick={() => dispatch({ type: 'undo' })} title="Undo (Ctrl+Z)">↶</button>
         <button data-testid="redo" disabled={!canRedo(s.h)} onClick={() => dispatch({ type: 'redo' })} title="Redo (Ctrl+Y)">↷</button>
@@ -116,10 +157,10 @@ export default function App() {
           <button role="tab" data-testid="tab-design" aria-selected={s.tab === 'design'} className={s.tab === 'design' ? 'on' : ''} onClick={() => dispatch({ type: 'set', patch: { tab: 'design' } })}>Design</button>
           <button role="tab" data-testid="tab-preview" aria-selected={s.tab === 'preview'} className={s.tab === 'preview' ? 'on' : ''} onClick={() => dispatch({ type: 'set', patch: { tab: 'preview' } })}>Preview</button>
         </div>
-        <button data-testid="pdf" onClick={pdf} disabled={!engine}>PDF</button>
-        <button data-testid="xlsx" onClick={() => exportOffice('xlsx')} disabled={!engine?.xlsx} title={engine?.xlsx ? 'Export to Excel (.xlsx)' : 'Excel export needs the WebAssembly engine (npm run wasm)'}>Excel</button>
-        <button data-testid="docx" onClick={() => exportOffice('docx')} disabled={!engine?.docx} title={engine?.docx ? 'Export to Word (.docx)' : 'Word export needs the WebAssembly engine (npm run wasm)'}>Word</button>
-        <label className="btn" title="Embed a font in PDFs (needs the WebAssembly engine)">Font<input type="file" accept=".ttf,.otf" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f && engine) { engine.addFont(new Uint8Array(await f.arrayBuffer())); setNote(engine.name === 'Rust (WebAssembly)' ? `Font ${f.name} added` : 'Embedded fonts need the WebAssembly engine (npm run wasm)'); } e.target.value = ''; }} /></label>
+        {show('pdf') && <button data-testid="pdf" onClick={pdf} disabled={!engine}>PDF</button>}
+        {show('xlsx') && <button data-testid="xlsx" onClick={() => exportOffice('xlsx')} disabled={!engine?.xlsx} title={engine?.xlsx ? 'Export to Excel (.xlsx)' : 'Excel export needs the WebAssembly engine (npm run wasm)'}>Excel</button>}
+        {show('docx') && <button data-testid="docx" onClick={() => exportOffice('docx')} disabled={!engine?.docx} title={engine?.docx ? 'Export to Word (.docx)' : 'Word export needs the WebAssembly engine (npm run wasm)'}>Word</button>}
+        {show('font') && <label className="btn" title="Embed a font in PDFs (needs the WebAssembly engine)">Font<input type="file" accept=".ttf,.otf" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f && engine) { engine.addFont(new Uint8Array(await f.arrayBuffer())); setNote(engine.name === 'Rust (WebAssembly)' ? `Font ${f.name} added` : 'Embedded fonts need the WebAssembly engine (npm run wasm)'); } e.target.value = ''; }} /></label>}
       </header>
       <aside className="left">
         <Toolbox s={s} dispatch={dispatch} />
