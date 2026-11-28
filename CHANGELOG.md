@@ -214,3 +214,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.4.5 — registry fixes
 
 - PyPI upload now takes only the wheel (the publish folder also holds .nupkg/.jar/.tgz, which PyPI rejected). READMEs for the Python and Node packages.
+
+## 0.4.6 — package READMEs and metadata
+
+- Full README for every package (npm, PyPI, NuGet, crates.io x2, Maven, Packagist) with install, quick start, data, fonts, features and links.
+- Package metadata: repository, homepage, keywords, authors, classifiers; `LICENSE` (Apache-2.0 text) added at the repo root and inside each package; NuGet package now carries its README.
+- Docs: removed "until the crates are published" wording.

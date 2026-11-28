@@ -5,13 +5,12 @@ engine). HTML and PDF output is byte-identical to the other languages.
 
 ```toml
 [dependencies]
-reportdesigner = "0.3"
+reportdesigner = "0.4"
 serde_json = "1"
-# reportdesigner = { version = "0.3", features = ["sqlite"] }     # ready-made SQLite data source (bundles SQLite)
+# reportdesigner = { version = "0.4", features = ["sqlite"] }     # ready-made SQLite data source (bundles SQLite)
 ```
 
-Until the crates are on crates.io, use a git dependency:
-`reportdesigner = { git = "https://github.com/arifulalam/ReportDesigner", tag = "v0.3.0" }`.
+Both crates are on crates.io (`rdnext-core` is the engine; depend on `reportdesigner`).
 
 ## Minimal use
 

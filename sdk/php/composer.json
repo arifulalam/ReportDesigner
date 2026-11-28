@@ -2,6 +2,34 @@
   "name": "reportdesigner/reportdesigner",
   "description": "ReportDesigner engine for PHP (Laravel, CodeIgniter, Symfony, plain PHP): JSON report + data to HTML/PDF. Native Rust core via ext-ffi.",
   "license": "Apache-2.0",
-  "require": { "php": ">=8.0", "ext-ffi": "*", "ext-json": "*" },
-  "autoload": { "psr-4": { "ReportDesigner\\": "src/" } }
+  "require": {
+    "php": ">=8.0",
+    "ext-ffi": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "ReportDesigner\\": "src/"
+    }
+  },
+  "type": "library",
+  "keywords": [
+    "report",
+    "pdf",
+    "xlsx",
+    "docx",
+    "reporting",
+    "crystal-reports"
+  ],
+  "homepage": "https://github.com/arifulalam/ReportDesigner",
+  "authors": [
+    {
+      "name": "Ariful Alam",
+      "homepage": "https://github.com/arifulalam"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/arifulalam/ReportDesigner/issues",
+    "docs": "https://github.com/arifulalam/ReportDesigner/tree/main/docs"
+  }
 }

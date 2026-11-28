@@ -4,6 +4,10 @@ description = "ReportDesigner core: expression language, report schema, feature 
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+readme = "README.md"
+repository = "https://github.com/arifulalam/ReportDesigner"
+homepage = "https://github.com/arifulalam/ReportDesigner"
+documentation = "https://docs.rs/rdnext-core"
 
 [dependencies]
 serde = { version = "1", features = ["derive", "rc"] }

@@ -10,6 +10,12 @@
     <Version>0.1.0</Version>
     <Description>Crystal-Reports-class report engine: JSON report definition + data -> HTML/PDF. Native Rust core.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <Authors>Ariful Alam</Authors>
+    <PackageProjectUrl>https://github.com/arifulalam/ReportDesigner</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/arifulalam/ReportDesigner</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>report;reporting;pdf;excel;word;crystal-reports;invoice;rdlc;bengali</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
     <!-- staged by CI (or by hand): native/win-x64/rdnext.dll, native/win-x86/rdnext.dll, native/linux-x64/librdnext.so, native/osx-arm64/librdnext.dylib -->
@@ -26,6 +32,7 @@
     <None Include="$(NativeDir)/osx-arm64/librdnext.dylib" Condition="Exists('$(NativeDir)/osx-arm64/librdnext.dylib')" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
     <None Include="$(NativeDir)/osx-x64/librdnext.dylib" Condition="Exists('$(NativeDir)/osx-x64/librdnext.dylib')" Pack="true" PackagePath="runtimes/osx-x64/native/" />
     <!-- .NET Framework projects do not understand runtimes/: this target copies x86/ and x64/ next to the app -->
+    <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="build/ReportDesigner.targets" Pack="true" PackagePath="build/" />
   </ItemGroup>
 </Project>

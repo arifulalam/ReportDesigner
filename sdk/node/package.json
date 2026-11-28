@@ -2,12 +2,43 @@
   "name": "@syncmachine/reportdesigner",
   "version": "0.1.0",
   "description": "ReportDesigner engine for Node.js (React/Angular/Next/Vue back ends): JSON report + data -> HTML/PDF. Native Rust core.",
+  "keywords": [
+    "report",
+    "reporting",
+    "pdf",
+    "xlsx",
+    "docx",
+    "crystal-reports",
+    "report-designer",
+    "invoice",
+    "bengali",
+    "rtl"
+  ],
+  "author": "Ariful Alam <https://github.com/arifulalam>",
   "license": "Apache-2.0",
+  "homepage": "https://github.com/arifulalam/ReportDesigner/tree/main/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arifulalam/ReportDesigner.git",
+    "directory": "sdk/node"
+  },
+  "bugs": "https://github.com/arifulalam/ReportDesigner/issues",
   "type": "module",
   "main": "src/index.js",
   "types": "src/index.d.ts",
-  "files": ["src", "native"],
-  "engines": { "node": ">=18" },
-  "scripts": { "test": "node --test \"test/*.test.js\"" },
-  "dependencies": { "koffi": "^2.9.0" }
+  "files": [
+    "src",
+    "native",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  }
 }
