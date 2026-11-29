@@ -43,9 +43,29 @@ export interface Page {
   bands: Band[];
   /** extra space (pt) left above the last band when that band is printed at the bottom of the page */
   gap?: number;
+  /** column mode only: number of bands in each row of `bands` (sums to bands.length) */
+  rows?: number[];
   /** re-materialized page header/footer items with this page's numbering ctx */
   pageHeader?: Band;
   pageFooter?: Band;
+}
+
+export interface ColumnSpec { count: number; gap: number; width: number }
+
+/** Column geometry for a report: `count` 1 means a plain single-column flow. */
+export function columnSpec(def: import('./schema.ts').ReportDef, contentWidth: number): ColumnSpec {
+  const count = Math.max(1, Math.floor(def.pageSetup?.columns?.count ?? 1));
+  const gap = count > 1 ? Math.max(0, def.pageSetup?.columns?.gap ?? 0) : 0;
+  return { count, gap, width: (contentWidth - gap * (count - 1)) / count };
+}
+
+/** A page's bands split into rows (one band per row unless column mode packed several side by side). */
+export function pageRows(page: Page): Band[][] {
+  if (!page.rows) return page.bands.map(b => [b]);
+  const out: Band[][] = [];
+  let i = 0;
+  for (const n of page.rows) { out.push(page.bands.slice(i, i + n)); i += n; }
+  return out;
 }
 
 export interface PaginateResult {
@@ -122,6 +142,17 @@ export function paginate(result: LayoutResult): PaginateResult {
   const heights = new Map<Band, number>();
   for (const b of content) heights.set(b, estimateBandHeight(b));
 
+  // column mode: consecutive details bands are packed into rows of up to `count`; a row is as tall as its tallest band
+  const cols = columnSpec(def, pageW - m.left - m.right);
+  const columnMode = cols.count > 1;
+  const units: Band[][] = [];
+  for (const b of content) {
+    const last = units[units.length - 1];
+    if (columnMode && b.type === 'details' && last && last[0].type === 'details' && last.length < cols.count && !b.section.newPageBefore) last.push(b);
+    else units.push([b]);
+  }
+  const unitH = units.map(u => Math.max(...u.map(b => heights.get(b)!)));
+
   // track group keep-together: a groupHeader band followed by its first details band
   const mustPairWithNext = (b: Band): boolean => {
     if (b.type === 'groupHeader' && (b.section.keepTogether || groupKeepTogether(result, b))) return true;
@@ -130,11 +161,12 @@ export function paginate(result: LayoutResult): PaginateResult {
 
   const pages: Page[] = [];
   let current: Band[] = [];
+  let rows: number[] = [];
   let used = 0;
 
   let gap = 0;
   const flush = () => {
-    if (current.length) { pages.push({ number: pages.length + 1, bands: current, ...(gap > 0 ? { gap } : {}) }); current = []; used = 0; }
+    if (current.length) { pages.push({ number: pages.length + 1, bands: current, ...(columnMode ? { rows } : {}), ...(gap > 0 ? { gap } : {}) }); current = []; rows = []; used = 0; }
     gap = 0;
   };
 
@@ -142,14 +174,15 @@ export function paginate(result: LayoutResult): PaginateResult {
   let open: Band[] = [];
   const repeats = (hb: Band) => result.def.groups?.find(g => (g.name ?? g.field) === hb.groupName)?.repeatHeader === true;
 
-  for (let i = 0; i < content.length; i++) {
-    const b = content[i];
-    const h = heights.get(b)!;
+  for (let i = 0; i < units.length; i++) {
+    const unit = units[i];
+    const b = unit[0];
+    const h = unitH[i];
 
     // forced breaks
     if (b.section.newPageBefore && current.length) flush();
 
-    const pair = mustPairWithNext(b) ? (heights.get(content[i + 1]) ?? 0) : 0;
+    const pair = mustPairWithNext(b) ? (unitH[i + 1] ?? 0) : 0;
     const needed = h + pair;
 
     if (used + needed > usable && current.length) flush();
@@ -159,11 +192,12 @@ export function paginate(result: LayoutResult): PaginateResult {
       for (const hb of open) {
         if (!repeats(hb)) continue;
         if (b.type === 'groupHeader' && (hb.groupLevel ?? 0) >= (b.groupLevel ?? 0)) continue;
-        current.push(hb); used += heights.get(hb)!;
+        current.push(hb); rows.push(1); used += heights.get(hb)!;
       }
     }
 
-    current.push(b);
+    current.push(...unit);
+    rows.push(unit.length);
     used += h;
     if (b.type === 'groupHeader') open = [...open.filter(x => (x.groupLevel ?? 0) < (b.groupLevel ?? 0)), b];
     else if (b.type === 'groupFooter') open = open.filter(x => (x.groupLevel ?? 0) < (b.groupLevel ?? 0));

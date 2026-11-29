@@ -65,6 +65,18 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## Columns and label sheets
+
+`"pageSetup": { "columns": { "count": 3, "gap": 10 } }` (designer: *Page → Columns*) packs consecutive **details** bands side by side,
+left to right, then down: three labels per row, then the next row. Column width is `(content width − gap × (count − 1)) / count`; each
+details band is laid out in a box that wide, and a row is as tall as its tallest band. Page headers and footers, report sections and
+group headers/footers stay full width, and a group header ends the current row. A last row with fewer bands leaves the remaining
+slots empty. Fill order is across; "down then across" newspaper order is not supported yet.
+
+For mailing labels or label sheets, set the page size and margins to the sheet, the column count and gap to the label grid, and the
+details section to the label height with `"canGrow": false`. Heights are estimated at full width, so details in columns should have a
+fixed height, or text that wraps in the narrower column may overflow it.
+
 ## Parameters
 
 Report parameters (`?Region` in expressions, `@Region` in SQL) have declared types and defaults in the report.

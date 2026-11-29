@@ -90,6 +90,10 @@ fn walk_def(d: &ReportDef, resolve: Option<Resolver<'_>>, used: &mut BTreeSet<St
     walk_section(&Some(s.details.clone()), resolve, used);
     walk_section(&s.page_footer, resolve, used);
     walk_section(&s.report_footer, resolve, used);
+    if d.page_setup.as_ref().and_then(|p| p.columns.as_ref()).is_some_and(|c| c.count > 1) {
+        used.insert("layout.multicolumn".into());
+        if s.details.can_grow == Some(false) { used.insert("layout.labels".into()); }
+    }
     if d.groups.as_ref().is_some_and(|g| !g.is_empty()) { used.insert("layout.groups".into()); }
     for g in d.groups.iter().flatten() {
         if g.top_n.is_some() { used.insert("layout.group-topn".into()); }

@@ -207,6 +207,8 @@ export interface PageSetup {
   width?: number; height?: number;      // pt for custom
   orientation?: 'portrait' | 'landscape';
   margins?: { top: number; right: number; bottom: number; left: number }; // pt
+  /** newspaper / label-sheet columns: consecutive details bands are packed side by side, left to right, then down */
+  columns?: { count: number; gap?: number };
 }
 
 export interface SortDef { field: string; direction?: 'asc' | 'desc'; }

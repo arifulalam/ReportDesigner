@@ -6,7 +6,7 @@
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import type { Item, Style, Border, Section } from './schema.ts';
 import { evaluate, interpolate, formatDate, formatNumber, type EvalContext } from './expression.ts';
-import { paginate, type Page } from './paginate.ts';
+import { paginate, pageRows, columnSpec, type Page } from './paginate.ts';
 import { chartSvg, crosstabHtml, sparklineSvg } from './charts.ts';
 import { qrSvg } from './qr.ts';
 import { code128Svg } from './barcode.ts';
@@ -144,7 +144,7 @@ const BAND_CLASS: Record<Band['type'], string> = {
   reportFooter: 'rdn-report-footer',
 };
 
-function bandHtml(band: Band, pageWidth: number): string {
+function bandHtml(band: Band, pageWidth: number, noShrink = false): string {
   // auto height: declared height, grown by item extents (incl. subreports)
   let h = band.section.height ?? 0;
   for (const mi of band.items) {
@@ -155,7 +155,7 @@ function bandHtml(band: Band, pageWidth: number): string {
     const bottom = (mi.item.y ?? 0) + ih;
     if (bottom > h) h = bottom;
   }
-  const sectionCss = `position:relative;width:${pageWidth}pt;min-height:${h}pt;` + styleCss(band.section.style);
+  const sectionCss = `position:relative;${noShrink ? 'flex:none;' : ''}width:${pageWidth}pt;min-height:${h}pt;` + styleCss(band.section.style);
   const body = band.items.map(mi => itemHtml(mi.item, mi.ctx, mi)).join('\n      ');
   const gAttr = band.groupName ? ` data-group="${esc(band.groupName)}" data-value="${esc(band.groupValue)}"` : '';
   return `    <div class="rdn-band ${BAND_CLASS[band.type]}"${gAttr} style="${sectionCss}">
@@ -176,10 +176,17 @@ function withPageNumbers(band: Band, pageNum: number, totalPages: number): Band 
   };
 }
 
-function pageHtml(page: Page, totalPages: number, contentW: number): string {
+function pageHtml(page: Page, totalPages: number, contentW: number, cols: ReturnType<typeof columnSpec>): string {
   const parts: string[] = [];
   if (page.pageHeader) parts.push(bandHtml(withPageNumbers(page.pageHeader, page.number, totalPages), contentW));
-  parts.push(page.bands.map((b, i) => (page.gap && i === page.bands.length - 1 ? `    <div class="rdn-gap" style="height:${page.gap}pt"></div>\n` : '') + bandHtml(b, contentW)).join('\n'));
+  const rows = pageRows(page);
+  parts.push(rows.map((row, i) => {
+    const gap = page.gap && i === rows.length - 1 ? `    <div class="rdn-gap" style="height:${page.gap}pt"></div>\n` : '';
+    if (cols.count > 1 && row[0].type === 'details') {
+      return gap + `    <div class="rdn-row" style="display:flex;align-items:flex-start;gap:${cols.gap}pt;width:${contentW}pt">\n${row.map(b => bandHtml(b, cols.width, true)).join('\n')}\n    </div>`;
+    }
+    return gap + bandHtml(row[0], contentW);
+  }).join('\n'));
   if (page.pageFooter) parts.push(bandHtml(withPageNumbers(page.pageFooter, page.number, totalPages), contentW));
   return `  <div class="rdn-page" data-page="${page.number}">
 ${parts.join('\n')}
@@ -197,7 +204,7 @@ export function renderHtml(result: LayoutResult): string {
   const contentW = w - m.left - m.right;
 
   const { pages, totalPages } = paginate(result);
-  const pagesHtml = pages.map(p => pageHtml(p, totalPages, contentW)).join('\n');
+  const pagesHtml = pages.map(p => pageHtml(p, totalPages, contentW, columnSpec(def, contentW))).join('\n');
 
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8">

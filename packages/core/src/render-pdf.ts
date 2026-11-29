@@ -5,7 +5,7 @@
 
 import type { Item, Style } from './schema.ts';
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
-import { paginate, subreportHeight } from './paginate.ts';
+import { paginate, pageRows, columnSpec, subreportHeight } from './paginate.ts';
 import { PdfDoc, resolveFont, textWidth, type PdfFontName } from './pdf.ts';
 import {
   mergedStyle, textDisplayText, fieldDisplayText, hexToRgb, borderSides, pageMetrics, truthy,
@@ -298,6 +298,7 @@ export function renderPdf(result: LayoutResult): Uint8Array {
   const metrics = pageMetrics(result.def);
   const { pages } = paginate(result);
 
+  const cols = columnSpec(result.def, metrics.contentWidth);
   const doc = new PdfDoc(result.def.name ?? 'Report');
   for (const page of pages) {
     doc.addPage();
@@ -311,11 +312,16 @@ export function renderPdf(result: LayoutResult): Uint8Array {
 
     // flow content bands downward from below header
     let y = topContent - headerH;
-    for (const [bi, band] of page.bands.entries()) {
-      if (page.gap && bi === page.bands.length - 1) y -= page.gap;
-      let h = bandHeight(band);
+    const rows = pageRows(page);
+    for (const [ri, row] of rows.entries()) {
+      if (page.gap && ri === rows.length - 1) y -= page.gap;
+      const inColumns = cols.count > 1 && row[0].type === 'details';
+      let h = Math.max(...row.map(bandHeight));
       if (h <= 0) h = 1;
-      drawBand(doc, band, metrics.margins.left, y, metrics.contentWidth);
+      row.forEach((band, ci) => {
+        if (inColumns) drawBand(doc, band, metrics.margins.left + ci * (cols.width + cols.gap), y, cols.width);
+        else drawBand(doc, band, metrics.margins.left, y, metrics.contentWidth);
+      });
       y -= h;
     }
 

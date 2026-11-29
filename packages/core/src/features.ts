@@ -97,6 +97,10 @@ export function featuresUsedBy(
     const s = d.sections;
     walkSection(s.reportHeader); walkSection(s.pageHeader); walkSection(s.details);
     walkSection(s.pageFooter); walkSection(s.reportFooter);
+    if ((d.pageSetup?.columns?.count ?? 1) > 1) {
+      used.add('layout.multicolumn');
+      if (s.details.canGrow === false) used.add('layout.labels');
+    }
     if (d.groups?.length) used.add('layout.groups');
     for (const g of d.groups ?? []) {
       if (g.topN) used.add('layout.group-topn');

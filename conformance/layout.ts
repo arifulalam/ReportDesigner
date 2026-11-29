@@ -195,6 +195,29 @@ cases.push({
   memoryData: { d: [...Array.from({ length: 12 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 5 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i }))] },
 });
 cases.push({
+  name: 'columns-labels',
+  report: {
+    version: '1.0', name: 'Labels', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 }, columns: { count: 3, gap: 10 } },
+    sections: {
+      pageHeader: { height: 20, items: [t('Labels {PageNum()}/{TotalPages()}')] },
+      details: { height: 80, canGrow: false, style: { borderColor: '#999' }, items: [f('Name'), f('N', 0, 20)] },
+      reportFooter: { height: 20, items: [t('count {Count(N)}')] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: Array.from({ length: 29 }, (_, i) => ({ N: i, Name: 'label ' + i })) },
+});
+cases.push({
+  name: 'columns-grouped',
+  report: {
+    version: '1.0', name: 'ColGroups', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 }, columns: { count: 2, gap: 12 } },
+    sections: { details: { height: 30, items: [f('Name'), f('N', 100)] } },
+    groups: [{ field: 'Region', name: 'R', header: { height: 16, items: [t('{Groups.R}')] } }],
+  } as unknown as ReportDef,
+  memoryData: { d: [...Array.from({ length: 5 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 4 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i }))] },
+});
+cases.push({
   name: 'text-growth-padding',
   report: {
     version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'inline', rows: [{ A: 'one' }, { A: 'two' }] }],

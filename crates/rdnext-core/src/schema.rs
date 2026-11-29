@@ -240,7 +240,11 @@ pub struct PageSetup {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub height: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub orientation: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub margins: Option<Margins>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub columns: Option<Columns>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Columns { pub count: u32, #[serde(default, skip_serializing_if = "Option::is_none")] pub gap: Option<f64> }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SortDef { pub field: String, #[serde(default, skip_serializing_if = "Option::is_none")] pub direction: Option<String> }

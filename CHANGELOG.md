@@ -242,3 +242,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.3 — Print at bottom
 
 - Sections accept `printAtBottom`: printed at the bottom of their page (above the page footer), and the page ends after them. TypeScript reference and Rust engine (HTML, PDF, Excel and Word share the same gap), conformance case `print-at-bottom` byte-identical, feature `layout.print-at-bottom` implemented, designer checkbox, JSON Schema.
+
+## 0.5.4 — Columns and label sheets
+
+- `pageSetup.columns { count, gap }`: consecutive details bands are packed into rows of `count`, each in a box of the column width; a row is as tall as its tallest band; headers, footers and group bands stay full width. TypeScript reference and Rust engine (HTML flex row, PDF, Excel and Word share the geometry), conformance cases `columns-labels` and `columns-grouped` byte-identical, features `layout.multicolumn` and `layout.labels` implemented (labels = columns with a fixed-height details section), designer *Columns* and *Column gap* fields, JSON Schema.

@@ -2,8 +2,8 @@
 use crate::barcode;
 use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
 use crate::expression::{evaluate, EvalError};
-use crate::layout::{Band, LayoutResult, MaterializedItem};
-use crate::paginate::{paginate, subreport_height};
+use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
+use crate::paginate::{column_spec, page_rows, paginate, subreport_height};
 use crate::fonts::FontRegistry;
 use crate::pdf::{resolve_font, text_width, Align, PdfDoc, PdfFont, Rgb, TextOptions};
 use crate::schema::{Border, BorderDef, FontWeight, Item, Style};
@@ -301,6 +301,7 @@ pub fn render_pdf(result: &LayoutResult) -> R<Vec<u8>> { render_pdf_with_fonts(r
 pub fn render_pdf_with_fonts(result: &LayoutResult, fonts: Arc<FontRegistry>) -> R<Vec<u8>> {
     let m = page_metrics(&result.def);
     let pg = paginate(result);
+    let cols = column_spec(&result.def, m.content_width);
     let mut doc = PdfDoc::with_fonts(result.def.name.as_deref().unwrap_or("Report"), fonts);
     for page in &pg.pages {
         doc.add_page();
@@ -308,12 +309,16 @@ pub fn render_pdf_with_fonts(result: &LayoutResult, fonts: Arc<FontRegistry>) ->
         let header_h = page.page_header.as_ref().and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);
         if let Some(h) = &page.page_header { draw_band(&mut doc, result, h, m.margin_left, top, m.content_width)?; }
         let mut y = top - header_h;
-        for (k, &bi) in page.bands.iter().enumerate() {
-            if page.gap > 0.0 && k + 1 == page.bands.len() { y -= page.gap; }
-            let band = &result.bands[bi];
-            let mut h = band_height(result, band);
+        let rows = page_rows(page);
+        for (k, row) in rows.iter().enumerate() {
+            if page.gap > 0.0 && k + 1 == rows.len() { y -= page.gap; }
+            let in_columns = cols.count > 1 && result.bands[row[0]].kind == BandType::Details;
+            let mut h = row.iter().map(|&bi| band_height(result, &result.bands[bi])).fold(0.0, f64::max);
             if h <= 0.0 { h = 1.0; }
-            draw_band(&mut doc, result, band, m.margin_left, y, m.content_width)?;
+            for (ci, &bi) in row.iter().enumerate() {
+                if in_columns { draw_band(&mut doc, result, &result.bands[bi], m.margin_left + ci as f64 * (cols.width + cols.gap), y, cols.width)?; }
+                else { draw_band(&mut doc, result, &result.bands[bi], m.margin_left, y, m.content_width)?; }
+            }
             y -= h;
         }
         let footer_h = page.page_footer.as_ref().and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);

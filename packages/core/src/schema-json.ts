@@ -119,6 +119,12 @@ export const REPORT_SCHEMA_V1 = {
           },
           additionalProperties: false,
         },
+        columns: {
+          type: 'object',
+          required: ['count'],
+          properties: { count: { type: 'integer', minimum: 1 }, gap: { type: 'number', minimum: 0 } },
+          additionalProperties: false,
+        },
       },
       additionalProperties: false,
     },

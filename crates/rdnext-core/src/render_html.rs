@@ -4,7 +4,7 @@ use crate::charts::{chart_svg, crosstab_html, esc, esc_value};
 use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
 use crate::expression::{evaluate, EvalError};
 use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
-use crate::paginate::{paginate, Page};
+use crate::paginate::{column_spec, page_rows, paginate, ColumnSpec, Page};
 use crate::schema::{Border, BorderDef, FontWeight, Item, Padding, Style};
 use crate::value::number_to_string as n;
 use crate::value::Value;
@@ -118,7 +118,9 @@ fn band_class(t: BandType) -> &'static str {
     }
 }
 
-fn band_html(result: &LayoutResult, band: &Band, page_width: f64) -> R<String> {
+fn band_html(result: &LayoutResult, band: &Band, page_width: f64) -> R<String> { band_html_x(result, band, page_width, false) }
+
+fn band_html_x(result: &LayoutResult, band: &Band, page_width: f64, no_shrink: bool) -> R<String> {
     let section = result.section(band.section).ok_or_else(|| EvalError("band without section".into()))?;
     let mut h = section.height.unwrap_or(0.0);
     for mi in &band.items {
@@ -127,7 +129,7 @@ fn band_html(result: &LayoutResult, band: &Band, page_width: f64) -> R<String> {
         let bottom = it.base().y.unwrap_or(0.0) + ih;
         if bottom > h { h = bottom; }
     }
-    let section_css = format!("position:relative;width:{}pt;min-height:{}pt;{}", n(page_width), n(h), style_css(section.style.as_ref()));
+    let section_css = format!("position:relative;{}width:{}pt;min-height:{}pt;{}", if no_shrink { "flex:none;" } else { "" }, n(page_width), n(h), style_css(section.style.as_ref()));
     let mut parts = vec![];
     for mi in &band.items {
         let Some(it) = section.items.get(mi.index) else { continue };
@@ -141,13 +143,18 @@ fn band_html(result: &LayoutResult, band: &Band, page_width: f64) -> R<String> {
     Ok(format!("    <div class=\"rdn-band {}\"{g_attr} style=\"{section_css}\">\n      {body}\n    </div>", band_class(band.kind)))
 }
 
-fn page_html(result: &LayoutResult, page: &Page, content_w: f64) -> R<String> {
+fn page_html(result: &LayoutResult, page: &Page, content_w: f64, cols: &ColumnSpec) -> R<String> {
     let mut parts: Vec<String> = vec![];
     if let Some(h) = &page.page_header { parts.push(band_html(result, h, content_w)?); }
-    let last = page.bands.len().saturating_sub(1);
-    parts.push(page.bands.iter().enumerate().map(|(k, &i)| {
+    let rows = page_rows(page);
+    let last = rows.len().saturating_sub(1);
+    parts.push(rows.iter().enumerate().map(|(k, row)| {
         let gap = if page.gap > 0.0 && k == last { format!("    <div class=\"rdn-gap\" style=\"height:{}pt\"></div>\n", n(page.gap)) } else { String::new() };
-        Ok(format!("{gap}{}", band_html(result, &result.bands[i], content_w)?))
+        if cols.count > 1 && result.bands[row[0]].kind == BandType::Details {
+            let inner = row.iter().map(|&i| band_html_x(result, &result.bands[i], cols.width, true)).collect::<R<Vec<_>>>()?.join("\n");
+            return Ok(format!("{gap}    <div class=\"rdn-row\" style=\"display:flex;align-items:flex-start;gap:{}pt;width:{}pt\">\n{inner}\n    </div>", n(cols.gap), n(content_w)));
+        }
+        Ok(format!("{gap}{}", band_html(result, &result.bands[row[0]], content_w)?))
     }).collect::<R<Vec<_>>>()?.join("\n"));
     if let Some(f) = &page.page_footer { parts.push(band_html(result, f, content_w)?); }
     Ok(format!("  <div class=\"rdn-page\" data-page=\"{}\">\n{}\n  </div>", page.number, parts.join("\n")))
@@ -156,7 +163,8 @@ fn page_html(result: &LayoutResult, page: &Page, content_w: f64) -> R<String> {
 pub fn render_html(result: &LayoutResult) -> R<String> {
     let m = page_metrics(&result.def);
     let pg = paginate(result);
-    let pages = pg.pages.iter().map(|p| page_html(result, p, m.content_width)).collect::<R<Vec<_>>>()?.join("\n");
+    let cols = column_spec(&result.def, m.content_width);
+    let pages = pg.pages.iter().map(|p| page_html(result, p, m.content_width, &cols)).collect::<R<Vec<_>>>()?.join("\n");
     let title = esc(result.def.name.as_deref().unwrap_or("Report"));
     Ok(format!("<!DOCTYPE html>
 <html><head><meta charset=\"utf-8\">

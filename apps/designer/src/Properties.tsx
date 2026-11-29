@@ -215,6 +215,8 @@ function ReportProps({ s, dispatch, fields }: P) {
       <Section title="Page">
         <Row label="Size"><Pick testid="p-pagesize" value={ps.size ?? 'A4'} options={['A4', 'A3', 'Letter', 'Legal']} onChange={(v) => pset({ size: v }, 'size')} /></Row>
         <Row label="Orientation"><Pick testid="p-orient" value={ps.orientation ?? 'portrait'} options={['portrait', 'landscape']} onChange={(v) => pset({ orientation: v }, 'or')} /></Row>
+        <Row label="Columns"><Num testid="p-cols" value={ps.columns?.count ?? 1} min={1} onChange={(v) => pset({ columns: v > 1 ? { count: Math.floor(v), ...(ps.columns?.gap ? { gap: ps.columns.gap } : {}) } : undefined }, 'cols')} /></Row>
+        {(ps.columns?.count ?? 1) > 1 && <Row label="Column gap"><Num testid="p-colgap" value={ps.columns?.gap ?? 0} min={0} onChange={(v) => pset({ columns: { count: ps.columns!.count, ...(v > 0 ? { gap: v } : {}) } }, 'colgap')} /></Row>}
         <div className="grid4">
           {(['top', 'right', 'bottom', 'left'] as const).map((k) => <Row key={k} label={k[0]!.toUpperCase()}><Num value={m[k]} min={0} onChange={(v) => pset({ margins: { ...m, [k]: v } }, 'm' + k)} /></Row>)}
         </div>

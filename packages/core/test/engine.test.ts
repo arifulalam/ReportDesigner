@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  evaluate, layout, compareValues, validateReport, subreportHeight, paginate,
+  evaluate, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml,
   type ReportDef,
 } from '../src/index.ts';
 import { loadReport, invoiceRows, reportResolver, FIXED_NOW } from './helpers.ts';
@@ -171,4 +171,31 @@ test('printAtBottom pushes a section to the bottom of its page and ends the page
   assert.equal(pg.pages[0].bands.at(-1)!.type, 'reportFooter');
   const plain = { ...def, sections: { ...def.sections, reportFooter: { ...def.sections.reportFooter!, printAtBottom: false } } } as unknown as ReportDef;
   assert.equal(paginate(await layout(plain, { memoryData: { d: rows } })).pages[0].gap, undefined);
+});
+
+test('columns pack consecutive details bands into rows; headers stay full width', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 }, columns: { count: 3, gap: 10 } },
+    sections: { details: { height: 100, items: [{ type: 'field', value: 'N', x: 0, y: 0, width: 50, height: 14 }] } },
+    groups: [{ field: 'G', name: 'G', header: { height: 16, items: [] } }],
+  } as unknown as ReportDef;
+  const rows = [...[1, 2, 3, 4].map(N => ({ G: 'a', N })), ...[5, 6].map(N => ({ G: 'b', N }))];
+  const res = await layout(def, { memoryData: { d: rows } });
+  const pg = paginate(res);
+  assert.equal(pg.pages.length, 1);
+  // header(1) + 3 + 1 details, header(1) + 2 details
+  assert.deepEqual(pg.pages[0].rows, [1, 3, 1, 1, 2]);
+  const cs = columnSpec(def, 595 - 60);
+  assert.equal(cs.width, (535 - 20) / 3);
+  const html = renderHtml(res);
+  assert.equal((html.match(/class="rdn-row"/g) ?? []).length, 3);
+  // 5 rows of height... two column rows of 100 each use 3 rows * 100; a page holds many; check height math with many rows
+  const many = await layout(def, { memoryData: { d: Array.from({ length: 31 }, (_, N) => ({ G: 'a', N })) } });
+  const pm = paginate(many);
+  // usable 782 -> header 16 + 7 rows (700) = 716; 8th row (800) does not fit
+  assert.equal(pm.pages[0].rows!.reduce((a, b) => a + b, 0), pm.pages[0].bands.length);
+  assert.equal(pm.pages[0].bands.length, 1 + 7 * 3);
+  const flat = paginate(await layout({ ...def, pageSetup: { ...def.pageSetup, columns: undefined } } as unknown as ReportDef, { memoryData: { d: rows } }));
+  assert.equal(flat.pages[0].rows, undefined);
 });

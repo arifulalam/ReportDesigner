@@ -204,6 +204,22 @@ try {
     await page.getByTestId('p-orient').selectOption('portrait');
   });
 
+  await t('page columns can be set and cleared', async () => {
+    await page.getByTestId('p-cols').fill('3');
+    await page.getByTestId('p-cols').blur();
+    await page.getByTestId('p-colgap').fill('10');
+    await page.getByTestId('p-colgap').blur();
+    await page.getByTestId('side-json').click();
+    const j = await page.getByTestId('json-text').inputValue();
+    assert.ok(j.includes('"count": 3') && j.includes('"gap": 10'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('p-cols').fill('1');
+    await page.getByTestId('p-cols').blur();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('"gap": 10'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('subreport: link editor, open for editing, change, return', async () => {
     await page.locator('[data-type="subreport"]').first().click({ position: { x: 5, y: 3 } });
     await page.getByTestId('side-props').click();

@@ -328,13 +328,13 @@
     "layout.multicolumn": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Multi-column layout (newspaper columns)"
     },
     "layout.labels": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Label sheets and mailing labels"
     },
     "layout.repeat-header": {

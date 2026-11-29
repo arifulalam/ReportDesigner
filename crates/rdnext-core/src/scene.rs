@@ -3,8 +3,8 @@
 use crate::barcode;
 use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
 use crate::expression::{evaluate, EvalError};
-use crate::layout::{Band, LayoutResult, MaterializedItem};
-use crate::paginate::{paginate, subreport_height};
+use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
+use crate::paginate::{column_spec, page_rows, paginate, subreport_height};
 use crate::render_pdf::{band_height, font_is_bold, hex_to_rgb};
 use crate::schema::{Border, BorderDef, Item, Style};
 use crate::value::Value;
@@ -296,6 +296,7 @@ impl Walk {
 pub fn build(result: &LayoutResult) -> R<Scene> {
     let m = page_metrics(&result.def);
     let pg = paginate(result);
+    let cols = column_spec(&result.def, m.content_width);
     let mut pages = Vec::with_capacity(pg.pages.len());
     let mut counter = 0usize;
     for page in &pg.pages {
@@ -304,11 +305,15 @@ pub fn build(result: &LayoutResult) -> R<Scene> {
         let header_h = page.page_header.as_ref().map_or(0.0, section_h);
         if let Some(h) = &page.page_header { w.band(result, h, m.margin_left, m.margin_top, m.content_width, Role::PageHeader, false)?; }
         let mut y = m.margin_top + header_h;
-        for (k, &bi) in page.bands.iter().enumerate() {
-            if page.gap > 0.0 && k + 1 == page.bands.len() { y += page.gap; }
-            let band = &result.bands[bi];
-            let h = band_height(result, band).max(1.0);
-            w.band(result, band, m.margin_left, y, m.content_width, Role::Body, false)?;
+        let rows = page_rows(page);
+        for (k, row) in rows.iter().enumerate() {
+            if page.gap > 0.0 && k + 1 == rows.len() { y += page.gap; }
+            let in_columns = cols.count > 1 && result.bands[row[0]].kind == BandType::Details;
+            let h = row.iter().map(|&bi| band_height(result, &result.bands[bi])).fold(0.0, f64::max).max(1.0);
+            for (ci, &bi) in row.iter().enumerate() {
+                if in_columns { w.band(result, &result.bands[bi], m.margin_left + ci as f64 * (cols.width + cols.gap), y, cols.width, Role::Body, false)?; }
+                else { w.band(result, &result.bands[bi], m.margin_left, y, m.content_width, Role::Body, false)?; }
+            }
             y += h;
         }
         let footer_h = page.page_footer.as_ref().map_or(0.0, section_h);
