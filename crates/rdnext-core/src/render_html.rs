@@ -58,11 +58,15 @@ fn style_css(s: Option<&Style>) -> String {
     css
 }
 
+const BOOKMARK_ID: &str = "rdn-bm-";
+
 /// hyperlinks wrap the item in an anchor that generates no box of its own, so the item keeps its absolute position
 fn item_html(item: &Item, mi: &MaterializedItem) -> R<String> {
     let inner = item_html_inner(item, mi)?;
     let url = match &item.base().link { Some(l) => crate::expression::interpolate(l, &mi.ctx)?.trim().to_string(), None => String::new() };
-    Ok(if url.is_empty() { inner } else { format!("<a href=\"{}\" style=\"display:contents\">{inner}</a>", esc(&url)) })
+    // "#name" points at a bookmark
+    let href = match url.strip_prefix('#') { Some(name) => format!("#{BOOKMARK_ID}{}", crate::expression::uri_encode(name)), None => url.clone() };
+    Ok(if url.is_empty() { inner } else { format!("<a href=\"{}\" style=\"display:contents\">{inner}</a>", esc(&href)) })
 }
 
 fn item_html_inner(item: &Item, mi: &MaterializedItem) -> R<String> {
@@ -147,7 +151,9 @@ fn band_html_x(result: &LayoutResult, band: &Band, page_width: f64, no_shrink: b
         Some(g) => format!(" data-group=\"{}\" data-value=\"{}\"", esc(g), esc_value(band.group_value.as_ref().unwrap_or(&Value::Undefined))),
         None => String::new(),
     };
-    Ok(format!("    <div class=\"rdn-band {}\"{g_attr} style=\"{section_css}\">\n      {body}\n    </div>", band_class(band.kind)))
+    let bm = match &section.bookmark { Some(b) => crate::expression::interpolate(b, &band.ctx)?.trim().to_string(), None => String::new() };
+    let id_attr = if bm.is_empty() { String::new() } else { format!(" id=\"{}\"", esc(&format!("{BOOKMARK_ID}{}", crate::expression::uri_encode(&bm)))) };
+    Ok(format!("    <div class=\"rdn-band {}\"{id_attr}{g_attr} style=\"{section_css}\">\n      {body}\n    </div>", band_class(band.kind)))
 }
 
 fn page_html(result: &LayoutResult, page: &Page, content_w: f64, cols: &ColumnSpec) -> R<String> {

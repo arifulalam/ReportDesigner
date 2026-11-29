@@ -65,6 +65,20 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## Bookmarks and the document map
+
+`"bookmark"` on a section (designer: *Bookmark*) names the place where that band is printed, with a template filled from the row:
+`"bookmark": "{Customer}"` on a group header. It does three things:
+
+- it is a **link target**: an item with `"link": "#Acme"` jumps to the bookmark named `Acme` (HTML and PDF), so a first page can list the
+  groups as a table of contents;
+- in HTML the band gets `id="rdn-bm-<name>"` (the name percent-encoded where needed);
+- in the PDF it adds an entry to the **document map** (the outline or bookmarks panel of a viewer). Group header and footer bookmarks nest
+  by group level; the bookmarks of other sections (details, report header) are children of the latest group entry.
+
+Names are matched exactly; if several bands share a name the first one is the link target (all of them appear in the outline). A bookmark that is
+empty after filling in is skipped. Excel and Word output ignore bookmarks.
+
 ## Hyperlinks
 
 Any item can carry `"link"`, a URL template filled from the row like text is: `"https://example.com/orders/{OrderId}"`, `"mailto:{Email}"`,

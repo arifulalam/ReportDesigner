@@ -276,3 +276,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.10 — Hyperlinks
 
 - Items accept `link` (URL template, e.g. `https://example.com/{Id}` or `mailto:{Email}`): an HTML anchor and a PDF link annotation over the item's box. TypeScript reference and Rust engine, conformance case `hyperlinks` (HTML and PDF identical), feature `nav.hyperlinks` implemented for HTML and PDF, designer *Hyperlink* field, JSON Schema. Excel and Word links are not included yet.
+
+
+## 0.5.11 — Bookmarks and document map
+
+- Sections accept `bookmark` (template): a link target for `link: "#name"` (HTML ids, PDF named destinations and internal link annotations) and an entry in the PDF outline, nested by group level. TypeScript reference and Rust engine, conformance case `bookmarks` (PDF byte-identical including the outline), feature `nav.bookmarks` implemented, designer *Bookmark* field, JSON Schema.

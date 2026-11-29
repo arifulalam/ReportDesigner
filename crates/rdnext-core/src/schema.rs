@@ -204,6 +204,7 @@ pub struct Section {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub can_grow: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub can_shrink: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub keep_together: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub bookmark: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub new_page_before: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub new_page_after: Option<bool>,
     /// print this section at the bottom of its page; the page ends after it

@@ -178,6 +178,8 @@ export interface Section {
   keepTogether?: boolean;
   newPageBefore?: boolean;
   newPageAfter?: boolean;
+  /** bookmark template, e.g. "{Customer}": a link target (`link: "#<name>"`) and, in the PDF, an entry of the document map (outline) nested by group level */
+  bookmark?: string;
   /** print this section at the bottom of its page (just above the page footer); the page ends after it */
   printAtBottom?: boolean;
   /** underlay following sections (watermark/overlay effect) */

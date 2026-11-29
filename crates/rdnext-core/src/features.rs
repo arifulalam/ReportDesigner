@@ -94,7 +94,9 @@ fn walk_def(d: &ReportDef, resolve: Option<Resolver<'_>>, used: &mut BTreeSet<St
         used.insert("layout.multicolumn".into());
         if s.details.can_grow == Some(false) { used.insert("layout.labels".into()); }
     }
-    if serde_json::to_string(&(&d.sections, &d.groups)).map(|s| s.contains("\"link\"")).unwrap_or(false) { used.insert("nav.hyperlinks".into()); }
+    let nav = serde_json::to_string(&(&d.sections, &d.groups)).unwrap_or_default();
+    if nav.contains("\"link\"") { used.insert("nav.hyperlinks".into()); }
+    if nav.contains("\"bookmark\"") { used.insert("nav.bookmarks".into()); }
     if d.running_totals.as_ref().is_some_and(|r| !r.is_empty()) { used.insert("calc.running-totals".into()); }
     if d.groups.as_ref().is_some_and(|g| !g.is_empty()) { used.insert("layout.groups".into()); }
     for g in d.groups.iter().flatten() {

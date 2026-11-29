@@ -155,6 +155,7 @@ export const REPORT_SCHEMA_V1 = {
         keepTogether: { type: 'boolean' },
         newPageBefore: { type: 'boolean' },
         newPageAfter: { type: 'boolean' },
+        bookmark: { type: 'string' },
         printAtBottom: { type: 'boolean' },
         underlayFollowing: { type: 'boolean' },
         suppressIf: { type: 'string' },

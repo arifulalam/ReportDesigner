@@ -292,6 +292,10 @@ function drawBand(doc: PdfDoc, band: Band, x0: number, yTop: number, width: numb
     const h = bandHeight(band);
     if (h > 0) doc.rect(x0, yTop - h, width, h, { fill: rgb(st.backgroundColor) });
   }
+  if (band.section.bookmark) {
+    const name = interpolate(band.section.bookmark, band.ctx).trim();
+    if (name) doc.bookmark(name, band.type === 'groupHeader' || band.type === 'groupFooter' ? band.groupLevel ?? 1 : 0, yTop);
+  }
   for (const mi of band.items) drawItem(doc, mi, x0, yTop);
   if (st?.border) drawBorders(doc, x0, yTop, width, band.section.height ?? 0, st);
 }

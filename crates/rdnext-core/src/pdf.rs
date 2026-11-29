@@ -7,6 +7,38 @@ use std::sync::Arc;
 
 pub type Rgb = [f64; 3];
 
+struct Mark { name: String, level: usize, page: usize, y: f64 }
+
+#[derive(Default, Clone)]
+struct OutlineEntry { mark: usize, parent: Option<usize>, prev: Option<usize>, next: Option<usize>, first: Option<usize>, last: Option<usize>, count: usize }
+
+/// the nesting of the outline entries (one per mark, in order): an entry goes under the closest earlier entry of a lower level
+fn build_outline(marks: &[Mark]) -> Vec<OutlineEntry> {
+    let mut out: Vec<OutlineEntry> = vec![];
+    let mut levels: Vec<usize> = vec![];
+    let mut stack: Vec<usize> = vec![];
+    let mut last_group = 0;
+    for (i, m) in marks.iter().enumerate() {
+        // an entry without a level (a plain section) is a child of the latest group entry
+        let level = if m.level > 0 { m.level } else { last_group + 1 };
+        if m.level > 0 { last_group = m.level; }
+        levels.push(level);
+        while stack.last().is_some_and(|&t| levels[t] >= level) { stack.pop(); }
+        let parent = stack.last().copied();
+        let mut e = OutlineEntry { mark: i, parent, ..Default::default() };
+        if let Some(sib) = out.iter().rposition(|o| o.parent == parent) { out[sib].next = Some(i); e.prev = Some(sib); }
+        if let Some(p) = parent { if out[p].first.is_none() { out[p].first = Some(i); } out[p].last = Some(i); }
+        out.push(e);
+        let mut a = parent;
+        while let Some(x) = a { out[x].count += 1; a = out[x].parent; }
+        stack.push(i);
+    }
+    out
+}
+
+/// a PDF text string as UTF-16BE hex (without the angle brackets)
+fn pdf_utf16(s: &str) -> String { let mut h = String::from("FEFF"); for u in s.encode_utf16() { h.push_str(&format!("{u:04X}")); } h }
+
 fn escape_text(s: &str) -> String { s.replace('\\', "\\\\").replace('(', "\\(").replace(')', "\\)") }
 
 fn translit(c: char) -> Option<&'static str> {
@@ -140,6 +172,7 @@ pub struct PdfDoc {
     pages: Vec<Vec<String>>,
     current: Option<Vec<String>>,
     page_links: Vec<Vec<String>>,
+    marks: Vec<Mark>,
     current_links: Vec<String>,
     used_fonts: Vec<PdfFont>,
     pub title: String,
@@ -165,11 +198,20 @@ impl PdfDoc {
         self.current = Some(vec![]);
         self.current_links.clear();
     }
+    /// a bookmark at height y of the current page: a named destination and an outline entry (level 0 nests under the previous entry)
+    pub fn bookmark(&mut self, name: &str, level: usize, y: f64) {
+        self.ops();
+        self.marks.push(Mark { name: name.to_string(), level, page: self.pages.len(), y });
+    }
     /// a clickable URI rectangle on the current page (x, y = lower left corner)
     pub fn link(&mut self, x: f64, y: f64, w: f64, h: f64, url: &str) {
         self.ops();
         let f = |v: f64| js_to_fixed(v, 2);
-        self.current_links.push(format!("<< /Type /Annot /Subtype /Link /Rect [{} {} {} {}] /Border [0 0 0] /A << /S /URI /URI ({}) >> >>", f(x), f(y), f(x + w), f(y + h), escape_text(&crate::expression::uri_encode(url))));
+        let target = match url.strip_prefix('#') {
+            Some(name) => format!("/Dest ({})", escape_text(&crate::expression::uri_encode(name))),
+            None => format!("/A << /S /URI /URI ({}) >>", escape_text(&crate::expression::uri_encode(url))),
+        };
+        self.current_links.push(format!("<< /Type /Annot /Subtype /Link /Rect [{} {} {} {}] /Border [0 0 0] {target} >>", f(x), f(y), f(x + w), f(y + h)));
     }
     fn ops(&mut self) -> &mut Vec<String> {
         if self.current.is_none() { self.add_page(); }
@@ -340,8 +382,23 @@ impl PdfDoc {
         put(&mut out, "%PDF-1.4\n%\u{e2}\u{e3}\u{cf}\u{d3}\n");
         let font_obj_start = 3 + self.pages.len() * 2;
         let emb_start = font_obj_start + self.used_fonts.len();
+        // outline (document map) objects come after everything else, so the numbers of the other objects do not change
+        let smask_count = self.images.iter().filter(|(_, i)| i.smask.is_some()).count();
+        let base_total = emb_start + self.embedded.len() * 5 + self.images.len() + smask_count;
+        let outline = build_outline(&self.marks);
+        let outline_root = base_total;
+        let mut dests: Vec<(String, usize)> = vec![];   // (key, mark index), first mark of a name wins
+        for (i, m) in self.marks.iter().enumerate() { let k = crate::expression::uri_encode(&m.name); if !dests.iter().any(|(d, _)| *d == k) { dests.push((k, i)); } }
+        dests.sort_by(|a, b| a.0.cmp(&b.0));
+        let dest_y = |m: &Mark| js_to_fixed(m.y, 2);
+        let mut catalog_extra = String::new();
+        if !outline.is_empty() { catalog_extra.push_str(&format!(" /Outlines {outline_root} 0 R /PageMode /UseOutlines")); }
+        if !dests.is_empty() {
+            let items = dests.iter().map(|(k, i)| { let m = &self.marks[*i]; format!("({}) [{} 0 R /XYZ 0 {} null]", escape_text(k), 3 + m.page * 2, dest_y(m)) }).collect::<Vec<_>>().join(" ");
+            catalog_extra.push_str(&format!(" /Names << /Dests << /Names [{items}] >> >>"));
+        }
         offsets.push(out.len());
-        put(&mut out, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+        put(&mut out, &format!("1 0 obj\n<< /Type /Catalog /Pages 2 0 R{catalog_extra} >>\nendobj\n"));
         let kids = (0..self.pages.len()).map(|i| format!("{} 0 R", 3 + i * 2)).collect::<Vec<_>>().join(" ");
         offsets.push(out.len());
         put(&mut out, &format!("2 0 obj\n<< /Type /Pages /Kids [{kids}] /Count {} >>\nendobj\n", self.pages.len()));
@@ -434,7 +491,22 @@ impl PdfDoc {
             put(&mut out, "\nendstream\nendobj\n");
             sm += 1;
         }
-        let total = img_start + self.images.len() + sm;
+        if !outline.is_empty() {
+            let tops: Vec<usize> = (0..outline.len()).filter(|&i| outline[i].parent.is_none()).collect();
+            offsets.push(out.len());
+            put(&mut out, &format!("{outline_root} 0 obj\n<< /Type /Outlines /First {} 0 R /Last {} 0 R /Count {} >>\nendobj\n", outline_root + 1 + tops[0], outline_root + 1 + tops[tops.len() - 1], outline.len()));
+            let r = |j: usize| format!(" {} 0 R", outline_root + 1 + j);
+            for (i, e) in outline.iter().enumerate() {
+                let m = &self.marks[e.mark];
+                let mut links = match e.parent { None => format!("/Parent {outline_root} 0 R"), Some(p) => format!("/Parent{}", r(p)) };
+                if let Some(p) = e.prev { links.push_str(&format!(" /Prev{}", r(p))); }
+                if let Some(nx) = e.next { links.push_str(&format!(" /Next{}", r(nx))); }
+                if let (Some(f), Some(l)) = (e.first, e.last) { links.push_str(&format!(" /First{} /Last{} /Count {}", r(f), r(l), e.count)); }
+                offsets.push(out.len());
+                put(&mut out, &format!("{} 0 obj\n<< /Title <{}> {links} /Dest [{} 0 R /XYZ 0 {} null] >>\nendobj\n", outline_root + 1 + i, pdf_utf16(&m.name), 3 + m.page * 2, dest_y(m)));
+            }
+        }
+        let total = base_total + if outline.is_empty() { 0 } else { 1 + outline.len() };
         let xref_start = out.len();
         let mut xref = format!("xref\n0 {total}\n0000000000 65535 f \n");
         for off in &offsets { xref.push_str(&format!("{:010} 00000 n \n", off)); }

@@ -424,7 +424,7 @@
     "nav.bookmarks": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Bookmarks and document map"
     },
     "nav.drill-through": {

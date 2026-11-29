@@ -293,6 +293,13 @@ fn draw_band(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, x0: f64, y_to
         let h = band_height(result, band);
         if h > 0.0 { doc.rect(x0, y_top - h, width, h, Some(rgb(Some(bg), BLACK)), None, None); }
     }
+    if let Some(b) = &section.bookmark {
+        let name = crate::expression::interpolate(b, &band.ctx)?.trim().to_string();
+        if !name.is_empty() {
+            let level = if matches!(band.kind, BandType::GroupHeader | BandType::GroupFooter) { band.group_level.unwrap_or(1) } else { 0 };
+            doc.bookmark(&name, level, y_top);
+        }
+    }
     for mi in &band.items { draw_item(doc, result, band, mi, x0, y_top)?; }
     if st.is_some_and(|s| s.border.is_some()) { draw_borders(doc, x0, y_top, width, section.height.unwrap_or(0.0), st); }
     Ok(())

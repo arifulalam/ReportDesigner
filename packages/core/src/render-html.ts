@@ -5,7 +5,7 @@
 
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import type { Item, Style, Border, Section } from './schema.ts';
-import { evaluate, interpolate, formatDate, formatNumber, type EvalContext } from './expression.ts';
+import { evaluate, interpolate, uriEncode, formatDate, formatNumber, type EvalContext } from './expression.ts';
 import { paginate, pageUnits, columnSpec, type Page } from './paginate.ts';
 import { chartSvg, crosstabHtml, sparklineSvg } from './charts.ts';
 import { qrSvg } from './qr.ts';
@@ -68,10 +68,14 @@ function mergedStyle(item: Item, ctx: EvalContext): Style | undefined {
 }
 
 /** hyperlinks wrap the item in an anchor that generates no box of its own, so the item keeps its absolute position */
+const BOOKMARK_ID = 'rdn-bm-';
+
 function itemHtml(item: Item, ctx: EvalContext, mi?: MaterializedItem): string {
   const inner = itemHtmlInner(item, ctx, mi);
   const url = item.link ? interpolate(item.link, ctx).trim() : '';
-  return url ? `<a href="${esc(url)}" style="display:contents">${inner}</a>` : inner;
+  // "#name" points at a bookmark
+  const href = url.startsWith('#') ? '#' + BOOKMARK_ID + uriEncode(url.slice(1)) : url;
+  return url ? `<a href="${esc(href)}" style="display:contents">${inner}</a>` : inner;
 }
 
 function itemHtmlInner(item: Item, ctx: EvalContext, mi?: MaterializedItem): string {
@@ -165,7 +169,9 @@ function bandHtml(band: Band, pageWidth: number, noShrink = false): string {
   const sectionCss = `position:relative;${noShrink ? 'flex:none;' : ''}width:${pageWidth}pt;min-height:${h}pt;` + styleCss(band.section.style);
   const body = band.items.map(mi => itemHtml(mi.item, mi.ctx, mi)).join('\n      ');
   const gAttr = band.groupName ? ` data-group="${esc(band.groupName)}" data-value="${esc(band.groupValue instanceof Date ? (Number.isNaN(band.groupValue.getTime()) ? 'Invalid Date' : band.groupValue.toISOString()) : band.groupValue)}"` : '';
-  return `    <div class="rdn-band ${BAND_CLASS[band.type]}"${gAttr} style="${sectionCss}">
+  const bm = band.section.bookmark ? interpolate(band.section.bookmark, band.ctx).trim() : '';
+  const idAttr = bm ? ` id="${esc(BOOKMARK_ID + uriEncode(bm))}"` : '';
+  return `    <div class="rdn-band ${BAND_CLASS[band.type]}"${idAttr}${gAttr} style="${sectionCss}">
       ${body}
     </div>`;
 }

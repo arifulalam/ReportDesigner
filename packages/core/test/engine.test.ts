@@ -217,6 +217,23 @@ test('resetPageNumber restarts PageNum/TotalPages for each group instance', asyn
   assert.deepEqual(paginate(await layout(off, { memoryData: { d: rows } })).pages.map(p => [p.pageNum, p.pageTotal]), [[1, 2], [2, 2]]);
 });
 
+test('bookmarks give HTML ids, PDF named destinations and a nested outline', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 20, bookmark: 'row {N}', items: [{ type: 'text', text: 'go', x: 0, y: 0, width: 40, height: 12, link: '#East' }] } },
+    groups: [{ field: 'G', name: 'G', header: { height: 16, bookmark: '{Groups.G}', newPageBefore: true, items: [] } }],
+  } as unknown as ReportDef;
+  const res = await layout(def, { memoryData: { d: [{ G: 'East', N: 1 }, { G: 'West', N: 2 }] } });
+  const html = renderHtml(res);
+  assert.ok(html.includes('id="rdn-bm-East"') && html.includes('id="rdn-bm-row%201"') && html.includes('href="#rdn-bm-East"'));
+  const pdf = Buffer.from(renderPdf(res)).toString('latin1');
+  assert.ok(pdf.includes('/Type /Outlines') && pdf.includes('/PageMode /UseOutlines'));
+  assert.ok(pdf.includes('(East) [') && pdf.includes('/Dest (East)'));
+  // East/West are top level, the row bookmarks are their children
+  assert.ok(pdf.includes('/Count 4'));
+  assert.ok(!Buffer.from(renderPdf(await layout({ ...def, sections: { details: { height: 20, items: [] } }, groups: undefined } as unknown as ReportDef, { memoryData: { d: [{ N: 1 }] } }))).toString('latin1').includes('/Outlines'));
+});
+
 test('item links become HTML anchors and PDF link annotations', async () => {
   const def = {
     version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

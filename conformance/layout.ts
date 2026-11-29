@@ -333,6 +333,21 @@ cases.push({
   memoryData: { d: [{ Id: 7, Name: 'Ada Lovelace', Email: 'ada@example.com' }, { Id: 8, Name: 'Grace "Amazing" Hopper', Email: 'grace@example.com' }] },
 });
 cases.push({
+  name: 'bookmarks',
+  report: {
+    version: '1.0', name: 'Bookmarks', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      reportHeader: { height: 30, bookmark: 'Contents (start)', items: [{ ...t('Jump to Ünïcode'), link: '#Ünïcode' }, { ...t('and to North', 160), link: '#North' }] },
+      details: { height: 16, bookmark: '{Name}', items: [f('Name'), { ...f('Region', 150), link: '#{Region}' }] },
+    },
+    groups: [
+      { field: 'Region', name: 'R', newPageBefore: false, header: { height: 18, bookmark: '{Groups.R}', newPageBefore: true, items: [t('{Groups.R}')] } },
+    ],
+  } as unknown as ReportDef,
+  memoryData: { d: [['East', 'a'], ['East', 'b'], ['Ünïcode', 'c'], ['North', 'd'], ['North', 'e'], ['West', 'f']].map(([Region, Name]) => ({ Region, Name })) },
+});
+cases.push({
   name: 'columns-grouped',
   report: {
     version: '1.0', name: 'ColGroups', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

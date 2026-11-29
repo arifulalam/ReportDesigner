@@ -144,6 +144,7 @@ export class PdfDoc {
   private current: string[] | null = null;
   private pageLinks: string[][] = [];    // link annotations per page
   private currentLinks: string[] = [];
+  private marks: { name: string; level: number; page: number; y: number }[] = [];
   private usedFonts = new Set<PdfFontName>();
   title: string;
 
@@ -155,11 +156,18 @@ export class PdfDoc {
     this.currentLinks = [];
   }
 
+  /** a bookmark at height y of the current page: a named destination and an outline entry (level 0 nests under the previous entry) */
+  bookmark(name: string, level: number, y: number): void {
+    this.ensure();
+    this.marks.push({ name, level, page: this.pages.length, y });
+  }
+
   /** a clickable URI rectangle on the current page (x, y = lower left corner) */
   link(x: number, y: number, w: number, h: number, url: string): void {
     this.ensure();
     const f = (v: number): string => v.toFixed(2);
-    this.currentLinks.push(`<< /Type /Annot /Subtype /Link /Rect [${f(x)} ${f(y)} ${f(x + w)} ${f(y + h)}] /Border [0 0 0] /A << /S /URI /URI (${escapeText(uriEncode(url))}) >> >>`);
+    const target = url.startsWith('#') ? `/Dest (${escapeText(uriEncode(url.slice(1)))})` : `/A << /S /URI /URI (${escapeText(uriEncode(url))}) >>`;
+    this.currentLinks.push(`<< /Type /Annot /Subtype /Link /Rect [${f(x)} ${f(y)} ${f(x + w)} ${f(y + h)}] /Border [0 0 0] ${target} >>`);
   }
 
   private ensure(): string[] {
@@ -265,9 +273,19 @@ export class PdfDoc {
     const fontObjStart = 3 + this.pages.length * 2;
     const imgObjStart = fontObjStart + fontNames.length;
 
+    // outline (document map) objects come after everything else, so the numbers of the other objects do not change
+    const smaskCount = this.images.filter(i => i.img.smask).length;
+    const baseTotal = fontObjStart + fontNames.length + this.images.length + smaskCount;
+    const outline = buildOutline(this.marks);
+    const outlineRoot = baseTotal;
+    const outlineCount = outline.length ? 1 + outline.length : 0;
+    const dests = [...new Map(this.marks.map(m => [uriEncode(m.name), m] as const)).entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    const destY = (m: { y: number }): string => m.y.toFixed(2);
+    const catalogExtra = (outline.length ? ` /Outlines ${outlineRoot} 0 R /PageMode /UseOutlines` : '') +
+      (dests.length ? ` /Names << /Dests << /Names [${dests.map(([k, m]) => `(${escapeText(k)}) [${3 + m.page * 2} 0 R /XYZ 0 ${destY(m)} null]`).join(' ')}] >> >>` : '');
     // 1 catalog
     w.mark();
-    w.write('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    w.write(`1 0 obj\n<< /Type /Catalog /Pages 2 0 R${catalogExtra} >>\nendobj\n`);
     // 2 pages
     const pageObjNums = this.pages.map((_, i) => 3 + i * 2);
     w.mark();
@@ -311,7 +329,22 @@ export class PdfDoc {
       w.write('\nendstream\nendobj\n');
       sm++;
     });
-    const total = fontObjStart + fontNames.length + this.images.length + sm;
+    if (outline.length) {
+      w.mark();
+      const tops = outline.map((e, i) => [e, i] as const).filter(([e]) => e.parent === undefined);
+      w.write(`${outlineRoot} 0 obj\n<< /Type /Outlines /First ${outlineRoot + 1 + tops[0][1]} 0 R /Last ${outlineRoot + 1 + tops[tops.length - 1][1]} 0 R /Count ${outline.length} >>\nendobj\n`);
+    }
+    outline.forEach((e, i) => {
+      w.mark();
+      const num = outlineRoot + 1 + i;
+      const ref = (j: number | undefined): string => (j === undefined ? '' : ` ${outlineRoot + 1 + j} 0 R`);
+      const m = this.marks[e.mark];
+      const links = (e.parent === undefined ? '/Parent ' + outlineRoot + ' 0 R' : '/Parent' + ref(e.parent)) +
+        (e.prev !== undefined ? ' /Prev' + ref(e.prev) : '') + (e.next !== undefined ? ' /Next' + ref(e.next) : '') +
+        (e.first !== undefined ? ' /First' + ref(e.first) + ' /Last' + ref(e.last) + ` /Count ${e.count}` : '');
+      w.write(`${num} 0 obj\n<< /Title <${pdfUtf16(m.name)}> ${links} /Dest [${3 + m.page * 2} 0 R /XYZ 0 ${destY(m)} null] >>\nendobj\n`);
+    });
+    const total = baseTotal + outlineCount;
     const maxObj = total - 1;
     // xref
     const xrefStart = w.offset();
@@ -322,6 +355,39 @@ export class PdfDoc {
 
     return w.build();
   }
+}
+
+interface OutlineEntry { mark: number; parent?: number; prev?: number; next?: number; first?: number; last?: number; count: number }
+
+/** the nesting of the outline entries (one per mark, in order): an entry goes under the closest earlier entry of a lower level */
+function buildOutline(marks: { level: number }[]): OutlineEntry[] {
+  const out: OutlineEntry[] = [];
+  const levels: number[] = [];
+  const stack: number[] = [];
+  let lastGroup = 0;
+  marks.forEach((m, i) => {
+    // an entry without a level (a plain section) is a child of the latest group entry
+    const level = m.level > 0 ? m.level : lastGroup + 1;
+    if (m.level > 0) lastGroup = m.level;
+    levels.push(level);
+    while (stack.length && levels[stack[stack.length - 1]] >= level) stack.pop();
+    const parent = stack.length ? stack[stack.length - 1] : undefined;
+    const e: OutlineEntry = { mark: i, count: 0, ...(parent !== undefined ? { parent } : {}) };
+    const sibling = out.filter(o => o.parent === parent).pop();
+    if (sibling) { sibling.next = i; e.prev = sibling === undefined ? undefined : out.indexOf(sibling); }
+    if (parent !== undefined) { const p = out[parent]; if (p.first === undefined) p.first = i; p.last = i; }
+    out.push(e);
+    for (let a: number | undefined = parent; a !== undefined; a = out[a].parent) out[a].count++;
+    stack.push(i);
+  });
+  return out;
+}
+
+/** a PDF text string as UTF-16BE hex (without the angle brackets) */
+function pdfUtf16(s: string): string {
+  let h = 'FEFF';
+  for (let i = 0; i < s.length; i++) h += s.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0');
+  return h;
 }
 
 export function wrapText(text: string, font: PdfFontName, size: number, maxWidth: number): string[] {

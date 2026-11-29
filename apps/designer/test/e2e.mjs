@@ -165,6 +165,19 @@ try {
     assert.ok((await num('p-bandh')) >= before + 25, 'height grew');
   });
 
+  await t('a section can carry a bookmark', async () => {
+    await page.getByTestId('p-bookmark').fill('{Name}');
+    await page.getByTestId('p-bookmark').blur();
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"bookmark": "{Name}"'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('p-bookmark').fill('');
+    await page.getByTestId('p-bookmark').blur();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('"bookmark"'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('a section can be printed at the bottom of its page', async () => {
     await page.getByTestId('p-bottom').check();
     await page.getByTestId('side-json').click();
