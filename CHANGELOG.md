@@ -254,3 +254,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.6 — Newspaper column order
 
 - `pageSetup.columns.direction: "down"` fills each column to the page height before moving to the next, then starts a new page (default `across`). Page units are now lists of columns, each a vertical stack of bands; the HTML wraps each column in `rdn-col`. TypeScript reference and Rust engine, conformance case `columns-down` byte-identical, designer *Fill order* field, JSON Schema.
+
+
+## 0.5.7 — Group on date intervals and ranges
+
+- Groups accept `interval`: `{ unit }` (hour, day, ISO week, month, quarter, year; the group value is the period start as a Date), `{ size }` (numeric ranges, lower bound) and `{ chars }` (first letters). TypeScript reference and Rust engine, conformance cases `group-intervals` and `group-intervals-week-alpha`, feature `group.date-intervals` implemented, designer interval picker, JSON Schema.
+- Fixed: the TypeScript HTML wrote a Date group value to `data-value` in the machine's timezone; it now writes ISO 8601 like the Rust engine.

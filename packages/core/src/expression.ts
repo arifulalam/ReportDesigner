@@ -435,6 +435,39 @@ function fieldName(ast: Ast | undefined): string {
   throw new Error('Expected field reference');
 }
 
+/**
+ * Bucket a group key into its interval (GroupDef.interval): a date goes to the start of its period (a Date,
+ * UTC), a number to the lower bound of its range, text to its first characters upper-cased. Values that do not
+ * fit the interval (null, unparseable) are returned unchanged and form their own groups.
+ */
+export function bucketValue(v: any, iv: { unit?: string; size?: number; chars?: number }): any {
+  if (iv.unit) {
+    const d = toDate(v);
+    const t = d.getTime();
+    if (Number.isNaN(t)) return v;
+    const day = Math.floor(t / 86400000);
+    const mk = (y: number, mo: number, dd: number) => { const x = new Date(0); x.setUTCFullYear(y, mo, dd); return x; };
+    switch (iv.unit) {
+      case 'hour': return new Date(Math.floor(t / 3600000) * 3600000);
+      case 'day': return new Date(day * 86400000);
+      case 'week': return new Date((day - ((day + 3) % 7 + 7) % 7) * 86400000);
+      case 'month': return mk(d.getUTCFullYear(), d.getUTCMonth(), 1);
+      case 'quarter': return mk(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3, 1);
+      case 'year': return mk(d.getUTCFullYear(), 0, 1);
+      default: return v;
+    }
+  }
+  if (iv.size && iv.size > 0) {
+    const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN);
+    return Number.isFinite(n) ? Math.floor(n / iv.size) * iv.size : v;
+  }
+  if (iv.chars && iv.chars > 0) {
+    if (v === null || v === undefined) return v;
+    return Array.from(String(v)).slice(0, iv.chars).join('').toUpperCase();
+  }
+  return v;
+}
+
 export function formatDate(v: any, mask: string): string {
   const d = toDate(v);
   if (isNaN(d.getTime())) return str(v ?? '');

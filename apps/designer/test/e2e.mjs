@@ -204,6 +204,24 @@ try {
     await page.getByTestId('p-orient').selectOption('portrait');
   });
 
+  await t('a group can be bucketed into intervals', async () => {
+    await page.getByTestId('g-interval-0').selectOption('month');
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"unit": "month"'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('g-interval-0').selectOption('number range');
+    await page.getByTestId('g-interval-n-0').fill('250');
+    await page.getByTestId('g-interval-n-0').blur();
+    await page.getByTestId('side-json').click();
+    const j = await page.getByTestId('json-text').inputValue();
+    assert.ok(j.includes('"size": 250') && !j.includes('"unit": "month"'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('g-interval-0').selectOption('each value');
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('"interval"'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('a group can restart page numbers', async () => {
     await page.getByTestId('g-reset-0').check();
     await page.getByTestId('side-json').click();

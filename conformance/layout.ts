@@ -221,6 +221,31 @@ cases.push({
   } as unknown as ReportDef,
   memoryData: { d: [...Array.from({ length: 40 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 9 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i }))] },
 });
+const intervalDates = ['2026-01-05', '2026-01-11', '2026-01-12', '2026-02-01', '2026-02-28', '2026-03-31', '2026-04-01', '2025-12-31', '2026-05-17T13:45:00Z', 'not a date', null];
+cases.push({
+  name: 'group-intervals',
+  report: {
+    version: '1.0', name: 'Intervals', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 14, items: [f('D'), f('Amount', 120), f('Name', 200)] } },
+    groups: [
+      { field: 'D', name: 'M', interval: { unit: 'month' }, header: { height: 14, items: [t('Month {FormatDate(Groups.M, "yyyy-MM")} = {Groups.M}')] }, footer: { height: 12, items: [t('M total {Sum(Amount)}')] } },
+      { field: 'Amount', name: 'A', interval: { size: 50 }, header: { height: 14, items: [t('Range from {Groups.A}')] } },
+    ],
+  } as unknown as ReportDef,
+  memoryData: { d: intervalDates.map((D, i) => ({ D, Amount: [10, 49.5, 50, 99, 100, 120, 7, 0.1, -5, 75, 30][i], Name: 'x' + i })) },
+});
+cases.push({
+  name: 'group-intervals-week-alpha',
+  report: {
+    version: '1.0', name: 'Weeks', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 14, items: [f('D'), f('Name', 120)] } },
+    groups: [
+      { field: 'Name', name: 'L', interval: { chars: 1 }, header: { height: 14, items: [t('Letter {Groups.L}')] } },
+      { field: 'D', name: 'W', sort: 'desc', interval: { unit: 'week' }, header: { height: 14, items: [t('Week of {FormatDate(Groups.W, "yyyy-MM-dd")}')] } },
+    ],
+  } as unknown as ReportDef,
+  memoryData: { d: ['2026-01-04', '2026-01-05', '2026-01-11', '2026-01-12', '2026-03-01', '2024-02-29', '2026-06-30T23:59:59Z'].flatMap((D, i) => [{ D, Name: ['apple', 'Avocado', 'banana', 'Éclair', 'beet', 'Apricot', 'cherry'][i] }]) },
+});
 cases.push({
   name: 'columns-grouped',
   report: {

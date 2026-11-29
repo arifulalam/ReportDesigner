@@ -433,6 +433,37 @@ fn sarg(args: &[Ast], i: usize, ctx: &EvalContext) -> R<String> {
 fn to_date(v: &Value) -> f64 {
     match v { Value::Date(t) => *t, Value::Num(n) => dates::time_clip(*n), Value::Str(s) => dates::parse_iso(s), _ => f64::NAN }
 }
+/// Bucket a group key into its interval (see `bucketValue` in expression.ts): a date goes to the start of its
+/// period, a number to the lower bound of its range, text to its first characters upper-cased.
+pub fn bucket_value(v: &Value, iv: &crate::schema::Interval) -> Value {
+    const DAY: f64 = 86_400_000.0;
+    if let Some(unit) = iv.unit.as_deref().filter(|u| !u.is_empty()) {
+        let t = to_date(v);
+        if t.is_nan() { return v.clone(); }
+        let day = (t / DAY).floor();
+        let p = dates::parts(t).unwrap();
+        let civil = |y: i64, m: i64| Value::Date(dates::days_from_civil(y, m, 1) as f64 * DAY);
+        return match unit {
+            "hour" => Value::Date((t / 3_600_000.0).floor() * 3_600_000.0),
+            "day" => Value::Date(day * DAY),
+            "week" => { let back = ((day as i64 + 3).rem_euclid(7)) as f64; Value::Date((day - back) * DAY) }
+            "month" => civil(p.year, p.month),
+            "quarter" => civil(p.year, (p.month - 1) / 3 * 3 + 1),
+            "year" => civil(p.year, 1),
+            _ => v.clone(),
+        };
+    }
+    if let Some(size) = iv.size.filter(|s| *s > 0.0) {
+        let n = match v { Value::Num(n) => *n, Value::Str(s) if !s.trim().is_empty() => v.to_number(), _ => f64::NAN };
+        return if n.is_finite() { Value::Num((n / size).floor() * size) } else { v.clone() };
+    }
+    if let Some(chars) = iv.chars.filter(|c| *c > 0) {
+        if v.is_nullish() { return v.clone(); }
+        return Value::Str(v.to_js_string().chars().take(chars as usize).collect::<String>().to_uppercase().into());
+    }
+    v.clone()
+}
+
 fn clock(ctx: &EvalContext) -> f64 {
     if let Some(Value::Object(m)) = &ctx.variables { if let Some(Value::Date(t)) = m.get("__now") { return *t; } }
     (wall_clock_nanos() / 1_000_000) as f64

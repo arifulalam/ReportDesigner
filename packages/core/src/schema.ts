@@ -196,6 +196,13 @@ export interface GroupDef {
   repeatHeader?: boolean;
   /** each new instance of this group starts on a new page and restarts PageNum()/TotalPages() (Crystal "Reset page number after") */
   resetPageNumber?: boolean;
+  /**
+   * group on ranges instead of distinct values; the group value becomes the start of its range:
+   * `unit` — date periods (hour, day, ISO week starting Monday, month, quarter, year), value is a Date;
+   * `size` — numeric ranges of that width, value is the lower bound;
+   * `chars` — alphabetic groups on the first N characters, upper-cased.
+   */
+  interval?: { unit?: 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year'; size?: number; chars?: number };
   /** top-N filtering e.g. { n: 5, aggregate: "Sum(Amount)", otherLabel: "Others" } */
   topN?: { n: number; aggregate: string; otherLabel?: string };
   header?: Section;

@@ -65,6 +65,19 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## Grouping on ranges
+
+`"interval"` on a group buckets its key instead of grouping on every distinct value (designer: the interval picker in *Grouping*):
+
+| `interval` | Group value | Example |
+|---|---|---|
+| `{ "unit": "hour" \| "day" \| "week" \| "month" \| "quarter" \| "year" }` | start of the period, as a date (weeks start on Monday) | `2026-03-01` for any day in March 2026 |
+| `{ "size": 100 }` | lower bound of the numeric range | `250` for 250 to 349.99 |
+| `{ "chars": 1 }` | first N characters, upper-cased | `A` for "apple" and "Avocado" |
+
+Show a date group with `{FormatDate(Groups.M, "MMM yyyy")}`. Dates are read as UTC (no machine timezone); values that are not a date or number
+(empty, unparseable) form their own group. Groups appear in first-seen order unless `sort` is set, so set `"sort": "asc"` for a calendar order.
+
 ## Page numbers that restart per group
 
 `"resetPageNumber": true` on a group (designer: the **#1** checkbox) starts every instance of that group on a new page and restarts

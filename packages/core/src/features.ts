@@ -105,6 +105,7 @@ export function featuresUsedBy(
     for (const g of d.groups ?? []) {
       if (g.topN) used.add('layout.group-topn');
       if (g.repeatHeader) used.add('layout.repeat-header');
+      if (g.interval) used.add('group.date-intervals');
       if (g.resetPageNumber) used.add('layout.page-number-reset');
       walkSection(g.header); walkSection(g.footer);
     }

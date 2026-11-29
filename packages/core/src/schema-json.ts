@@ -157,6 +157,15 @@ export const REPORT_SCHEMA_V1 = {
         keepTogether: { type: 'boolean' },
         repeatHeader: { type: 'boolean' },
         resetPageNumber: { type: 'boolean' },
+        interval: {
+          type: 'object',
+          properties: {
+            unit: { enum: ['hour', 'day', 'week', 'month', 'quarter', 'year'] },
+            size: { type: 'number', exclusiveMinimum: 0 },
+            chars: { type: 'integer', minimum: 1 },
+          },
+          additionalProperties: false,
+        },
         topN: {
           type: 'object',
           required: ['n', 'aggregate'],

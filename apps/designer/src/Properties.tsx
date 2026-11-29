@@ -196,6 +196,20 @@ function BandProps({ path, s, dispatch }: P & { path: SectionPath }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+const INTERVALS = ['each value', 'hour', 'day', 'week', 'month', 'quarter', 'year', 'number range', 'first letters'] as const;
+type GroupInterval = NonNullable<import('@rdnext/core').GroupDef['interval']>;
+function intervalKey(iv: GroupInterval | undefined): (typeof INTERVALS)[number] {
+  if (!iv) return 'each value';
+  if (iv.unit) return iv.unit;
+  return iv.size !== undefined ? 'number range' : iv.chars !== undefined ? 'first letters' : 'each value';
+}
+function intervalFrom(key: (typeof INTERVALS)[number], prev: GroupInterval | undefined): GroupInterval | undefined {
+  if (key === 'each value') return undefined;
+  if (key === 'number range') return { size: prev?.size ?? 100 };
+  if (key === 'first letters') return { chars: prev?.chars ?? 1 };
+  return { unit: key };
+}
+
 function ReportProps({ s, dispatch, fields }: P) {
   const def = s.h.present;
   const ps = def.pageSetup ?? {};
@@ -227,6 +241,8 @@ function ReportProps({ s, dispatch, fields }: P) {
           <div className="listrow" key={i}>
             <Pick value={g.field} options={['', ...names, ...(g.field && !names.includes(g.field) ? [g.field] : [])]} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { field: v, name: v }))} />
             <Pick value={g.sort ?? 'asc'} options={['asc', 'desc']} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { sort: v }))} />
+            <Pick testid={`g-interval-${i}`} value={intervalKey(g.interval)} options={INTERVALS} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { interval: intervalFrom(v, g.interval) }))} />
+            {(g.interval?.size !== undefined || g.interval?.chars !== undefined) && <Num testid={`g-interval-n-${i}`} value={g.interval.size ?? g.interval.chars} min={1} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { interval: g.interval!.size !== undefined ? { size: v } : { chars: Math.max(1, Math.floor(v)) } }))} />}
             <label className="mini" title="Repeat this group's header at the top of every page the group continues onto"><input type="checkbox" data-testid={`g-repeat-${i}`} checked={!!g.repeatHeader} onChange={(e) => edit(dispatch, (d) => updateGroup(d, i, { repeatHeader: e.target.checked ? true : undefined }))} />↻</label>
             <label className="mini" title="Each new instance of this group starts on a new page and restarts the page numbers"><input type="checkbox" data-testid={`g-reset-${i}`} checked={!!g.resetPageNumber} onChange={(e) => edit(dispatch, (d) => updateGroup(d, i, { resetPageNumber: e.target.checked ? true : undefined }))} />#1</label>
             <button className="mini danger" title="Remove group" onClick={() => edit(dispatch, (d) => removeGroup(d, i))}>✕</button>

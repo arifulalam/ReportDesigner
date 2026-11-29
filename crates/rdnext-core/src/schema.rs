@@ -226,9 +226,18 @@ pub struct GroupDef {
     /// print the group header again at the top of every page the group continues onto
     #[serde(default, skip_serializing_if = "Option::is_none")] pub repeat_header: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub reset_page_number: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub interval: Option<Interval>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub top_n: Option<TopN>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub header: Option<Section>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub footer: Option<Section>,
+}
+
+/// Group on ranges instead of distinct values (see `GroupDef.interval` in the TypeScript schema).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Interval {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub unit: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub size: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub chars: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

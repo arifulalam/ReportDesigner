@@ -194,7 +194,8 @@ fn build_groups(rows: Vec<(usize, Value)>, groups: &[GroupDef], level_index: usi
     let mut order: Vec<(Value, Vec<(usize, Value)>)> = vec![];
     let is_expr = g.field.contains('(') || g.field.contains(' ');
     for (i, r) in rows {
-        let key = if is_expr { evaluate(&g.field, &EvalContext { row: Some(r.clone()), ..Default::default() })? } else { get_path(&r, &g.field) };
+        let mut key = if is_expr { evaluate(&g.field, &EvalContext { row: Some(r.clone()), ..Default::default() })? } else { get_path(&r, &g.field) };
+        if let Some(iv) = &g.interval { key = crate::expression::bucket_value(&key, iv); }
         let k = key_of(&key);
         match buckets.get(&k) {
             Some(&pos) => order[pos].1.push((i, r)),

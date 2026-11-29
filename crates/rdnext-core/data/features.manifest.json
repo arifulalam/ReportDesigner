@@ -361,12 +361,6 @@
       "status": "implemented",
       "description": "Suppress if duplicated"
     },
-    "layout.page-number-reset": {
-      "tier": "community",
-      "module": "core",
-      "status": "planned",
-      "description": "Page numbers that reset per group"
-    },
     "layout.page-variants": {
       "tier": "pro",
       "module": "pro",
@@ -382,7 +376,7 @@
     "group.date-intervals": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Group on date intervals and numeric/alphabetic ranges"
     },
     "group.sort-by-aggregate": {

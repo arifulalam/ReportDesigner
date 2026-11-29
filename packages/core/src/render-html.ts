@@ -157,7 +157,7 @@ function bandHtml(band: Band, pageWidth: number, noShrink = false): string {
   }
   const sectionCss = `position:relative;${noShrink ? 'flex:none;' : ''}width:${pageWidth}pt;min-height:${h}pt;` + styleCss(band.section.style);
   const body = band.items.map(mi => itemHtml(mi.item, mi.ctx, mi)).join('\n      ');
-  const gAttr = band.groupName ? ` data-group="${esc(band.groupName)}" data-value="${esc(band.groupValue)}"` : '';
+  const gAttr = band.groupName ? ` data-group="${esc(band.groupName)}" data-value="${esc(band.groupValue instanceof Date ? (Number.isNaN(band.groupValue.getTime()) ? 'Invalid Date' : band.groupValue.toISOString()) : band.groupValue)}"` : '';
   return `    <div class="rdn-band ${BAND_CLASS[band.type]}"${gAttr} style="${sectionCss}">
       ${body}
     </div>`;

@@ -217,6 +217,20 @@ test('resetPageNumber restarts PageNum/TotalPages for each group instance', asyn
   assert.deepEqual(paginate(await layout(off, { memoryData: { d: rows } })).pages.map(p => [p.pageNum, p.pageTotal]), [[1, 2], [2, 2]]);
 });
 
+test('group intervals bucket dates, numbers and text', async () => {
+  const mk = (interval: unknown, field: string, rows: Record<string, unknown>[]) => layout({
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 10, items: [] } },
+    groups: [{ field, name: 'G', interval, header: { height: 10, items: [] } }],
+  } as unknown as ReportDef, { memoryData: { d: rows } });
+  const vals = (r: Awaited<ReturnType<typeof layout>>) => r.bands.filter(b => b.type === 'groupHeader').map(b => b.groupValue instanceof Date ? b.groupValue.toISOString().slice(0, 10) : b.groupValue);
+  assert.deepEqual(vals(await mk({ unit: 'month' }, 'D', [{ D: '2026-01-31' }, { D: '2026-02-01' }, { D: '2026-01-02T10:00:00Z' }])), ['2026-01-01', '2026-02-01']);
+  assert.deepEqual(vals(await mk({ unit: 'week' }, 'D', [{ D: '2026-01-04' }, { D: '2026-01-05' }, { D: '2026-01-11' }])), ['2025-12-29', '2026-01-05']);
+  assert.deepEqual(vals(await mk({ unit: 'quarter' }, 'D', [{ D: '2026-05-01' }, { D: '2026-06-30' }, { D: '2026-07-01' }])), ['2026-04-01', '2026-07-01']);
+  assert.deepEqual(vals(await mk({ size: 100 }, 'N', [{ N: 5 }, { N: 99.9 }, { N: 100 }, { N: -1 }])), [0, 100, -100]);
+  assert.deepEqual(vals(await mk({ chars: 1 }, 'S', [{ S: 'apple' }, { S: 'Avocado' }, { S: 'beet' }])), ['A', 'B']);
+});
+
 test('column direction down fills each column to the page height before the next', async () => {
   const def = {
     version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

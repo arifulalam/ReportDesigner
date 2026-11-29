@@ -293,3 +293,4 @@ Still open:
 - [x] Step 45 — Columns and label sheets (`pageSetup.columns`, across order)
 - [x] Step 46 — Page numbers that restart per group (`resetPageNumber`); 
 - [x] Step 47 — Newspaper column order (`columns.direction: "down"`); page-control list complete
+- [x] Step 48 — Group on date intervals, numeric ranges and first letters (`group.interval`); fixed duplicate `layout.page-number-reset` manifest key

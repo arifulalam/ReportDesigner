@@ -10,7 +10,7 @@
  */
 
 import type { Item, ReportDef, Section, GroupDef, SubreportItem } from './schema.ts';
-import { evaluate, str, type EvalContext } from './expression.ts';
+import { evaluate, str, bucketValue, type EvalContext } from './expression.ts';
 import type { DataProvider, Row } from './data.ts';
 import { DefaultDataProvider, resolveRows } from './data.ts';
 import { assertLicensed, type Entitlements } from './features.ts';
@@ -203,11 +203,14 @@ function buildGroups(rows: Row[], groups: GroupDef[] | undefined): GroupNode[] {
   const buckets = new Map<unknown, Row[]>();
   const order: unknown[] = [];
   for (const r of rows) {
-    const key = g.field.includes('(') || g.field.includes(' ')
+    let key = g.field.includes('(') || g.field.includes(' ')
       ? evaluate(g.field, { row: r })
       : getPath(r, g.field);
-    if (!buckets.has(key)) { buckets.set(key, []); order.push(key); }
-    buckets.get(key)!.push(r);
+    if (g.interval) key = bucketValue(key, g.interval);
+    // Date keys are different objects for equal times: bucket on the time value, keep the Date for display
+    const bk = key instanceof Date ? key.getTime() : key;
+    if (!buckets.has(bk)) { buckets.set(bk, []); order.push(key); }
+    buckets.get(bk)!.push(r);
   }
   const keys = [...order];
   if (g.sort) {
@@ -217,7 +220,7 @@ function buildGroups(rows: Row[], groups: GroupDef[] | undefined): GroupNode[] {
     });
   }
   return keys.map(k => {
-    const sub = buckets.get(k)!;
+    const sub = buckets.get(k instanceof Date ? k.getTime() : k)!;
     const children = rest.length ? buildGroups(sub, rest) : [];
     return {
       def: g,
