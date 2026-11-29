@@ -157,6 +157,13 @@ export const REPORT_SCHEMA_V1 = {
         keepTogether: { type: 'boolean' },
         repeatHeader: { type: 'boolean' },
         resetPageNumber: { type: 'boolean' },
+        having: { type: 'string' },
+        sortBy: {
+          type: 'object',
+          required: ['aggregate'],
+          properties: { aggregate: { type: 'string' }, direction: { enum: ['asc', 'desc'] } },
+          additionalProperties: false,
+        },
         interval: {
           type: 'object',
           properties: {

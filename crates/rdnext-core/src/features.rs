@@ -98,6 +98,8 @@ fn walk_def(d: &ReportDef, resolve: Option<Resolver<'_>>, used: &mut BTreeSet<St
     for g in d.groups.iter().flatten() {
         if g.top_n.is_some() { used.insert("layout.group-topn".into()); }
         if g.repeat_header == Some(true) { used.insert("layout.repeat-header".into()); }
+        if g.sort_by.is_some() { used.insert("group.sort-by-aggregate".into()); }
+        if g.having.as_deref().is_some_and(|h| !h.is_empty()) { used.insert("group.selection".into()); }
         if g.interval.is_some() { used.insert("group.date-intervals".into()); }
         if g.reset_page_number == Some(true) { used.insert("layout.page-number-reset".into()); }
         walk_section(&g.header, resolve, used);

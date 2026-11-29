@@ -1,4 +1,4 @@
-import type { Dispatch } from 'react';
+import { Fragment, type Dispatch } from 'react';
 import type { Item, ReportDef, Style } from '@rdnext/core';
 import {
   addGroup, align, deleteItems, distribute, duplicateItems, findItem, getSection, removeGroup, removeSection, reorder, sectionLabel, setConditional, setItemRect,
@@ -238,7 +238,8 @@ function ReportProps({ s, dispatch, fields }: P) {
       </Section>
       <Section title="Grouping">
         {(def.groups ?? []).map((g, i) => (
-          <div className="listrow" key={i}>
+          <Fragment key={i}>
+          <div className="listrow">
             <Pick value={g.field} options={['', ...names, ...(g.field && !names.includes(g.field) ? [g.field] : [])]} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { field: v, name: v }))} />
             <Pick value={g.sort ?? 'asc'} options={['asc', 'desc']} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { sort: v }))} />
             <Pick testid={`g-interval-${i}`} value={intervalKey(g.interval)} options={INTERVALS} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { interval: intervalFrom(v, g.interval) }))} />
@@ -247,6 +248,15 @@ function ReportProps({ s, dispatch, fields }: P) {
             <label className="mini" title="Each new instance of this group starts on a new page and restarts the page numbers"><input type="checkbox" data-testid={`g-reset-${i}`} checked={!!g.resetPageNumber} onChange={(e) => edit(dispatch, (d) => updateGroup(d, i, { resetPageNumber: e.target.checked ? true : undefined }))} />#1</label>
             <button className="mini danger" title="Remove group" onClick={() => edit(dispatch, (d) => removeGroup(d, i))}>✕</button>
           </div>
+          <div className="listrow" title="Keep only groups where the condition is true; order or cut groups by an aggregate of their rows">
+            <Txt testid={`g-having-${i}`} placeholder="Keep if… Sum(Amount) > 1000" value={g.having} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { having: v || undefined }))} />
+            <Txt testid={`g-sortby-${i}`} placeholder="Order by… Sum(Amount)" value={g.sortBy?.aggregate} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { sortBy: v ? { aggregate: v, ...(g.sortBy?.direction ? { direction: g.sortBy.direction } : {}) } : undefined }))} />
+            {g.sortBy && <Pick testid={`g-sortdir-${i}`} value={g.sortBy.direction ?? 'asc'} options={['asc', 'desc']} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { sortBy: { ...g.sortBy!, direction: v } }))} />}
+            <Num testid={`g-topn-${i}`} value={g.topN?.n ?? 0} min={0} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { topN: v >= 1 ? { ...g.topN, n: Math.floor(v), aggregate: g.topN?.aggregate ?? 'Sum(' + (names[0] ?? 'x') + ')' } : undefined }))} />
+            {g.topN && <Txt testid={`g-topagg-${i}`} placeholder="Top by…" value={g.topN.aggregate} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { topN: { ...g.topN!, aggregate: v } }))} />}
+            {g.topN && <Txt testid={`g-topother-${i}`} placeholder="Others label" value={g.topN.otherLabel} onChange={(v) => edit(dispatch, (d) => updateGroup(d, i, { topN: { ...g.topN!, otherLabel: v || undefined } }))} />}
+          </div>
+          </Fragment>
         ))}
         <button data-testid="add-group" disabled={!names.length} onClick={() => edit(dispatch, (d) => addGroup(d, names.find((n) => !d.groups?.some((g) => g.field === n)) ?? names[0]!))}>+ Group by…</button>
       </Section>

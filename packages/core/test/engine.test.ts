@@ -217,6 +217,27 @@ test('resetPageNumber restarts PageNum/TotalPages for each group instance', asyn
   assert.deepEqual(paginate(await layout(off, { memoryData: { d: rows } })).pages.map(p => [p.pageNum, p.pageTotal]), [[1, 2], [2, 2]]);
 });
 
+test('groups can be selected, sorted by an aggregate and cut to the top N', async () => {
+  const rows = [['E', 10], ['W', 300], ['E', 25], ['N', 5], ['W', 120], ['S', 40]].map(([R, A]) => ({ R, A }));
+  const run = async (g: Record<string, unknown>, footerExpr = 'Sum(A)') => {
+    const r = await layout({
+      version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+      sections: { details: { height: 10, items: [] }, reportFooter: { height: 10, items: [{ type: 'text', value: '{' + footerExpr + '}', x: 0, y: 0, width: 80, height: 10 }] } },
+      groups: [{ field: 'R', name: 'G', header: { height: 10, items: [] }, ...g }],
+    } as unknown as ReportDef, { memoryData: { d: rows } });
+    return { groups: r.bands.filter(b => b.type === 'groupHeader').map(b => b.groupValue), total: r.bands.find(b => b.type === 'reportFooter')!.items[0] };
+  };
+  assert.deepEqual((await run({ sortBy: { aggregate: 'Sum(A)', direction: 'desc' } })).groups, ['W', 'S', 'E', 'N']);
+  assert.deepEqual((await run({ sortBy: { aggregate: 'Sum(A)' } })).groups, ['N', 'E', 'S', 'W']);
+  const sel = await run({ having: 'Sum(A) >= 40' });
+  assert.deepEqual(sel.groups, ['W', 'S']);
+  // report totals cover the selected groups only
+  assert.equal(((sel.total as unknown as { ctx: { rows: { A: number }[] } }).ctx.rows).reduce((a, r) => a + r.A, 0), 460);
+  assert.deepEqual((await run({ topN: { n: 2, aggregate: 'Sum(A)' } })).groups, ['W', 'S']);
+  assert.deepEqual((await run({ topN: { n: 1, aggregate: 'Sum(A)', otherLabel: 'Rest' } })).groups, ['W', 'Rest']);
+  assert.deepEqual((await run({ topN: { n: 2, aggregate: 'Sum(A)' }, sortBy: { aggregate: 'Sum(A)' } })).groups, ['S', 'W']);
+});
+
 test('group intervals bucket dates, numbers and text', async () => {
   const mk = (interval: unknown, field: string, rows: Record<string, unknown>[]) => layout({
     version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

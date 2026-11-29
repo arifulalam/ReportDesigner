@@ -246,6 +246,51 @@ cases.push({
   } as unknown as ReportDef,
   memoryData: { d: ['2026-01-04', '2026-01-05', '2026-01-11', '2026-01-12', '2026-03-01', '2024-02-29', '2026-06-30T23:59:59Z'].flatMap((D, i) => [{ D, Name: ['apple', 'Avocado', 'banana', 'Éclair', 'beet', 'Apricot', 'cherry'][i] }]) },
 });
+const salesRows = [
+  ['East', 'pen', 10], ['West', 'ink', 300], ['East', 'ink', 25], ['North', 'pen', 5], ['West', 'pen', 120], ['South', 'ink', 40],
+  ['North', 'ink', 8], ['South', 'pen', 60], ['East', 'pad', 15], ['Central', 'pad', 1], ['West', 'pad', 30], ['Central', 'pen', 2],
+].map(([Region, Item, Amount]) => ({ Region, Item, Amount }));
+const salesReport = (groups: unknown[]) => ({
+  version: '1.0', name: 'Sales', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+  sections: {
+    reportFooter: { height: 14, items: [t('Report total {Sum(Amount)} over {Count()}')] },
+    details: { height: 12, items: [f('Item'), f('Amount', 100)] },
+  },
+  groups,
+}) as unknown as ReportDef;
+const gHead = (name: string) => ({ height: 14, items: [t('{Groups.' + name + '} total {Sum(Amount)}')] });
+cases.push({
+  name: 'group-sort-by-aggregate',
+  report: salesReport([
+    { field: 'Region', name: 'R', sortBy: { aggregate: 'Sum(Amount)', direction: 'desc' }, header: gHead('R'),
+      footer: { height: 12, items: [t('end {Groups.R}')] } },
+    { field: 'Item', name: 'I', sortBy: { aggregate: 'Count()' }, header: gHead('I') },
+  ]),
+  memoryData: { d: salesRows },
+});
+cases.push({
+  name: 'group-selection',
+  report: salesReport([
+    { field: 'Region', name: 'R', sort: 'asc', having: 'Sum(Amount) >= 40', header: gHead('R') },
+    { field: 'Item', name: 'I', having: 'Sum(Amount) > 20', header: gHead('I') },
+  ]),
+  memoryData: { d: salesRows },
+});
+cases.push({
+  name: 'group-top-n',
+  report: salesReport([
+    { field: 'Region', name: 'R', topN: { n: 2, aggregate: 'Sum(Amount)', otherLabel: 'All others' }, header: gHead('R') },
+    { field: 'Item', name: 'I', sort: 'asc', header: gHead('I') },
+  ]),
+  memoryData: { d: salesRows },
+});
+cases.push({
+  name: 'group-top-n-dropped',
+  report: salesReport([
+    { field: 'Region', name: 'R', topN: { n: 3, aggregate: 'Sum(Amount)' }, sortBy: { aggregate: 'Sum(Amount)' }, header: gHead('R') },
+  ]),
+  memoryData: { d: salesRows },
+});
 cases.push({
   name: 'columns-grouped',
   report: {

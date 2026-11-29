@@ -103,9 +103,11 @@ export function featuresUsedBy(
     }
     if (d.groups?.length) used.add('layout.groups');
     for (const g of d.groups ?? []) {
-      if (g.topN) used.add('layout.group-topn');
       if (g.repeatHeader) used.add('layout.repeat-header');
       if (g.interval) used.add('group.date-intervals');
+      if (g.sortBy) used.add('group.sort-by-aggregate');
+      if (g.having) used.add('group.selection');
+      if (g.topN) used.add('layout.group-topn');
       if (g.resetPageNumber) used.add('layout.page-number-reset');
       walkSection(g.header); walkSection(g.footer);
     }

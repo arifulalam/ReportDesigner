@@ -220,7 +220,7 @@
     "layout.group-topn": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Top-N group filtering"
     },
     "layout.underlay": {
@@ -382,13 +382,13 @@
     "group.sort-by-aggregate": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Sort groups by an aggregate"
     },
     "group.selection": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Group selection (filter after grouping)"
     },
     "calc.running-totals": {

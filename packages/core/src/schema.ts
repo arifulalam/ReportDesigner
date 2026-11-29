@@ -203,6 +203,10 @@ export interface GroupDef {
    * `chars` — alphabetic groups on the first N characters, upper-cased.
    */
   interval?: { unit?: 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year'; size?: number; chars?: number };
+  /** order the groups by an aggregate of their rows instead of by key, e.g. { aggregate: "Sum(Amount)", direction: "desc" } */
+  sortBy?: { aggregate: string; direction?: 'asc' | 'desc' };
+  /** group selection: keep only the groups for which this expression is true, e.g. "Sum(Amount) > 1000"; report totals then cover the kept groups only */
+  having?: string;
   /** top-N filtering e.g. { n: 5, aggregate: "Sum(Amount)", otherLabel: "Others" } */
   topN?: { n: number; aggregate: string; otherLabel?: string };
   header?: Section;

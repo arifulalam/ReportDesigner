@@ -195,7 +195,10 @@ interface GroupNode {
   name: string;
 }
 
-function buildGroups(rows: Row[], groups: GroupDef[] | undefined): GroupNode[] {
+/** does any group in the list narrow its rows (selection or top-N)? */
+const narrows = (groups: GroupDef[] | undefined): boolean => !!groups?.some(g => g.having || g.topN);
+
+function buildGroups(rows: Row[], groups: GroupDef[] | undefined, base: EvalContext): GroupNode[] {
   if (!groups?.length) {
     return [{ def: { field: '' }, value: undefined, rows, children: [], name: 'details' }];
   }
@@ -219,17 +222,39 @@ function buildGroups(rows: Row[], groups: GroupDef[] | undefined): GroupNode[] {
       return g.sort === 'desc' ? -cmp : cmp;
     });
   }
-  return keys.map(k => {
-    const sub = buckets.get(k instanceof Date ? k.getTime() : k)!;
-    const children = rest.length ? buildGroups(sub, rest) : [];
-    return {
-      def: g,
-      value: k,
-      rows: sub,
-      children,
-      name: g.name ?? g.field,
-    };
+  const name = g.name ?? g.field;
+  const mk = (value: unknown, sub: Row[]): GroupNode => {
+    const children = rest.length ? buildGroups(sub, rest, base) : [];
+    // selection / top-N below this level shrink this group's rows to what survived
+    return { def: g, value, rows: rest.length && narrows(rest) ? children.flatMap(c => c.rows) : sub, children, name };
+  };
+  let nodes = keys.map(k => mk(k, buckets.get(k instanceof Date ? k.getTime() : k)!));
+  if (!g.having && !g.sortBy && !g.topN) return nodes;
+
+  const aggOf = (n: GroupNode, expr: string): unknown => evaluate(expr, {
+    ...base, rows: n.rows, scopes: { ...base.scopes, [name]: n.rows }, groupValues: { [name]: n.value },
   });
+  if (g.having) nodes = nodes.filter(n => evalBool(g.having!, { ...base, rows: n.rows, scopes: { ...base.scopes, [name]: n.rows }, groupValues: { [name]: n.value } }));
+  let others: GroupNode | undefined;
+  if (g.topN) {
+    const n = Math.max(0, Math.floor(g.topN.n));
+    const vals = new Map(nodes.map(x => [x, aggOf(x, g.topN!.aggregate)] as const));
+    const ranked = [...nodes].sort((a, b) => -compareValues(vals.get(a), vals.get(b)));
+    const keep = new Set(ranked.slice(0, n));
+    const dropped = nodes.filter(x => !keep.has(x));
+    if (g.topN.otherLabel !== undefined && dropped.length) {
+      const merged = dropped.flatMap(x => x.rows);
+      others = mk(g.topN.otherLabel, merged);
+    }
+    nodes = ranked.slice(0, n);
+  }
+  if (g.sortBy) {
+    const vals = new Map(nodes.map(x => [x, aggOf(x, g.sortBy!.aggregate)] as const));
+    const sign = g.sortBy.direction === 'desc' ? -1 : 1;
+    nodes = [...nodes].sort((a, b) => sign * compareValues(vals.get(a), vals.get(b)));
+  }
+  if (others) nodes.push(others);
+  return nodes;
 }
 
 export async function layout(def: ReportDef, opts: RenderOptions = {}): Promise<LayoutResult> {
@@ -275,6 +300,17 @@ function buildLayout(
     });
   }
 
+  // groups are built first: selection and top-N narrow the report's rows to the groups that survive
+  let tree: GroupNode[] = [];
+  if (def.groups?.length) {
+    const evalBase: EvalContext = {
+      parameters, scopes: { report: rows },
+      variables: { __reportName: def.name ?? '', __now: opts.now }, groupValues: {},
+    };
+    tree = buildGroups(rows, def.groups, evalBase);
+    if (narrows(def.groups)) rows = tree.flatMap(n => n.rows);
+  }
+
   const baseCtx: EvalContext = {
     parameters,
     scopes: { report: rows },
@@ -287,7 +323,7 @@ function buildLayout(
   const reportScopeCtx: EvalContext = { ...baseCtx, rows };
   for (const b of emitSection('reportHeader', def.sections.reportHeader, reportScopeCtx, {}, opts, depth)) bands.push(b);
 
-  const tree = buildGroups(rows, def.groups);
+  if (!def.groups?.length) tree = buildGroups(rows, def.groups, baseCtx);
 
   function* walk(node: GroupNode, level: number, parentCtx: EvalContext): Generator<Band> {
     const scopes = { ...parentCtx.scopes, report: rows, [node.name]: node.rows };

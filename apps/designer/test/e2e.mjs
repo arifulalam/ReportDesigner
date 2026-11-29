@@ -204,6 +204,27 @@ try {
     await page.getByTestId('p-orient').selectOption('portrait');
   });
 
+  await t('a group can be selected, ordered by an aggregate and cut to a top N', async () => {
+    await page.getByTestId('g-having-0').fill('Sum(Amount) > 10');
+    await page.getByTestId('g-sortby-0').fill('Sum(Amount)');
+    await page.getByTestId('g-sortdir-0').selectOption('desc');
+    await page.getByTestId('g-topn-0').fill('3');
+    await page.getByTestId('g-topn-0').blur();
+    await page.getByTestId('g-topother-0').fill('Others');
+    await page.getByTestId('side-json').click();
+    const j = await page.getByTestId('json-text').inputValue();
+    assert.ok(j.includes('"having": "Sum(Amount) > 10"') && j.includes('"direction": "desc"') && j.includes('"n": 3') && j.includes('"otherLabel": "Others"'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('g-having-0').fill('');
+    await page.getByTestId('g-sortby-0').fill('');
+    await page.getByTestId('g-topn-0').fill('0');
+    await page.getByTestId('g-topn-0').blur();
+    await page.getByTestId('side-json').click();
+    const k = await page.getByTestId('json-text').inputValue();
+    assert.ok(!k.includes('"having"') && !k.includes('"sortBy"') && !k.includes('"topN"'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('a group can be bucketed into intervals', async () => {
     await page.getByTestId('g-interval-0').selectOption('month');
     await page.getByTestId('side-json').click();

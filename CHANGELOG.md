@@ -260,3 +260,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - Groups accept `interval`: `{ unit }` (hour, day, ISO week, month, quarter, year; the group value is the period start as a Date), `{ size }` (numeric ranges, lower bound) and `{ chars }` (first letters). TypeScript reference and Rust engine, conformance cases `group-intervals` and `group-intervals-week-alpha`, feature `group.date-intervals` implemented, designer interval picker, JSON Schema.
 - Fixed: the TypeScript HTML wrote a Date group value to `data-value` in the machine's timezone; it now writes ISO 8601 like the Rust engine.
+
+
+## 0.5.8 — Group selection, sort by aggregate, top N
+
+- Groups accept `having` (group selection), `sortBy { aggregate, direction }` and `topN { n, aggregate, otherLabel }` (now implemented; previously schema only). Report totals cover the surviving groups. TypeScript reference and Rust engine, conformance cases `group-sort-by-aggregate`, `group-selection`, `group-top-n`, `group-top-n-dropped`, features `group.sort-by-aggregate`, `group.selection` and `layout.group-topn` implemented, designer fields, JSON Schema.

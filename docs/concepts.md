@@ -65,6 +65,19 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## Selecting, ordering and cutting groups
+
+Three group properties work on an aggregate of each group's rows (any aggregate expression: `Sum(Amount)`, `Count()`, `Avg(Price)` …):
+
+- `"having": "Sum(Amount) >= 1000"`: *group selection*. Only groups for which the condition is true are printed.
+- `"sortBy": { "aggregate": "Sum(Amount)", "direction": "desc" }`: order the groups by the aggregate instead of by key (`sort` is ignored).
+- `"topN": { "n": 5, "aggregate": "Sum(Amount)", "otherLabel": "Others" }`: keep the five groups with the largest aggregate. With `otherLabel`
+  the remaining groups are merged into one last group with that label as its value; without it they are dropped. Combine with `sortBy` to
+  re-order the kept groups.
+
+They apply in that order (selection, top-N, sort), and at every nesting level, so inner groups can be cut per outer group. **Report
+totals, the report footer and `row_count` cover only the printed groups**; an outer group's own totals also shrink when its inner groups are cut.
+
 ## Grouping on ranges
 
 `"interval"` on a group buckets its key instead of grouping on every distinct value (designer: the interval picker in *Grouping*):

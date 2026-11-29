@@ -188,7 +188,28 @@ fn layout_sync(def: Arc<ReportDef>, opts: &RenderOptions, depth: usize) -> R<Opt
 
 struct GroupNode { value: Value, rows: Vec<Value>, indices: Vec<usize>, children: Vec<GroupNode>, name: String, level_index: usize }
 
-fn build_groups(rows: Vec<(usize, Value)>, groups: &[GroupDef], level_index: usize) -> R<Vec<GroupNode>> {
+/// does any group in the list narrow its rows (selection or top-N)?
+fn narrows(groups: &[GroupDef]) -> bool { groups.iter().any(|g| g.top_n.is_some() || g.having.as_deref().is_some_and(|h| !h.is_empty())) }
+
+/// After selection / top-N the report's rows are the surviving groups' rows, top-level group by group, so a detail's row index is
+/// its position there (this is what the reference implementation reports): remap the original indices.
+fn renumber(nodes: &mut [GroupNode], pos: &HashMap<usize, usize>) {
+    for n in nodes.iter_mut() {
+        for i in n.indices.iter_mut() { *i = pos[i]; }
+        renumber(&mut n.children, pos);
+    }
+}
+
+fn node_ctx(base: &EvalContext, name: &str, n: &GroupNode) -> EvalContext {
+    let mut scopes: IndexMap<String, Rows> = base.scopes.as_ref().map(|s| (**s).clone()).unwrap_or_default();
+    let rows: Rows = Arc::new(n.rows.clone());
+    scopes.insert(name.to_string(), rows.clone());
+    let mut gv = Map::new();
+    gv.insert(name.to_string(), n.value.clone());
+    EvalContext { rows: Some(rows), scopes: Some(Arc::new(scopes)), group_values: Some(obj(gv)), ..base.clone() }
+}
+
+fn build_groups(rows: Vec<(usize, Value)>, groups: &[GroupDef], level_index: usize, base: &EvalContext) -> R<Vec<GroupNode>> {
     let Some(g) = groups.first() else { return Ok(vec![]) };
     let mut buckets: HashMap<Key, usize> = HashMap::new();
     let mut order: Vec<(Value, Vec<(usize, Value)>)> = vec![];
@@ -206,15 +227,59 @@ fn build_groups(rows: Vec<(usize, Value)>, groups: &[GroupDef], level_index: usi
         let desc = g.sort.as_deref() == Some("desc");
         stable_sort(&mut order, &mut |a, b| { let c = compare_values(&a.0, &b.0); if desc { -c } else { c } });
     }
-    let mut out = vec![];
-    for (value, sub) in order {
-        let children = if groups.len() > 1 { build_groups(sub.clone(), &groups[1..], level_index + 1)? } else { vec![] };
-        out.push(GroupNode {
-            value, indices: sub.iter().map(|x| x.0).collect(), rows: sub.into_iter().map(|x| x.1).collect(), children,
-            name: g.name.clone().unwrap_or_else(|| g.field.clone()), level_index,
-        });
+    let name = g.name.clone().unwrap_or_else(|| g.field.clone());
+    let rest = &groups[1..];
+    let mk = |value: Value, sub: Vec<(usize, Value)>| -> R<GroupNode> {
+        let children = if !rest.is_empty() { build_groups(sub.clone(), rest, level_index + 1, base)? } else { vec![] };
+        // selection / top-N below this level shrink this group's rows to what survived
+        let (indices, rows): (Vec<usize>, Vec<Value>) = if !rest.is_empty() && narrows(rest) {
+            children.iter().flat_map(|c| c.indices.iter().copied().zip(c.rows.iter().cloned())).unzip()
+        } else { sub.into_iter().unzip() };
+        Ok(GroupNode { value, indices, rows, children, name: name.clone(), level_index })
+    };
+    let mut nodes = vec![];
+    for (value, sub) in order { nodes.push(mk(value, sub)?); }
+    let has_having = g.having.as_deref().is_some_and(|h| !h.is_empty());
+    if !has_having && g.sort_by.is_none() && g.top_n.is_none() { return Ok(nodes); }
+
+    if has_having {
+        let expr = g.having.as_deref().unwrap();
+        let mut kept = vec![];
+        for n in nodes { if evaluate(expr, &node_ctx(base, &name, &n))?.truthy() { kept.push(n); } }
+        nodes = kept;
     }
-    Ok(out)
+    let mut others: Option<GroupNode> = None;
+    if let Some(t) = &g.top_n {
+        let n = t.n.max(0.0).floor() as usize;
+        let mut ranked: Vec<(Value, GroupNode)> = vec![];
+        for node in nodes { let v = evaluate(&t.aggregate, &node_ctx(base, &name, &node))?; ranked.push((v, node)); }
+        let original: Vec<usize> = (0..ranked.len()).collect();
+        let mut idx = original.clone();
+        stable_sort(&mut idx, &mut |a, b| -compare_values(&ranked[*a].0, &ranked[*b].0));
+        let keep: Vec<usize> = idx.iter().copied().take(n).collect();
+        let mut slots: Vec<Option<GroupNode>> = ranked.into_iter().map(|(_, g)| Some(g)).collect();
+        if let Some(label) = &t.other_label {
+            let mut merged: Vec<(usize, Value)> = vec![];
+            for &i in &original {
+                if keep.contains(&i) { continue; }
+                let node = slots[i].as_ref().unwrap();
+                merged.extend(node.indices.iter().copied().zip(node.rows.iter().cloned()));
+            }
+            if !merged.is_empty() { others = Some(mk(Value::str(label), merged)?); }
+        }
+        nodes = keep.iter().map(|&i| slots[i].take().unwrap()).collect();
+    }
+    if let Some(sb) = &g.sort_by {
+        let mut keyed: Vec<(Value, GroupNode)> = vec![];
+        for node in nodes { let v = evaluate(&sb.aggregate, &node_ctx(base, &name, &node))?; keyed.push((v, node)); }
+        let sign = if sb.direction.as_deref() == Some("desc") { -1 } else { 1 };
+        let mut idx: Vec<usize> = (0..keyed.len()).collect();
+        stable_sort(&mut idx, &mut |a, b| sign * compare_values(&keyed[*a].0, &keyed[*b].0));
+        let mut slots: Vec<Option<GroupNode>> = keyed.into_iter().map(|(_, g)| Some(g)).collect();
+        nodes = idx.iter().map(|&i| slots[i].take().unwrap()).collect();
+    }
+    if let Some(o) = others { nodes.push(o); }
+    Ok(nodes)
 }
 
 pub fn layout(def: Arc<ReportDef>, opts: &RenderOptions) -> R<LayoutResult> {
@@ -271,6 +336,20 @@ fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String,
         ..Default::default()
     };
 
+    // groups are built first: selection and top-N narrow the report's rows to the groups that survive
+    let groups: &[GroupDef] = def.groups.as_deref().unwrap_or(&[]);
+    let mut tree = if groups.is_empty() { vec![] } else { build_groups(rows_arc.iter().cloned().enumerate().collect(), groups, 0, &base)? };
+    if narrows(groups) {
+        let pos: HashMap<usize, usize> = tree.iter().flat_map(|n| n.indices.iter().copied()).enumerate().map(|(p, i)| (i, p)).collect();
+        renumber(&mut tree, &pos);
+    }
+    let rows_arc: Rows = if narrows(groups) { Arc::new(tree.iter().flat_map(|n| n.rows.iter().cloned()).collect()) } else { rows_arc };
+    let base = if narrows(groups) {
+        let mut sc: IndexMap<String, Rows> = IndexMap::new();
+        sc.insert("report".into(), rows_arc.clone());
+        EvalContext { scopes: Some(Arc::new(sc)), ..base }
+    } else { base };
+
     let mut bands: Vec<Band> = vec![];
     let report_ctx = EvalContext { rows: Some(rows_arc.clone()), ..base.clone() };
     let secs = &def.sections;
@@ -287,14 +366,12 @@ fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String,
 
     emit(&mut bands, BandType::ReportHeader, SectionRef::ReportHeader, secs.report_header.as_ref(), &report_ctx, none.clone(), None)?;
 
-    let groups: &[GroupDef] = def.groups.as_deref().unwrap_or(&[]);
     if groups.is_empty() {
         for (i, row) in rows_arc.iter().enumerate() {
             let ctx = EvalContext { row: Some(row.clone()), rows: Some(rows_arc.clone()), ..base.clone() };
             emit(&mut bands, BandType::Details, SectionRef::Details, Some(&secs.details), &ctx, none.clone(), Some(i))?;
         }
     } else {
-        let tree = build_groups(rows_arc.iter().cloned().enumerate().collect(), groups, 0)?;
         #[allow(clippy::too_many_arguments)]
         fn walk(node: &GroupNode, level: usize, parent: &EvalContext, rows_arc: &Rows, groups: &[GroupDef], secs: &crate::schema::Sections, bands: &mut Vec<Band>,
                 emit: &mut EmitFn) -> R<()> {

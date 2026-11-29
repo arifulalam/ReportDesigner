@@ -214,6 +214,9 @@ pub struct Section {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SortBy { pub aggregate: String, #[serde(default, skip_serializing_if = "Option::is_none")] pub direction: Option<String> }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct TopN { pub n: f64, pub aggregate: String, #[serde(default, rename = "otherLabel", skip_serializing_if = "Option::is_none")] pub other_label: Option<String> }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -227,6 +230,8 @@ pub struct GroupDef {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub repeat_header: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub reset_page_number: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub interval: Option<Interval>,
+    #[serde(default, rename = "sortBy", skip_serializing_if = "Option::is_none")] pub sort_by: Option<SortBy>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub having: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub top_n: Option<TopN>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub header: Option<Section>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub footer: Option<Section>,
