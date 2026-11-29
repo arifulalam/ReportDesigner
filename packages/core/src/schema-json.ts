@@ -122,7 +122,7 @@ export const REPORT_SCHEMA_V1 = {
         columns: {
           type: 'object',
           required: ['count'],
-          properties: { count: { type: 'integer', minimum: 1 }, gap: { type: 'number', minimum: 0 } },
+          properties: { count: { type: 'integer', minimum: 1 }, gap: { type: 'number', minimum: 0 }, direction: { enum: ['across', 'down'] } },
           additionalProperties: false,
         },
       },

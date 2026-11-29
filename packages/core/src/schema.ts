@@ -210,7 +210,7 @@ export interface PageSetup {
   orientation?: 'portrait' | 'landscape';
   margins?: { top: number; right: number; bottom: number; left: number }; // pt
   /** newspaper / label-sheet columns: consecutive details bands are packed side by side, left to right, then down */
-  columns?: { count: number; gap?: number };
+  columns?: { count: number; gap?: number; direction?: 'across' | 'down' };
 }
 
 export interface SortDef { field: string; direction?: 'asc' | 'desc'; }

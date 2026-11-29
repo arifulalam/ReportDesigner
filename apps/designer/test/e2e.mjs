@@ -224,6 +224,10 @@ try {
     const j = await page.getByTestId('json-text').inputValue();
     assert.ok(j.includes('"count": 3') && j.includes('"gap": 10'));
     await page.getByTestId('side-props').click();
+    await page.getByTestId('p-coldir').selectOption('down');
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"direction": "down"'));
+    await page.getByTestId('side-props').click();
     await page.getByTestId('p-cols').fill('1');
     await page.getByTestId('p-cols').blur();
     await page.getByTestId('side-json').click();

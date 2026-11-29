@@ -208,6 +208,20 @@ cases.push({
   memoryData: { d: Array.from({ length: 29 }, (_, i) => ({ N: i, Name: 'label ' + i })) },
 });
 cases.push({
+  name: 'columns-down',
+  report: {
+    version: '1.0', name: 'Newspaper', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 }, columns: { count: 3, gap: 14, direction: 'down' } },
+    sections: {
+      pageHeader: { height: 20, items: [t('News {PageNum()}/{TotalPages()}')] },
+      details: { height: 90, items: [f('Name'), f('N', 100)] },
+      reportFooter: { height: 20, items: [t('count {Count(N)}')] },
+    },
+    groups: [{ field: 'Region', name: 'R', repeatHeader: true, header: { height: 16, items: [t('{Groups.R}')] } }],
+  } as unknown as ReportDef,
+  memoryData: { d: [...Array.from({ length: 40 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 9 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i }))] },
+});
+cases.push({
   name: 'columns-grouped',
   report: {
     version: '1.0', name: 'ColGroups', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

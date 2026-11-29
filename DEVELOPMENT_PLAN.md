@@ -291,4 +291,5 @@ Still open:
 - [x] Step 43 — Repeat group header on each page
 - [x] Step 44 — Print at bottom of page
 - [x] Step 45 — Columns and label sheets (`pageSetup.columns`, across order)
-- [x] Step 46 — Page numbers that restart per group (`resetPageNumber`); remaining page-control: down-then-across column order
+- [x] Step 46 — Page numbers that restart per group (`resetPageNumber`); 
+- [x] Step 47 — Newspaper column order (`columns.direction: "down"`); page-control list complete

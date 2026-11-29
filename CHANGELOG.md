@@ -250,3 +250,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.5 — Page numbers restart per group
 
 - Groups accept `resetPageNumber`: every instance starts on a new page and `PageNum()` / `TotalPages()` in page headers and footers count within that group. TypeScript reference and Rust engine, conformance case `reset-page-number` (HTML and PDF identical), feature `layout.page-number-reset` implemented (community), designer checkbox, JSON Schema.
+
+## 0.5.6 — Newspaper column order
+
+- `pageSetup.columns.direction: "down"` fills each column to the page height before moving to the next, then starts a new page (default `across`). Page units are now lists of columns, each a vertical stack of bands; the HTML wraps each column in `rdn-col`. TypeScript reference and Rust engine, conformance case `columns-down` byte-identical, designer *Fill order* field, JSON Schema.

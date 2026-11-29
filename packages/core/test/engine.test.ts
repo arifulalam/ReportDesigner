@@ -185,7 +185,7 @@ test('columns pack consecutive details bands into rows; headers stay full width'
   const pg = paginate(res);
   assert.equal(pg.pages.length, 1);
   // header(1) + 3 + 1 details, header(1) + 2 details
-  assert.deepEqual(pg.pages[0].rows, [1, 3, 1, 1, 2]);
+  assert.deepEqual(pg.pages[0].units, [[1], [1, 1, 1], [1], [1], [1, 1]]);
   const cs = columnSpec(def, 595 - 60);
   assert.equal(cs.width, (535 - 20) / 3);
   const html = renderHtml(res);
@@ -194,10 +194,10 @@ test('columns pack consecutive details bands into rows; headers stay full width'
   const many = await layout(def, { memoryData: { d: Array.from({ length: 31 }, (_, N) => ({ G: 'a', N })) } });
   const pm = paginate(many);
   // usable 782 -> header 16 + 7 rows (700) = 716; 8th row (800) does not fit
-  assert.equal(pm.pages[0].rows!.reduce((a, b) => a + b, 0), pm.pages[0].bands.length);
+  assert.equal(pm.pages[0].units!.flat().reduce((a, b) => a + b, 0), pm.pages[0].bands.length);
   assert.equal(pm.pages[0].bands.length, 1 + 7 * 3);
   const flat = paginate(await layout({ ...def, pageSetup: { ...def.pageSetup, columns: undefined } } as unknown as ReportDef, { memoryData: { d: rows } }));
-  assert.equal(flat.pages[0].rows, undefined);
+  assert.equal(flat.pages[0].units, undefined);
 });
 
 test('resetPageNumber restarts PageNum/TotalPages for each group instance', async () => {
@@ -215,4 +215,17 @@ test('resetPageNumber restarts PageNum/TotalPages for each group instance', asyn
   assert.equal(pg.totalPages, 3);
   const off = { ...def, groups: [{ ...def.groups![0], resetPageNumber: undefined }] } as unknown as ReportDef;
   assert.deepEqual(paginate(await layout(off, { memoryData: { d: rows } })).pages.map(p => [p.pageNum, p.pageTotal]), [[1, 2], [2, 2]]);
+});
+
+test('column direction down fills each column to the page height before the next', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 }, columns: { count: 3, gap: 10, direction: 'down' } },
+    sections: { details: { height: 100, items: [{ type: 'field', value: 'N', x: 0, y: 0, width: 50, height: 14 }] } },
+  } as unknown as ReportDef;
+  const mk = (n: number) => ({ d: Array.from({ length: n }, (_, N) => ({ N })) });
+  // usable 782 -> 7 bands of 100 per column
+  assert.deepEqual(paginate(await layout(def, { memoryData: mk(20) })).pages.map(p => p.units), [[[7, 7, 6]]]);
+  assert.deepEqual(paginate(await layout(def, { memoryData: mk(50) })).pages.map(p => p.units), [[[7, 7, 7]], [[7, 7, 7]], [[7, 1]]]);
+  assert.deepEqual(paginate(await layout(def, { memoryData: mk(3) })).pages.map(p => p.units), [[[3]]]);
 });

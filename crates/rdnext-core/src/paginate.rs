@@ -60,8 +60,8 @@ pub struct Page {
     pub bands: Vec<usize>,
     /// extra space (pt) above the last band when it is printed at the bottom of the page
     pub gap: f64,
-    /// column mode only: number of bands in each row of `bands` (empty = one band per row)
-    pub rows: Vec<usize>,
+    /// column mode only: for each unit of `bands`, the number of bands stacked in each of its columns (empty = one band per unit)
+    pub units: Vec<Vec<usize>>,
     /// page number shown by PageNum()/TotalPages() in headers and footers (restarts after a resetPageNumber group)
     pub page_num: usize,
     pub page_total: usize,
@@ -71,22 +71,28 @@ pub struct Page {
     pub page_footer: Option<Band>,
 }
 
-pub struct ColumnSpec { pub count: usize, pub gap: f64, pub width: f64 }
+pub struct ColumnSpec { pub count: usize, pub gap: f64, pub width: f64, pub down: bool }
 
 /// Column geometry for a report: `count` 1 means a plain single-column flow.
 pub fn column_spec(def: &crate::schema::ReportDef, content_width: f64) -> ColumnSpec {
     let c = def.page_setup.as_ref().and_then(|p| p.columns.as_ref());
     let count = c.map_or(1, |c| c.count.max(1) as usize);
     let gap = if count > 1 { c.and_then(|c| c.gap).unwrap_or(0.0).max(0.0) } else { 0.0 };
-    ColumnSpec { count, gap, width: (content_width - gap * (count as f64 - 1.0)) / count as f64 }
+    let down = count > 1 && c.and_then(|c| c.direction.as_deref()) == Some("down");
+    ColumnSpec { count, gap, width: (content_width - gap * (count as f64 - 1.0)) / count as f64, down }
 }
 
-/// A page's bands split into rows (one band per row unless column mode packed several side by side).
-pub fn page_rows(page: &Page) -> Vec<Vec<usize>> {
-    if page.rows.is_empty() { return page.bands.iter().map(|&b| vec![b]).collect(); }
+/// A page's bands split into units (rows), each a list of columns, each a vertical stack of band indices.
+/// Without column mode every band is its own unit.
+pub fn page_units(page: &Page) -> Vec<Vec<Vec<usize>>> {
+    if page.units.is_empty() { return page.bands.iter().map(|&b| vec![vec![b]]).collect(); }
     let mut out = vec![];
     let mut i = 0;
-    for &n in &page.rows { out.push(page.bands[i..i + n].to_vec()); i += n; }
+    for u in &page.units {
+        let mut cols = vec![];
+        for &n in u { cols.push(page.bands[i..i + n].to_vec()); i += n; }
+        out.push(cols);
+    }
     out
 }
 
@@ -117,27 +123,41 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
         result.def.groups.iter().flatten().find(|g| Some(g.name.clone().unwrap_or_else(|| g.field.clone())) == b.group_name).and_then(|g| g.keep_together).unwrap_or(false)
     };
 
-    let mut pages: Vec<Page> = vec![];
     let cols = column_spec(&result.def, m.content_width);
     let column_mode = cols.count > 1;
-    // column mode: consecutive details bands are packed into rows of up to `count`; a row is as tall as its tallest band
-    let mut units: Vec<Vec<usize>> = vec![];   // positions in `content`
+    // column mode: consecutive details bands are packed into rows of up to `count` (across), or into one run that is
+    // filled column by column (down); a row is as tall as its tallest column
+    struct Unit { bands: Vec<usize>, run: bool }   // positions in `content`
+    let mut units: Vec<Unit> = vec![];
     for (k, &bi) in content.iter().enumerate() {
         let b = &result.bands[bi];
-        let fits = column_mode && b.kind == BandType::Details && !result.section(b.section).is_some_and(|s| s.new_page_before == Some(true))
-            && units.last().is_some_and(|u| result.bands[content[u[0]]].kind == BandType::Details && u.len() < cols.count);
-        if fits { units.last_mut().unwrap().push(k); } else { units.push(vec![k]); }
+        let is_det = column_mode && b.kind == BandType::Details;
+        let joins = is_det && !result.section(b.section).is_some_and(|s| s.new_page_before == Some(true))
+            && units.last().is_some_and(|u| result.bands[content[u.bands[0]]].kind == BandType::Details);
+        if joins && (cols.down || units.last().is_some_and(|u| u.bands.len() < cols.count)) { units.last_mut().unwrap().bands.push(k); }
+        else { units.push(Unit { bands: vec![k], run: is_det && cols.down }); }
     }
-    let unit_h: Vec<f64> = units.iter().map(|u| u.iter().map(|&k| heights[k]).fold(0.0, f64::max)).collect();
-    let mut current: Vec<usize> = vec![];
-    let mut rows: Vec<usize> = vec![];
-    let mut resets = false;
-    let mut used = 0.0;
-    let mut gap = 0.0_f64;
-    let flush = |current: &mut Vec<usize>, rows: &mut Vec<usize>, resets: &mut bool, used: &mut f64, pages: &mut Vec<Page>, gap: &mut f64| {
-        if !current.is_empty() { let n = pages.len() + 1; pages.push(Page { number: n, bands: std::mem::take(current), gap: *gap, rows: { let r = std::mem::take(rows); if column_mode { r } else { vec![] } }, page_num: 0, page_total: 0, resets: std::mem::take(resets), page_header: None, page_footer: None }); *used = 0.0; } else { rows.clear(); }
-        *gap = 0.0;
-    };
+    let unit_h: Vec<f64> = units.iter().map(|u| u.bands.iter().map(|&k| heights[k]).fold(0.0, f64::max)).collect();
+
+    struct Flow { pages: Vec<Page>, current: Vec<usize>, out: Vec<Vec<usize>>, resets: bool, used: f64, placed: usize, gap: f64, column_mode: bool }
+    impl Flow {
+        fn flush(&mut self) {
+            if !self.current.is_empty() {
+                let n = self.pages.len() + 1;
+                let units = std::mem::take(&mut self.out);
+                self.pages.push(Page { number: n, bands: std::mem::take(&mut self.current), gap: self.gap, units: if self.column_mode { units } else { vec![] }, page_num: 0, page_total: 0, resets: std::mem::take(&mut self.resets), page_header: None, page_footer: None });
+                self.used = 0.0; self.placed = 0;
+            } else { self.out.clear(); }
+            self.gap = 0.0;
+        }
+        fn place(&mut self, columns: &[Vec<usize>], h: f64) {
+            for c in columns { self.current.extend(c.iter().copied()); }
+            self.out.push(columns.iter().map(|c| c.len()).collect());
+            self.used += h;
+            self.placed += 1;
+        }
+    }
+    let mut f = Flow { pages: vec![], current: vec![], out: vec![], resets: false, used: 0.0, placed: 0, gap: 0.0, column_mode };
     // groups whose header is open (printed, footer not yet reached); those flagged repeatHeader are printed again on every new page
     let mut open: Vec<(usize, usize)> = vec![];   // (group level, band index of its header)
     let height_of: std::collections::HashMap<usize, f64> = content.iter().copied().zip(heights.iter().copied()).collect();
@@ -147,38 +167,69 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
     let repeats = |hb: &Band| -> bool {
         result.def.groups.iter().flatten().find(|g| Some(g.name.clone().unwrap_or_else(|| g.field.clone())) == hb.group_name).and_then(|g| g.repeat_header).unwrap_or(false)
     };
+    // a new page: repeat the headers of the groups we are still inside (outer groups only when b opens a new inner group)
+    let fill_repeats = |f: &mut Flow, open: &Vec<(usize, usize)>, b: &Band| {
+        for &(level, hi) in open {
+            if !repeats(&result.bands[hi]) { continue; }
+            if b.kind == BandType::GroupHeader && level >= b.group_level.unwrap_or(0) { continue; }
+            f.current.push(hi);
+            f.out.push(vec![1]);
+            f.used += height_of[&hi];
+        }
+    };
     for (ui, unit) in units.iter().enumerate() {
-        let bi = content[unit[0]];
+        let bi = content[unit.bands[0]];
         let b = &result.bands[bi];
         let h = unit_h[ui];
         let section = result.section(b.section);
         let resets_here = b.kind == BandType::GroupHeader && resets_numbering(b);
-        if (section.is_some_and(|s| s.new_page_before == Some(true)) || resets_here) && !current.is_empty() { flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap); }
-        let pair = if must_pair(b) { unit_h.get(ui + 1).copied().unwrap_or(0.0) } else { 0.0 };
-        if used + (h + pair) > usable && !current.is_empty() { flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap); }
-        if current.is_empty() && !pages.is_empty() {
-            for &(level, hi) in &open {
-                if !repeats(&result.bands[hi]) { continue; }
-                if b.kind == BandType::GroupHeader && level >= b.group_level.unwrap_or(0) { continue; }
-                current.push(hi);
-                rows.push(1);
-                used += height_of[&hi];
+        if (section.is_some_and(|s| s.new_page_before == Some(true)) || resets_here) && !f.current.is_empty() { f.flush(); }
+
+        if unit.run {
+            // newspaper columns: fill each column to the page's remaining height, then the next column; a full page starts the next one
+            let mut idx = 0;
+            while idx < unit.bands.len() {
+                if f.current.is_empty() && !f.pages.is_empty() { fill_repeats(&mut f, &open, &result.bands[content[unit.bands[idx]]]); }
+                let avail = usable - f.used;
+                if f.placed > 0 && heights[unit.bands[idx]] > avail { f.flush(); continue; }
+                let mut block: Vec<Vec<usize>> = vec![];
+                let mut block_h = 0.0_f64;
+                let mut c = 0;
+                while c < cols.count && idx < unit.bands.len() {
+                    let mut col: Vec<usize> = vec![];
+                    let mut col_h = 0.0;
+                    while idx < unit.bands.len() {
+                        let bh = heights[unit.bands[idx]];
+                        if col_h + bh > avail && !(col.is_empty() && block.is_empty()) { break; }
+                        col.push(content[unit.bands[idx]]); idx += 1; col_h += bh;
+                    }
+                    if col.is_empty() { break; }
+                    block.push(col); block_h = block_h.max(col_h);
+                    c += 1;
+                }
+                f.place(&block, block_h);
+                if idx < unit.bands.len() { f.flush(); }
             }
+            continue;
         }
-        if resets_here { resets = true; }
-        for &k in unit { current.push(content[k]); }
-        rows.push(unit.len());
-        used += h;
+
+        let pair = if must_pair(b) { unit_h.get(ui + 1).copied().unwrap_or(0.0) } else { 0.0 };
+        if f.used + (h + pair) > usable && !f.current.is_empty() { f.flush(); }
+        if f.current.is_empty() && !f.pages.is_empty() { fill_repeats(&mut f, &open, b); }
+        if resets_here { f.resets = true; }
+        let columns: Vec<Vec<usize>> = unit.bands.iter().map(|&k| vec![content[k]]).collect();
+        f.place(&columns, h);
         match b.kind {
             BandType::GroupHeader => { let l = b.group_level.unwrap_or(0); open.retain(|&(x, _)| x < l); open.push((l, bi)); }
             BandType::GroupFooter => { let l = b.group_level.unwrap_or(0); open.retain(|&(x, _)| x < l); }
             _ => {}
         }
-        if section.is_some_and(|s| s.print_at_bottom == Some(true)) { gap = (usable - used).max(0.0); flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap); continue; }
-        if section.is_some_and(|s| s.new_page_after == Some(true)) { flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap); }
+        if section.is_some_and(|s| s.print_at_bottom == Some(true)) { f.gap = (usable - f.used).max(0.0); f.flush(); continue; }
+        if section.is_some_and(|s| s.new_page_after == Some(true)) { f.flush(); }
     }
-    flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap);
-    if pages.is_empty() { pages.push(Page { number: 1, bands: vec![], gap: 0.0, rows: vec![], page_num: 1, page_total: 1, resets: false, page_header: None, page_footer: None }); }
+    f.flush();
+    let mut pages = f.pages;
+    if pages.is_empty() { pages.push(Page { number: 1, bands: vec![], gap: 0.0, units: vec![], page_num: 1, page_total: 1, resets: false, page_header: None, page_footer: None }); }
 
     let total = pages.len();
     let starts: Vec<usize> = (0..pages.len()).filter(|&i| i == 0 || pages[i].resets).collect();

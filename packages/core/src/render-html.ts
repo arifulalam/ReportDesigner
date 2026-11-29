@@ -6,7 +6,7 @@
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import type { Item, Style, Border, Section } from './schema.ts';
 import { evaluate, interpolate, formatDate, formatNumber, type EvalContext } from './expression.ts';
-import { paginate, pageRows, columnSpec, type Page } from './paginate.ts';
+import { paginate, pageUnits, columnSpec, type Page } from './paginate.ts';
 import { chartSvg, crosstabHtml, sparklineSvg } from './charts.ts';
 import { qrSvg } from './qr.ts';
 import { code128Svg } from './barcode.ts';
@@ -179,13 +179,14 @@ function withPageNumbers(band: Band, pageNum: number, totalPages: number): Band 
 function pageHtml(page: Page, totalPages: number, contentW: number, cols: ReturnType<typeof columnSpec>): string {
   const parts: string[] = [];
   if (page.pageHeader) parts.push(bandHtml(withPageNumbers(page.pageHeader, page.pageNum ?? page.number, page.pageTotal ?? totalPages), contentW));
-  const rows = pageRows(page);
+  const rows = pageUnits(page);
   parts.push(rows.map((row, i) => {
     const gap = page.gap && i === rows.length - 1 ? `    <div class="rdn-gap" style="height:${page.gap}pt"></div>\n` : '';
-    if (cols.count > 1 && row[0].type === 'details') {
-      return gap + `    <div class="rdn-row" style="display:flex;align-items:flex-start;gap:${cols.gap}pt;width:${contentW}pt">\n${row.map(b => bandHtml(b, cols.width, true)).join('\n')}\n    </div>`;
+    if (cols.count > 1 && row[0][0].type === 'details') {
+      const inner = row.map(c => `      <div class="rdn-col" style="flex:none;width:${cols.width}pt">\n${c.map(b => bandHtml(b, cols.width)).join('\n')}\n      </div>`).join('\n');
+      return gap + `    <div class="rdn-row" style="display:flex;align-items:flex-start;gap:${cols.gap}pt;width:${contentW}pt">\n${inner}\n    </div>`;
     }
-    return gap + bandHtml(row[0], contentW);
+    return gap + bandHtml(row[0][0], contentW);
   }).join('\n'));
   if (page.pageFooter) parts.push(bandHtml(withPageNumbers(page.pageFooter, page.pageNum ?? page.number, page.pageTotal ?? totalPages), contentW));
   return `  <div class="rdn-page" data-page="${page.number}">

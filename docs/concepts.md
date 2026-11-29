@@ -78,7 +78,11 @@ unchanged (HTML `data-page` and the PDF page order stay continuous). Only page h
 left to right, then down: three labels per row, then the next row. Column width is `(content width − gap × (count − 1)) / count`; each
 details band is laid out in a box that wide, and a row is as tall as its tallest band. Page headers and footers, report sections and
 group headers/footers stay full width, and a group header ends the current row. A last row with fewer bands leaves the remaining
-slots empty. Fill order is across; "down then across" newspaper order is not supported yet.
+slots empty. By default the fill order is *across*.
+
+`"direction": "down"` (designer: *Fill order*) switches to newspaper order: the first column is filled to the page's remaining height, then
+the second, and so on; when all columns are full a new page starts. With few rows everything stays in the first column. In this mode
+`newPageAfter` and `printAtBottom` on the details section are ignored, and band heights should be fixed so the columns fill predictably.
 
 For mailing labels or label sheets, set the page size and margins to the sheet, the column count and gap to the label grid, and the
 details section to the label height with `"canGrow": false`. Heights are estimated at full width, so details in columns should have a

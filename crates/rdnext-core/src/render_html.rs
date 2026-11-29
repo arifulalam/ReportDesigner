@@ -4,7 +4,7 @@ use crate::charts::{chart_svg, crosstab_html, esc, esc_value};
 use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
 use crate::expression::{evaluate, EvalError};
 use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
-use crate::paginate::{column_spec, page_rows, paginate, ColumnSpec, Page};
+use crate::paginate::{column_spec, page_units, paginate, ColumnSpec, Page};
 use crate::schema::{Border, BorderDef, FontWeight, Item, Padding, Style};
 use crate::value::number_to_string as n;
 use crate::value::Value;
@@ -146,15 +146,18 @@ fn band_html_x(result: &LayoutResult, band: &Band, page_width: f64, no_shrink: b
 fn page_html(result: &LayoutResult, page: &Page, content_w: f64, cols: &ColumnSpec) -> R<String> {
     let mut parts: Vec<String> = vec![];
     if let Some(h) = &page.page_header { parts.push(band_html(result, h, content_w)?); }
-    let rows = page_rows(page);
+    let rows = page_units(page);
     let last = rows.len().saturating_sub(1);
     parts.push(rows.iter().enumerate().map(|(k, row)| {
         let gap = if page.gap > 0.0 && k == last { format!("    <div class=\"rdn-gap\" style=\"height:{}pt\"></div>\n", n(page.gap)) } else { String::new() };
-        if cols.count > 1 && result.bands[row[0]].kind == BandType::Details {
-            let inner = row.iter().map(|&i| band_html_x(result, &result.bands[i], cols.width, true)).collect::<R<Vec<_>>>()?.join("\n");
+        if cols.count > 1 && result.bands[row[0][0]].kind == BandType::Details {
+            let inner = row.iter().map(|stack| {
+                let bands = stack.iter().map(|&i| band_html(result, &result.bands[i], cols.width)).collect::<R<Vec<_>>>()?.join("\n");
+                Ok(format!("      <div class=\"rdn-col\" style=\"flex:none;width:{}pt\">\n{bands}\n      </div>", n(cols.width)))
+            }).collect::<R<Vec<_>>>()?.join("\n");
             return Ok(format!("{gap}    <div class=\"rdn-row\" style=\"display:flex;align-items:flex-start;gap:{}pt;width:{}pt\">\n{inner}\n    </div>", n(cols.gap), n(content_w)));
         }
-        Ok(format!("{gap}{}", band_html(result, &result.bands[row[0]], content_w)?))
+        Ok(format!("{gap}{}", band_html(result, &result.bands[row[0][0]], content_w)?))
     }).collect::<R<Vec<_>>>()?.join("\n"));
     if let Some(f) = &page.page_footer { parts.push(band_html(result, f, content_w)?); }
     Ok(format!("  <div class=\"rdn-page\" data-page=\"{}\">\n{}\n  </div>", page.number, parts.join("\n")))
