@@ -153,6 +153,20 @@ fn draw_crosstab(doc: &mut PdfDoc, item: &Item, ctx: &crate::expression::EvalCon
 }
 
 fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &MaterializedItem, x0: f64, y_top: f64) -> R<()> {
+    draw_item_inner(doc, result, band, mi, x0, y_top)?;
+    let Some(item) = result.item(band, mi) else { return Ok(()) };
+    let base = item.base();
+    let url = match &base.link { Some(l) => crate::expression::interpolate(l, &mi.ctx)?.trim().to_string(), None => String::new() };
+    if !url.is_empty() {
+        let size = size_for(merged_style(item, &mi.ctx)?.as_ref());
+        let w = base.width.unwrap_or(100.0);
+        let h = base.height.unwrap_or(size * 1.35);
+        doc.link(x0 + base.x.unwrap_or(0.0), y_top - base.y.unwrap_or(0.0) - h, w, h, &url);
+    }
+    Ok(())
+}
+
+fn draw_item_inner(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &MaterializedItem, x0: f64, y_top: f64) -> R<()> {
     let Some(item) = result.item(band, mi) else { return Ok(()) };
     let ctx = &mi.ctx;
     let st = merged_style(item, ctx)?;

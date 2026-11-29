@@ -418,8 +418,8 @@
     "nav.hyperlinks": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "Hyperlinks on any item"
+      "status": "implemented",
+      "description": "Hyperlinks on any item (HTML and PDF)"
     },
     "nav.bookmarks": {
       "tier": "community",

@@ -727,6 +727,18 @@ pub fn evaluate(src: &str, ctx: &EvalContext) -> R<Value> {
 }
 
 /// Replace `{Expr}` occurrences in a text literal.
+/// make a link target safe for a PDF URI string: spaces, control and non-ASCII characters become %XX (UTF-8)
+pub fn uri_encode(s: &str) -> String {
+    let mut out = String::new();
+    for ch in s.chars() {
+        let c = ch as u32;
+        if c > 32 && c < 127 { out.push(ch); continue; }
+        let mut buf = [0u8; 4];
+        for b in ch.encode_utf8(&mut buf).bytes() { out.push_str(&format!("%{b:02X}")); }
+    }
+    out
+}
+
 pub fn interpolate(text: &str, ctx: &EvalContext) -> R<String> {
     let c: Vec<char> = text.chars().collect();
     let mut out = String::new();

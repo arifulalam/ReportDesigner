@@ -139,6 +139,8 @@ pub enum Align { Left, Right, Center }
 pub struct PdfDoc {
     pages: Vec<Vec<String>>,
     current: Option<Vec<String>>,
+    page_links: Vec<Vec<String>>,
+    current_links: Vec<String>,
     used_fonts: Vec<PdfFont>,
     pub title: String,
     fonts: Option<Arc<FontRegistry>>,
@@ -158,7 +160,17 @@ impl PdfDoc {
     pub fn with_fonts(title: &str, fonts: Arc<FontRegistry>) -> Self {
         Self { title: title.to_string(), fonts: if fonts.is_empty() { None } else { Some(fonts) }, ..Default::default() }
     }
-    pub fn add_page(&mut self) { if let Some(c) = self.current.take() { self.pages.push(c); } self.current = Some(vec![]); }
+    pub fn add_page(&mut self) {
+        if let Some(c) = self.current.take() { self.pages.push(c); self.page_links.push(std::mem::take(&mut self.current_links)); }
+        self.current = Some(vec![]);
+        self.current_links.clear();
+    }
+    /// a clickable URI rectangle on the current page (x, y = lower left corner)
+    pub fn link(&mut self, x: f64, y: f64, w: f64, h: f64, url: &str) {
+        self.ops();
+        let f = |v: f64| js_to_fixed(v, 2);
+        self.current_links.push(format!("<< /Type /Annot /Subtype /Link /Rect [{} {} {} {}] /Border [0 0 0] /A << /S /URI /URI ({}) >> >>", f(x), f(y), f(x + w), f(y + h), escape_text(&crate::expression::uri_encode(url))));
+    }
     fn ops(&mut self) -> &mut Vec<String> {
         if self.current.is_none() { self.add_page(); }
         self.current.as_mut().unwrap()
@@ -321,7 +333,7 @@ impl PdfDoc {
     }
 
     pub fn build(mut self, width: f64, height: f64) -> Result<Vec<u8>, String> {
-        if let Some(c) = self.current.take() { self.pages.push(c); }
+        if let Some(c) = self.current.take() { self.pages.push(c); self.page_links.push(std::mem::take(&mut self.current_links)); }
         let mut out: Vec<u8> = vec![];
         let mut offsets: Vec<usize> = vec![];
         fn put(out: &mut Vec<u8>, s: &str) { out.extend_from_slice(s.as_bytes()); }
@@ -343,8 +355,9 @@ impl PdfDoc {
         for (i, ops) in self.pages.iter().enumerate() {
             let num = 3 + i * 2;
             let content = num + 1;
+            let annots = match self.page_links.get(i) { Some(l) if !l.is_empty() => format!(" /Annots [{}]", l.join(" ")), _ => String::new() };
             offsets.push(out.len());
-            put(&mut out, &format!("{num} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] /Resources << /Font << {font_dict} >>{xobj} >> /Contents {content} 0 R >>\nendobj\n", n(width), n(height)));
+            put(&mut out, &format!("{num} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] /Resources << /Font << {font_dict} >>{xobj} >> /Contents {content} 0 R{annots} >>\nendobj\n", n(width), n(height)));
             offsets.push(out.len());
             let stream = ops.join("\n");
             put(&mut out, &format!("{content} 0 obj\n<< /Length {} >>\nstream\n{stream}\nendstream\nendobj\n", stream.len()));

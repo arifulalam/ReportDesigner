@@ -99,6 +99,8 @@ interface ItemBase {
   suppressIf?: string;
   /** field items only: hide the value when it equals the previous row's value in the same section (Crystal "Suppress if duplicated"); the memory resets at every group header */
   suppressIfDuplicated?: boolean;
+  /** make the item a hyperlink; a URL template such as "https://example.com/orders/{OrderId}" or "mailto:{Email}" (HTML anchor, PDF link) */
+  link?: string;
 }
 
 export interface TextItem extends ItemBase { type: 'text'; text: string; }

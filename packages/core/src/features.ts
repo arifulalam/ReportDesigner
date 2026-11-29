@@ -101,6 +101,7 @@ export function featuresUsedBy(
       used.add('layout.multicolumn');
       if (s.details.canGrow === false) used.add('layout.labels');
     }
+    if (JSON.stringify([d.sections, d.groups]).includes('"link"')) used.add('nav.hyperlinks');
     if (d.runningTotals?.length) used.add('calc.running-totals');
     if (d.groups?.length) used.add('layout.groups');
     for (const g of d.groups ?? []) {

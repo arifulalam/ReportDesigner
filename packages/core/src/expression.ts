@@ -573,6 +573,17 @@ export function evaluate(src: string, ctx: EvalContext): any {
 }
 
 /** interpolate {Expr} inside a text literal */
+/** make a link target safe for a PDF URI string: spaces, control and non-ASCII characters become %XX (UTF-8) */
+export function uriEncode(s: string): string {
+  let out = '';
+  for (const ch of s) {
+    const c = ch.codePointAt(0)!;
+    if (c > 32 && c < 127) { out += ch; continue; }
+    for (const b of new TextEncoder().encode(ch)) out += '%' + b.toString(16).toUpperCase().padStart(2, '0');
+  }
+  return out;
+}
+
 export function interpolate(text: string, ctx: EvalContext): string {
   return text.replace(/\{([^{}]+)\}/g, (_, inner) => {
     let src = inner.trim();

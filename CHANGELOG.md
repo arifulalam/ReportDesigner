@@ -271,3 +271,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - Named running totals: `runningTotals [{ name, value, op, when, resetGroup, resetWhen }]` read with `RunningTotal("name")`, accumulated in print order with evaluate and reset conditions. TypeScript reference and Rust engine, conformance case `running-totals`, feature `calc.running-totals` implemented, designer *Running totals* section, JSON Schema.
 - Fixed: `RunningSum`, `RunningAvg` and `RunningCount` returned the whole scope's value in every row; they are now cumulative up to the current row.
+
+
+## 0.5.10 — Hyperlinks
+
+- Items accept `link` (URL template, e.g. `https://example.com/{Id}` or `mailto:{Email}`): an HTML anchor and a PDF link annotation over the item's box. TypeScript reference and Rust engine, conformance case `hyperlinks` (HTML and PDF identical), feature `nav.hyperlinks` implemented for HTML and PDF, designer *Hyperlink* field, JSON Schema. Excel and Word links are not included yet.

@@ -67,7 +67,14 @@ function mergedStyle(item: Item, ctx: EvalContext): Style | undefined {
   return s;
 }
 
+/** hyperlinks wrap the item in an anchor that generates no box of its own, so the item keeps its absolute position */
 function itemHtml(item: Item, ctx: EvalContext, mi?: MaterializedItem): string {
+  const inner = itemHtmlInner(item, ctx, mi);
+  const url = item.link ? interpolate(item.link, ctx).trim() : '';
+  return url ? `<a href="${esc(url)}" style="display:contents">${inner}</a>` : inner;
+}
+
+function itemHtmlInner(item: Item, ctx: EvalContext, mi?: MaterializedItem): string {
   const st = mergedStyle(item, ctx);
   const pos = `position:absolute;left:${item.x ?? 0}pt;top:${item.y ?? 0}pt;` +
     (item.width ? `width:${item.width}pt;` : '') +

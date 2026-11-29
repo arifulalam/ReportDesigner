@@ -65,6 +65,14 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## Hyperlinks
+
+Any item can carry `"link"`, a URL template filled from the row like text is: `"https://example.com/orders/{OrderId}"`, `"mailto:{Email}"`,
+`"tel:{Phone}"` (designer: *Hyperlink*). HTML wraps the item in an `<a href>`; PDF adds a clickable link rectangle over the item's box
+(`width` x `height`, default 100 wide and one text line high). A link that is empty after filling in (a missing field) is dropped. In the PDF the
+target is written as an ASCII URI, with spaces and non-ASCII characters as `%XX` (UTF-8). Excel and Word output carry the text but not
+the link yet; bookmarks and drill-through to other reports are planned.
+
 ## Running totals
 
 `RunningSum(Amount)`, `RunningCount()` and `RunningAvg(Amount)` are cumulative: in a detail row they cover the scope's rows up to and including

@@ -9,6 +9,7 @@
  */
 
 import type { PdfImage } from './image.ts';
+import { uriEncode } from './expression.ts';
 
 // ---------- low-level objects ----------
 
@@ -141,14 +142,24 @@ export interface TextOptions {
 export class PdfDoc {
   private pages: string[][] = [];       // content ops per page
   private current: string[] | null = null;
+  private pageLinks: string[][] = [];    // link annotations per page
+  private currentLinks: string[] = [];
   private usedFonts = new Set<PdfFontName>();
   title: string;
 
   constructor(title = 'Report') { this.title = title; }
 
   addPage(): void {
-    if (this.current) this.pages.push(this.current);
+    if (this.current) { this.pages.push(this.current); this.pageLinks.push(this.currentLinks); }
     this.current = [];
+    this.currentLinks = [];
+  }
+
+  /** a clickable URI rectangle on the current page (x, y = lower left corner) */
+  link(x: number, y: number, w: number, h: number, url: string): void {
+    this.ensure();
+    const f = (v: number): string => v.toFixed(2);
+    this.currentLinks.push(`<< /Type /Annot /Subtype /Link /Rect [${f(x)} ${f(y)} ${f(x + w)} ${f(y + h)}] /Border [0 0 0] /A << /S /URI /URI (${escapeText(uriEncode(url))}) >> >>`);
   }
 
   private ensure(): string[] {
@@ -243,7 +254,7 @@ export class PdfDoc {
 
   /** build final PDF bytes */
   build(pageSize: { width: number; height: number }): Uint8Array {
-    if (this.current) { this.pages.push(this.current); this.current = null; }
+    if (this.current) { this.pages.push(this.current); this.pageLinks.push(this.currentLinks); this.current = null; }
 
     const w = new Writer();
     w.write('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
@@ -268,7 +279,7 @@ export class PdfDoc {
       w.mark();
       const xobjDict = this.images.length ? ` /XObject << ${this.images.map((_, k) => `/Im${k + 1} ${imgObjStart + k} 0 R`).join(' ')} >>` : '';
       const fontDict = fontNames.map(f => `/${f} ${fontObjStart + fontNames.indexOf(f)} 0 R`).join(' ');
-      w.write(`${num} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageSize.width} ${pageSize.height}] /Resources << /Font << ${fontDict} >>${xobjDict} >> /Contents ${contentNum} 0 R >>\nendobj\n`);
+      w.write(`${num} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageSize.width} ${pageSize.height}] /Resources << /Font << ${fontDict} >>${xobjDict} >> /Contents ${contentNum} 0 R${this.pageLinks[i]?.length ? ` /Annots [${this.pageLinks[i].join(' ')}]` : ''} >>\nendobj\n`);
       w.mark();
       const stream = ops.join('\n');
       w.write(`${contentNum} 0 obj\n<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream\nendobj\n`);

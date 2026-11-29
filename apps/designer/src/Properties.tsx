@@ -121,6 +121,9 @@ function ItemProps({ item, refItem, s, dispatch, fields }: P & { item: Item; ref
         <Row label="Hide if" wide><Txt testid="p-suppress" value={item.suppressIf} onChange={(v) => set({ suppressIf: v || undefined }, 'sup')} placeholder="expression, e.g. Amount < 0" /></Row>
         {item.type === 'field' && <Row label="Repeats" wide><label className="chk" title="Hide the value when it is the same as in the previous row (restarts at every group header)"><input type="checkbox" data-testid="p-suppress-dup" checked={!!item.suppressIfDuplicated} onChange={(e) => set({ suppressIfDuplicated: e.target.checked || undefined }, 'dup')} />Hide if same as previous row</label></Row>}
       </Section>
+      <Section title="Hyperlink" open={!!item.link}>
+        <Row label="Link to" wide><Txt testid="p-link" value={item.link} onChange={(v) => set({ link: v || undefined }, 'link')} placeholder="https://example.com/orders/{OrderId} or mailto:{Email}" /></Row>
+      </Section>
       <Section title="Conditional formatting" open={!!item.conditional?.length}>
         <Rules rules={item.conditional ?? []} onChange={(r, k) => edit(dispatch, (d) => setConditional(d, refItem, r), key(k))} />
       </Section>

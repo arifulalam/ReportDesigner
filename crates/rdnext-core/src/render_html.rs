@@ -58,7 +58,14 @@ fn style_css(s: Option<&Style>) -> String {
     css
 }
 
+/// hyperlinks wrap the item in an anchor that generates no box of its own, so the item keeps its absolute position
 fn item_html(item: &Item, mi: &MaterializedItem) -> R<String> {
+    let inner = item_html_inner(item, mi)?;
+    let url = match &item.base().link { Some(l) => crate::expression::interpolate(l, &mi.ctx)?.trim().to_string(), None => String::new() };
+    Ok(if url.is_empty() { inner } else { format!("<a href=\"{}\" style=\"display:contents\">{inner}</a>", esc(&url)) })
+}
+
+fn item_html_inner(item: &Item, mi: &MaterializedItem) -> R<String> {
     let ctx = &mi.ctx;
     let st = merged_style(item, ctx)?;
     let base = item.base();

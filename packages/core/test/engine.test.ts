@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  evaluate, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml,
+  evaluate, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
   type ReportDef,
 } from '../src/index.ts';
 import { loadReport, invoiceRows, reportResolver, FIXED_NOW } from './helpers.ts';
@@ -215,6 +215,22 @@ test('resetPageNumber restarts PageNum/TotalPages for each group instance', asyn
   assert.equal(pg.totalPages, 3);
   const off = { ...def, groups: [{ ...def.groups![0], resetPageNumber: undefined }] } as unknown as ReportDef;
   assert.deepEqual(paginate(await layout(off, { memoryData: { d: rows } })).pages.map(p => [p.pageNum, p.pageTotal]), [[1, 2], [2, 2]]);
+});
+
+test('item links become HTML anchors and PDF link annotations', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 20, items: [{ type: 'field', value: 'N', x: 0, y: 0, width: 80, height: 14, link: 'https://x.test/{N}/a b' }] } },
+  } as unknown as ReportDef;
+  const res = await layout(def, { memoryData: { d: [{ N: 'ä' }, { N: 2 }] } });
+  const html = renderHtml(res);
+  assert.equal((html.match(/<a href=/g) ?? []).length, 2);
+  assert.ok(html.includes('href="https://x.test/ä/a b"'));
+  const pdf = Buffer.from(renderPdf(res)).toString('latin1');
+  assert.equal((pdf.match(/\/Subtype \/Link/g) ?? []).length, 2);
+  assert.ok(pdf.includes('/URI (https://x.test/%C3%A4/a%20b)'));
+  const plain = renderPdf(await layout({ ...def, sections: { details: { height: 20, items: [] } } } as unknown as ReportDef, { memoryData: { d: [{ N: 1 }] } }));
+  assert.ok(!Buffer.from(plain).toString('latin1').includes('/Annots'));
 });
 
 test('running totals accumulate in print order and reset on group or condition', async () => {

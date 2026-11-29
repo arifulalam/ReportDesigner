@@ -314,6 +314,25 @@ cases.push({
   memoryData: { d: salesRows },
 });
 cases.push({
+  name: 'hyperlinks',
+  report: {
+    version: '1.0', name: 'Links', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      pageHeader: { height: 20, items: [{ ...t('Home page'), link: 'https://example.com/?a=1&b=<x>' }] },
+      details: { height: 16, items: [
+        { ...f('Name'), link: 'https://example.com/orders/{Id}?q=({Name})' },
+        { ...f('Email', 150), link: 'mailto:{Email}' },
+        { type: 'box', x: 300, y: 0, width: 40, height: 12, link: 'https://example.com/box/{Id}' },
+        { ...f('Name', 360), link: '{Missing}' },
+        { ...t('no link', 440), link: '' },
+        { ...f('Name', 480), link: 'https://exämple.com/ü ber/{Name}' },
+      ] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: [{ Id: 7, Name: 'Ada Lovelace', Email: 'ada@example.com' }, { Id: 8, Name: 'Grace "Amazing" Hopper', Email: 'grace@example.com' }] },
+});
+cases.push({
   name: 'columns-grouped',
   report: {
     version: '1.0', name: 'ColGroups', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
