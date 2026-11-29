@@ -5,7 +5,6 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository = "https://github.com/arifulalam/ReportDesigner"
-homepage = "https://github.com/arifulalam/ReportDesigner"
 documentation = "https://docs.rs/reportdesigner"
 readme = "README.md"
 keywords = ["report", "pdf", "reporting", "xlsx", "docx"]

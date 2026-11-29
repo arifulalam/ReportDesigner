@@ -235,7 +235,7 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
     let starts: Vec<usize> = (0..pages.len()).filter(|&i| i == 0 || pages[i].resets).collect();
     for (k, &st) in starts.iter().enumerate() {
         let end = starts.get(k + 1).copied().unwrap_or(pages.len());
-        for i in st..end { pages[i].page_num = i - st + 1; pages[i].page_total = end - st; }
+        for (k2, page) in pages[st..end].iter_mut().enumerate() { page.page_num = k2 + 1; page.page_total = end - st; }
     }
     for page in pages.iter_mut() {
         let mk = |kind: BandType, sref: SectionRef, def: Option<&crate::schema::Section>| -> Option<Band> {
