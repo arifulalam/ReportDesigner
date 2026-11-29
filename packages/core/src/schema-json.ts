@@ -46,6 +46,22 @@ export const REPORT_SCHEMA_V1 = {
       },
       additionalProperties: false,
     },
+    runningTotals: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['name', 'value'],
+        properties: {
+          name: { type: 'string', minLength: 1 },
+          value: { type: 'string' },
+          op: { enum: ['sum', 'count', 'avg', 'min', 'max', 'distinctcount'] },
+          when: { type: 'string' },
+          resetGroup: { type: 'string' },
+          resetWhen: { type: 'string' },
+        },
+        additionalProperties: false,
+      },
+    },
     groups: { type: 'array', items: { $ref: '#/$defs/group' } },
     sort: {
       type: 'array',

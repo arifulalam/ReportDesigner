@@ -24929,6 +24929,819 @@
    "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica 5 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 1354 >>\nstream\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 796.00 Tm (East total 50) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 782.00 Tm (pen) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 782.00 Tm (10) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 770.00 Tm (ink) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 770.00 Tm (25) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 758.00 Tm (pad) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 758.00 Tm (15) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 746.00 Tm (South total 100) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 732.00 Tm (ink) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 732.00 Tm (40) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 720.00 Tm (pen) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 720.00 Tm (60) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 708.00 Tm (West total 450) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 694.00 Tm (ink) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 694.00 Tm (300) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 682.00 Tm (pen) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 682.00 Tm (120) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 670.00 Tm (pad) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 670.00 Tm (30) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 658.00 Tm (Report total 600 over 8) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000125 00000 n \n0000000258 00000 n \n0000001664 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R /Info << /Title (Sales) /Producer (rdnext) >> >>\nstartxref\n1761\n%%EOF"
   },
   {
+   "name": "running-totals",
+   "report": {
+    "version": "1.0",
+    "name": "Running",
+    "dataSource": "d",
+    "dataSources": [
+     {
+      "name": "d",
+      "type": "memory"
+     }
+    ],
+    "runningTotals": [
+     {
+      "name": "all",
+      "value": "Amount"
+     },
+     {
+      "name": "perRegion",
+      "value": "Amount",
+      "resetGroup": "R"
+     },
+     {
+      "name": "big",
+      "value": "Amount",
+      "op": "count",
+      "when": "Amount >= 20",
+      "resetGroup": "R"
+     },
+     {
+      "name": "avg",
+      "value": "Amount * 2",
+      "op": "avg",
+      "resetGroup": "R"
+     },
+     {
+      "name": "hi",
+      "value": "Amount",
+      "op": "max"
+     },
+     {
+      "name": "lo",
+      "value": "Amount",
+      "op": "min",
+      "resetWhen": "Amount > 100"
+     },
+     {
+      "name": "items",
+      "value": "Item",
+      "op": "distinctcount"
+     }
+    ],
+    "sections": {
+     "reportHeader": {
+      "height": 14,
+      "items": [
+       {
+        "type": "text",
+        "text": "start {RunningTotal(\"all\")}",
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 12
+       }
+      ]
+     },
+     "details": {
+      "height": 12,
+      "items": [
+       {
+        "type": "field",
+        "value": "Item",
+        "x": 0,
+        "y": 0,
+        "width": 80,
+        "height": 12
+       },
+       {
+        "type": "field",
+        "value": "Amount",
+        "x": 60,
+        "y": 0,
+        "width": 80,
+        "height": 12
+       },
+       {
+        "type": "text",
+        "text": "{RunningTotal(\"all\")} {RunningTotal(\"perRegion\")} {RunningTotal(\"big\")} {RunningTotal(\"avg\")} {RunningTotal(\"hi\")} {RunningTotal(\"lo\")} {RunningTotal(\"items\")} {RunningSum(Amount)} {RunningCount()} {RunningAvg(Amount)}",
+        "x": 0,
+        "y": 120,
+        "width": 200,
+        "height": 12
+       }
+      ]
+     },
+     "reportFooter": {
+      "height": 14,
+      "items": [
+       {
+        "type": "text",
+        "text": "end {RunningTotal(\"all\")} {RunningTotal(\"items\")}",
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 12
+       }
+      ]
+     }
+    },
+    "groups": [
+     {
+      "field": "Region",
+      "name": "R",
+      "header": {
+       "height": 14,
+       "items": [
+        {
+         "type": "text",
+         "text": "{Groups.R} {RunningTotal(\"perRegion\")}",
+         "x": 0,
+         "y": 0,
+         "width": 200,
+         "height": 12
+        }
+       ]
+      },
+      "footer": {
+       "height": 12,
+       "items": [
+        {
+         "type": "text",
+         "text": "R {RunningTotal(\"perRegion\")} {RunningTotal(\"big\")} {Sum(Amount)}",
+         "x": 0,
+         "y": 0,
+         "width": 200,
+         "height": 12
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "reports": {},
+   "memoryData": {
+    "d": [
+     {
+      "Region": "East",
+      "Item": "pen",
+      "Amount": 10
+     },
+     {
+      "Region": "West",
+      "Item": "ink",
+      "Amount": 300
+     },
+     {
+      "Region": "East",
+      "Item": "ink",
+      "Amount": 25
+     },
+     {
+      "Region": "North",
+      "Item": "pen",
+      "Amount": 5
+     },
+     {
+      "Region": "West",
+      "Item": "pen",
+      "Amount": 120
+     },
+     {
+      "Region": "South",
+      "Item": "ink",
+      "Amount": 40
+     },
+     {
+      "Region": "North",
+      "Item": "ink",
+      "Amount": 8
+     },
+     {
+      "Region": "South",
+      "Item": "pen",
+      "Amount": 60
+     },
+     {
+      "Region": "East",
+      "Item": "pad",
+      "Amount": 15
+     },
+     {
+      "Region": "Central",
+      "Item": "pad",
+      "Amount": 1
+     },
+     {
+      "Region": "West",
+      "Item": "pad",
+      "Amount": 30
+     },
+     {
+      "Region": "Central",
+      "Item": "pen",
+      "Amount": 2
+     }
+    ]
+   },
+   "parameters": {},
+   "now": "2026-11-19T12:00:00.000Z",
+   "expected": {
+    "rowCount": 12,
+    "parameters": {},
+    "bands": [
+     {
+      "type": "reportHeader",
+      "scopeRows": 12,
+      "rowIndex": null,
+      "height": "14",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "start 0"
+       }
+      ]
+     },
+     {
+      "type": "groupHeader",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "East"
+      },
+      "groupLevel": 1,
+      "scopeRows": 3,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "East 0"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 3,
+      "rowIndex": 0,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "pen"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "10"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "10 10 0 20 10 10 1 10 1 10"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 3,
+      "rowIndex": 2,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "ink"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "25"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "35 35 1 35 25 10 2 35 2 17.5"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 3,
+      "rowIndex": 8,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "pad"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "15"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "50 50 1 33.333333333333336 25 10 3 50 3 16.666666666666668"
+       }
+      ]
+     },
+     {
+      "type": "groupFooter",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "East"
+      },
+      "groupLevel": 1,
+      "scopeRows": 3,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "R 50 1 50"
+       }
+      ]
+     },
+     {
+      "type": "groupHeader",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "West"
+      },
+      "groupLevel": 1,
+      "scopeRows": 3,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "West 0"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 3,
+      "rowIndex": 1,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "ink"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "300"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "350 300 1 600 300 300 3 300 1 300"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 3,
+      "rowIndex": 4,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "pen"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "120"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "470 420 2 420 300 120 3 420 2 210"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 3,
+      "rowIndex": 10,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "pad"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "30"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "500 450 3 300 300 30 3 450 3 150"
+       }
+      ]
+     },
+     {
+      "type": "groupFooter",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "West"
+      },
+      "groupLevel": 1,
+      "scopeRows": 3,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "R 450 3 450"
+       }
+      ]
+     },
+     {
+      "type": "groupHeader",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "North"
+      },
+      "groupLevel": 1,
+      "scopeRows": 2,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "North 0"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 3,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "pen"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "5"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "505 5 0 10 300 5 3 5 1 5"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 6,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "ink"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "8"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "513 13 0 13 300 5 3 13 2 6.5"
+       }
+      ]
+     },
+     {
+      "type": "groupFooter",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "North"
+      },
+      "groupLevel": 1,
+      "scopeRows": 2,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "R 13 0 13"
+       }
+      ]
+     },
+     {
+      "type": "groupHeader",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "South"
+      },
+      "groupLevel": 1,
+      "scopeRows": 2,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "South 0"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 5,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "ink"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "40"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "553 40 1 80 300 5 3 40 1 40"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 7,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "pen"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "60"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "613 100 2 100 300 5 3 100 2 50"
+       }
+      ]
+     },
+     {
+      "type": "groupFooter",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "South"
+      },
+      "groupLevel": 1,
+      "scopeRows": 2,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "R 100 2 100"
+       }
+      ]
+     },
+     {
+      "type": "groupHeader",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "Central"
+      },
+      "groupLevel": 1,
+      "scopeRows": 2,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "Central 0"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 9,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "pad"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "1"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "614 1 0 2 300 1 3 1 1 1"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 11,
+      "height": "214.5",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "pen"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "2"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "616 3 0 3 300 1 3 3 2 1.5"
+       }
+      ]
+     },
+     {
+      "type": "groupFooter",
+      "groupName": "R",
+      "groupValue": {
+       "t": "string",
+       "v": "Central"
+      },
+      "groupLevel": 1,
+      "scopeRows": 2,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "R 3 0 3"
+       }
+      ]
+     },
+     {
+      "type": "reportFooter",
+      "scopeRows": 12,
+      "rowIndex": null,
+      "height": "27",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": null,
+        "text": "end 616 3"
+       }
+      ]
+     }
+    ],
+    "totalPages": 4,
+    "pages": [
+     {
+      "number": 1,
+      "bands": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     },
+     {
+      "number": 2,
+      "bands": [
+       7,
+       8,
+       9,
+       10,
+       11
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     },
+     {
+      "number": 3,
+      "bands": [
+       12,
+       13,
+       14,
+       15,
+       16
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     },
+     {
+      "number": 4,
+      "bands": [
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     }
+    ]
+   },
+   "html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\n<title>Running</title>\n<style>\n  body { background:#eee; margin:0; padding:16pt; font-family:'Segoe UI',Arial,sans-serif; }\n  .rdn-page { background:#fff; margin:0 auto 16pt; box-shadow:0 1pt 4pt rgba(0,0,0,.3);\n              width:595pt; height:842pt; box-sizing:border-box;\n              padding:36pt 36pt 36pt 36pt;\n              display:flex; flex-direction:column; overflow:hidden; }\n  .rdn-band { overflow:hidden; page-break-inside:avoid; }\n  .rdn-details { border-bottom:0.25pt solid #eee; }\n  .rdn-page-footer { margin-top:auto; }\n  @media print { body { background:#fff; padding:0; } .rdn-page { box-shadow:none; margin:0; page-break-after:always; } }\n</style></head><body>\n  <div class=\"rdn-page\" data-page=\"1\">\n    <div class=\"rdn-band rdn-report-header\" style=\"position:relative;width:523pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">start 0</div>\n    </div>\n    <div class=\"rdn-band rdn-group-header\" data-group=\"R\" data-value=\"East\" style=\"position:relative;width:523pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">East 0</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">pen</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">10</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">10 10 0 20 10 10 1 10 1 10</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">ink</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">25</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">35 35 1 35 25 10 2 35 2 17.5</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">pad</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">15</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">50 50 1 33.333333333333336 25 10 3 50 3 16.666666666666668</div>\n    </div>\n    <div class=\"rdn-band rdn-group-footer\" data-group=\"R\" data-value=\"East\" style=\"position:relative;width:523pt;min-height:12pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">R 50 1 50</div>\n    </div>\n    <div class=\"rdn-band rdn-group-header\" data-group=\"R\" data-value=\"West\" style=\"position:relative;width:523pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">West 0</div>\n    </div>\n  </div>\n  <div class=\"rdn-page\" data-page=\"2\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">ink</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">300</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">350 300 1 600 300 300 3 300 1 300</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">pen</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">120</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">470 420 2 420 300 120 3 420 2 210</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">pad</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">30</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">500 450 3 300 300 30 3 450 3 150</div>\n    </div>\n    <div class=\"rdn-band rdn-group-footer\" data-group=\"R\" data-value=\"West\" style=\"position:relative;width:523pt;min-height:12pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">R 450 3 450</div>\n    </div>\n    <div class=\"rdn-band rdn-group-header\" data-group=\"R\" data-value=\"North\" style=\"position:relative;width:523pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">North 0</div>\n    </div>\n  </div>\n  <div class=\"rdn-page\" data-page=\"3\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">pen</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">5</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">505 5 0 10 300 5 3 5 1 5</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">ink</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">8</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">513 13 0 13 300 5 3 13 2 6.5</div>\n    </div>\n    <div class=\"rdn-band rdn-group-footer\" data-group=\"R\" data-value=\"North\" style=\"position:relative;width:523pt;min-height:12pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">R 13 0 13</div>\n    </div>\n    <div class=\"rdn-band rdn-group-header\" data-group=\"R\" data-value=\"South\" style=\"position:relative;width:523pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">South 0</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">ink</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">40</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">553 40 1 80 300 5 3 40 1 40</div>\n    </div>\n  </div>\n  <div class=\"rdn-page\" data-page=\"4\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">pen</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">60</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">613 100 2 100 300 5 3 100 2 50</div>\n    </div>\n    <div class=\"rdn-band rdn-group-footer\" data-group=\"R\" data-value=\"South\" style=\"position:relative;width:523pt;min-height:12pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">R 100 2 100</div>\n    </div>\n    <div class=\"rdn-band rdn-group-header\" data-group=\"R\" data-value=\"Central\" style=\"position:relative;width:523pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">Central 0</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">pad</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">1</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">614 1 0 2 300 1 3 1 1 1</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:132pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">pen</div>\n      <div style=\"position:absolute;left:60pt;top:0pt;width:80pt;min-height:12pt;\">2</div>\n      <div style=\"position:absolute;left:0pt;top:120pt;width:200pt;min-height:12pt;\">616 3 0 3 300 1 3 3 2 1.5</div>\n    </div>\n    <div class=\"rdn-band rdn-group-footer\" data-group=\"R\" data-value=\"Central\" style=\"position:relative;width:523pt;min-height:12pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">R 3 0 3</div>\n    </div>\n    <div class=\"rdn-band rdn-report-footer\" style=\"position:relative;width:523pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:12pt;\">end 616 3</div>\n    </div>\n  </div>\n</body></html>",
+   "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R 9 0 R] /Count 4 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica 11 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 941 >>\nstream\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 796.00 Tm (start 0) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 782.00 Tm (East 0) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 768.00 Tm (pen) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 768.00 Tm (10) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 648.00 Tm (10 10 0 20 10 10 1 10 1 10) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 636.00 Tm (ink) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 636.00 Tm (25) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 516.00 Tm (35 35 1 35 25 10 2 35 2 17.5) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 504.00 Tm (pad) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 504.00 Tm (15) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 384.00 Tm (50 50 1 33.333333333333336 25 10 3 50 3) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 372.00 Tm (R 50 1 50) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 360.00 Tm (West 0) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica 11 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 814 >>\nstream\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 796.00 Tm (ink) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 796.00 Tm (300) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 676.00 Tm (350 300 1 600 300 300 3 300 1 300) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 664.00 Tm (pen) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 664.00 Tm (120) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 544.00 Tm (470 420 2 420 300 120 3 420 2 210) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 532.00 Tm (pad) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 532.00 Tm (30) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 412.00 Tm (500 450 3 300 300 30 3 450 3 150) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 400.00 Tm (R 450 3 450) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 388.00 Tm (North 0) Tj ET\nendstream\nendobj\n7 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica 11 0 R >> >> /Contents 8 0 R >>\nendobj\n8 0 obj\n<< /Length 789 >>\nstream\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 796.00 Tm (pen) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 796.00 Tm (5) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 676.00 Tm (505 5 0 10 300 5 3 5 1 5) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 664.00 Tm (ink) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 664.00 Tm (8) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 544.00 Tm (513 13 0 13 300 5 3 13 2 6.5) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 532.00 Tm (R 13 0 13) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 520.00 Tm (South 0) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 506.00 Tm (ink) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 506.00 Tm (40) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 386.00 Tm (553 40 1 80 300 5 3 40 1 40) Tj ET\nendstream\nendobj\n9 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica 11 0 R >> >> /Contents 10 0 R >>\nendobj\n10 0 obj\n<< /Length 932 >>\nstream\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 796.00 Tm (pen) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 796.00 Tm (60) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 676.00 Tm (613 100 2 100 300 5 3 100 2 50) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 664.00 Tm (R 100 2 100) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 652.00 Tm (Central 0) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 638.00 Tm (pad) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 638.00 Tm (1) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 518.00 Tm (614 1 0 2 300 1 3 1 1 1) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 506.00 Tm (pen) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 96.00 506.00 Tm (2) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 386.00 Tm (616 3 0 3 300 1 3 3 2 1.5) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 374.00 Tm (R 3 0 3) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 362.00 Tm (end 616 3) Tj ET\nendstream\nendobj\n11 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 12\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000143 00000 n \n0000000277 00000 n \n0000001269 00000 n \n0000001403 00000 n \n0000002268 00000 n \n0000002402 00000 n \n0000003242 00000 n \n0000003377 00000 n \n0000004361 00000 n \ntrailer\n<< /Size 12 /Root 1 0 R /Info << /Title (Running) /Producer (rdnext) >> >>\nstartxref\n4459\n%%EOF"
+  },
+  {
    "name": "columns-grouped",
    "report": {
     "version": "1.0",

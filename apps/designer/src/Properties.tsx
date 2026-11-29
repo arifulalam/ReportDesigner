@@ -260,6 +260,30 @@ function ReportProps({ s, dispatch, fields }: P) {
         ))}
         <button data-testid="add-group" disabled={!names.length} onClick={() => edit(dispatch, (d) => addGroup(d, names.find((n) => !d.groups?.some((g) => g.field === n)) ?? names[0]!))}>+ Group by…</button>
       </Section>
+      <Section title="Running totals">
+        {(def.runningTotals ?? []).map((rt, i, all) => {
+          const upd = (patch: Record<string, unknown>) => {
+            const next = all.map((x, j) => (j === i ? { ...x, ...patch } : x)).map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== '')));
+            rset({ runningTotals: next.length ? next : undefined }, 'rt');
+          };
+          return (
+            <Fragment key={i}>
+              <div className="listrow">
+                <Txt testid={`rt-name-${i}`} placeholder="Name" value={rt.name} onChange={(v) => upd({ name: v })} />
+                <Txt testid={`rt-value-${i}`} placeholder="Amount or Qty * Price" value={rt.value} onChange={(v) => upd({ value: v })} />
+                <Pick testid={`rt-op-${i}`} value={rt.op ?? 'sum'} options={['sum', 'count', 'avg', 'min', 'max', 'distinctcount']} onChange={(v) => upd({ op: v === 'sum' ? undefined : v })} />
+                <button className="mini danger" title="Remove running total" onClick={() => rset({ runningTotals: all.length > 1 ? all.filter((_, j) => j !== i) : undefined }, 'rt')}>✕</button>
+              </div>
+              <div className="listrow" title={`Use it as {RunningTotal("${rt.name}")}`}>
+                <Txt testid={`rt-when-${i}`} placeholder="Only when…" value={rt.when} onChange={(v) => upd({ when: v })} />
+                <Pick testid={`rt-reset-${i}`} value={rt.resetGroup ?? ''} options={['', ...(def.groups ?? []).map((g) => g.name ?? g.field)]} onChange={(v) => upd({ resetGroup: v })} />
+                <Txt testid={`rt-resetwhen-${i}`} placeholder="Reset when…" value={rt.resetWhen} onChange={(v) => upd({ resetWhen: v })} />
+              </div>
+            </Fragment>
+          );
+        })}
+        <button data-testid="add-rt" onClick={() => rset({ runningTotals: [...(def.runningTotals ?? []), { name: `RT${(def.runningTotals?.length ?? 0) + 1}`, value: names[0] ?? '' }] }, 'rt')}>+ Running total</button>
+      </Section>
       <Section title="Sorting">
         {sort.map((r, i) => (
           <div className="listrow" key={i}>

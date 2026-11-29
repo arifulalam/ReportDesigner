@@ -237,6 +237,18 @@ pub struct GroupDef {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub footer: Option<Section>,
 }
 
+/// A running total (see `RunningTotalDef` in the TypeScript schema).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RunningTotalDef {
+    pub name: String,
+    pub value: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub op: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub when: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub reset_group: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub reset_when: Option<String>,
+}
+
 /// Group on ranges instead of distinct values (see `GroupDef.interval` in the TypeScript schema).
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Interval {
@@ -292,6 +304,7 @@ pub struct ReportDef {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub parameters: Option<Vec<ParameterDef>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub page_setup: Option<PageSetup>,
     pub sections: Sections,
+    #[serde(default, rename = "runningTotals", skip_serializing_if = "Option::is_none")] pub running_totals: Option<Vec<RunningTotalDef>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub groups: Option<Vec<GroupDef>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub sort: Option<Vec<SortDef>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub filter: Option<String>,

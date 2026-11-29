@@ -204,6 +204,22 @@ try {
     await page.getByTestId('p-orient').selectOption('portrait');
   });
 
+  await t('running totals can be added, edited and removed', async () => {
+    await page.getByTestId('add-rt').click();
+    await page.getByTestId('rt-op-0').selectOption('count');
+    await page.getByTestId('rt-when-0').fill('Amount > 5');
+    await page.getByTestId('rt-when-0').blur();
+    await page.getByTestId('side-json').click();
+    const j = await page.getByTestId('json-text').inputValue();
+    assert.ok(j.includes('"runningTotals"') && j.includes('"op": "count"') && j.includes('"when": "Amount > 5"'));
+    await page.getByTestId('side-props').click();
+    await page.getByRole('button', { name: '✕', exact: true }).first().waitFor();
+    await page.getByTitle('Remove running total').click();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('runningTotals'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('a group can be selected, ordered by an aggregate and cut to a top N', async () => {
     await page.getByTestId('g-having-0').fill('Sum(Amount) > 10');
     await page.getByTestId('g-sortby-0').fill('Sum(Amount)');

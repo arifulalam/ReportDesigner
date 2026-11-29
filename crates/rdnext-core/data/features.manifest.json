@@ -394,7 +394,7 @@
     "calc.running-totals": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Running totals with evaluate and reset conditions"
     },
     "format.number-to-words": {

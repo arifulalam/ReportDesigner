@@ -14,6 +14,10 @@ fn make_ctx(c: &J) -> EvalContext {
     let mut ctx = EvalContext::default();
     if let Some(r) = c.get("row") { ctx.row = Some(Value::from_json(r)); }
     if let Some(r) = c.get("rows") { ctx.rows = Some(rows_of(r)); }
+    // the JSON fixture cannot say that `row` is one of `rows` (the reference compares by identity): restore that link
+    if let (Some(row), Some(rows)) = (c.get("row"), c.get("rows").and_then(|r| r.as_array())) {
+        if let Some(i) = rows.iter().position(|r| r == row) { ctx.row = ctx.rows.as_ref().map(|rs| rs[i].clone()); }
+    }
     if let Some(s) = c.get("scopes") {
         let m: IndexMap<String, Arc<Vec<Value>>> = s.as_object().unwrap().iter().map(|(k, v)| (k.clone(), rows_of(v))).collect();
         ctx.scopes = Some(Arc::new(m));

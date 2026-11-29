@@ -24,6 +24,7 @@ pub struct EvalContext {
     pub parameters: Option<Value>,
     pub variables: Option<Value>,
     pub group_values: Option<Value>,
+    pub running: Option<Value>,
 }
 
 // ---------------- lexer ----------------
@@ -547,6 +548,10 @@ fn call(name: &str, args: &[Ast], ctx: &EvalContext) -> R<Value> {
             let ms = d2 - d1;
             Value::Num(if u.starts_with('d') { (ms / 86_400_000.0).floor() } else if u.starts_with('h') { (ms / 3_600_000.0).floor() } else if u.starts_with('m') { (ms / 60_000.0).floor() } else { (ms / 1000.0).floor() })
         }
+        "runningtotal" => {
+            let name = a(0)?.to_js_string();
+            match &ctx.running { Some(Value::Object(m)) => m.get(&name).cloned().unwrap_or(Value::Num(0.0)), _ => Value::Num(0.0) }
+        }
         "formatdate" => {
             let v = a(0)?;
             let m = a(1)?;
@@ -601,12 +606,25 @@ fn new_id() -> String {
     format!("{:08x}-{:04x}-4{:03x}-{:x}{:03x}-{:012x}", (a >> 32) as u32, (a >> 16) as u16, a as u16 & 0xfff, 8 + (b >> 62) as u8, (b >> 40) as u16 & 0xfff, b & 0xffff_ffff_ffff)
 }
 
+/// The context with its scope rows cut to those up to and including the current row (the whole scope outside a detail row).
+fn running_ctx(ctx: &EvalContext) -> EvalContext {
+    let mut c = ctx.clone();
+    if let (Some(rows), Some(Value::Object(cur))) = (&ctx.rows, &ctx.row) {
+        if let Some(i) = rows.iter().position(|r| matches!(r, Value::Object(o) if Arc::ptr_eq(o, cur))) {
+            c.rows = Some(Arc::new(rows[..=i].to_vec()));
+        }
+    }
+    c
+}
+
 fn aggregate(low: &str, args: &[Ast], ctx: &EvalContext) -> R<Value> {
     let empty: Rows = Arc::new(vec![]);
     let rows = ctx.rows.clone().unwrap_or(empty);
     Ok(match low {
-        "sum" | "runningsum" => Value::Num(sum(&nums(args.first(), ctx)?)),
-        "avg" | "average" | "runningavg" => { let n = nums(args.first(), ctx)?; Value::Num(if n.is_empty() { 0.0 } else { sum(&n) / n.len() as f64 }) }
+        "runningsum" => Value::Num(sum(&nums(args.first(), &running_ctx(ctx))?)),
+        "runningavg" => { let n = nums(args.first(), &running_ctx(ctx))?; Value::Num(if n.is_empty() { 0.0 } else { sum(&n) / n.len() as f64 }) }
+        "sum" => Value::Num(sum(&nums(args.first(), ctx)?)),
+        "avg" | "average" => { let n = nums(args.first(), ctx)?; Value::Num(if n.is_empty() { 0.0 } else { sum(&n) / n.len() as f64 }) }
         "count" => {
             if args.is_empty() { return Ok(Value::Num(rows.len() as f64)); }
             let mut c = 0;
@@ -620,7 +638,7 @@ fn aggregate(low: &str, args: &[Ast], ctx: &EvalContext) -> R<Value> {
         }
         "min" => { let n = nums(args.first(), ctx)?; if n.is_empty() { Value::Null } else { Value::Num(js_min(&n)) } }
         "max" => { let n = nums(args.first(), ctx)?; if n.is_empty() { Value::Null } else { Value::Num(js_max(&n)) } }
-        "runningcount" => Value::Num(rows.len() as f64),
+        "runningcount" => Value::Num(running_ctx(ctx).rows.map_or(0, |r| r.len()) as f64),
         "stdev" | "variance" => {
             let n = nums(args.first(), ctx)?;
             if n.is_empty() { return Ok(Value::Num(0.0)); }

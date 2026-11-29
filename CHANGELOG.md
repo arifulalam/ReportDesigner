@@ -265,3 +265,9 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.8 — Group selection, sort by aggregate, top N
 
 - Groups accept `having` (group selection), `sortBy { aggregate, direction }` and `topN { n, aggregate, otherLabel }` (now implemented; previously schema only). Report totals cover the surviving groups. TypeScript reference and Rust engine, conformance cases `group-sort-by-aggregate`, `group-selection`, `group-top-n`, `group-top-n-dropped`, features `group.sort-by-aggregate`, `group.selection` and `layout.group-topn` implemented, designer fields, JSON Schema.
+
+
+## 0.5.9 — Running totals
+
+- Named running totals: `runningTotals [{ name, value, op, when, resetGroup, resetWhen }]` read with `RunningTotal("name")`, accumulated in print order with evaluate and reset conditions. TypeScript reference and Rust engine, conformance case `running-totals`, feature `calc.running-totals` implemented, designer *Running totals* section, JSON Schema.
+- Fixed: `RunningSum`, `RunningAvg` and `RunningCount` returned the whole scope's value in every row; they are now cumulative up to the current row.

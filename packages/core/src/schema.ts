@@ -213,6 +213,24 @@ export interface GroupDef {
   footer?: Section;
 }
 
+/**
+ * A running total (Crystal Reports "running total field"): accumulates `value` over the rows that satisfy `when`, in print order,
+ * and restarts on a group change or a condition. Read it anywhere with `{RunningTotal("name")}`; in a group footer it shows the
+ * total after the group's last row.
+ */
+export interface RunningTotalDef {
+  name: string;
+  /** field path or expression evaluated for every row, e.g. "Amount" or "Qty * Price" */
+  value: string;
+  op?: 'sum' | 'count' | 'avg' | 'min' | 'max' | 'distinctcount';
+  /** only rows for which this expression is true are accumulated (default: every row) */
+  when?: string;
+  /** restart at the start of every instance of this group (by group name) */
+  resetGroup?: string;
+  /** restart before any row for which this expression is true */
+  resetWhen?: string;
+}
+
 // ---------- Report ----------
 
 export interface PageSetup {
@@ -243,6 +261,8 @@ export interface ReportDef {
     details: Section;
   };
 
+  /** running totals, readable with RunningTotal("name") */
+  runningTotals?: RunningTotalDef[];
   groups?: GroupDef[];                  // outermost first
   sort?: SortDef[];
 

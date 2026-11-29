@@ -294,4 +294,5 @@ Still open:
 - [x] Step 46 — Page numbers that restart per group (`resetPageNumber`); 
 - [x] Step 47 — Newspaper column order (`columns.direction: "down"`); page-control list complete
 - [x] Step 48 — Group on date intervals, numeric ranges and first letters (`group.interval`); fixed duplicate `layout.page-number-reset` manifest key
+- [x] Step 50 — Running totals (`runningTotals`, `RunningTotal()`), cumulative `RunningSum/Avg/Count`
 - [x] Step 49 — Group selection (`having`), sort by aggregate (`sortBy`) and top-N groups with Others (`topN`)

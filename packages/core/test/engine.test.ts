@@ -217,6 +217,32 @@ test('resetPageNumber restarts PageNum/TotalPages for each group instance', asyn
   assert.deepEqual(paginate(await layout(off, { memoryData: { d: rows } })).pages.map(p => [p.pageNum, p.pageTotal]), [[1, 2], [2, 2]]);
 });
 
+test('running totals accumulate in print order and reset on group or condition', async () => {
+  const rows = [['a', 'p', 10], ['a', 'q', 20], ['b', 'p', 5], ['b', 'p', 7], ['b', 'q', 200]].map(([G, I, A]) => ({ G, I, A }));
+  const res = await layout({
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    runningTotals: [
+      { name: 'run', value: 'A' }, { name: 'grp', value: 'A', resetGroup: 'G' }, { name: 'n', value: 'A', op: 'count', when: 'A > 6' },
+      { name: 'lo', value: 'A', op: 'min', resetWhen: 'A > 100' }, { name: 'd', value: 'I', op: 'distinctcount' },
+    ],
+    sections: { details: { height: 10, items: [] } },
+    groups: [{ field: 'G', name: 'G', header: { height: 10, items: [] }, footer: { height: 10, items: [] } }],
+  } as unknown as ReportDef, { memoryData: { d: rows } });
+  const at = (type: string) => res.bands.filter(b => b.type === type).map(b => b.ctx.running);
+  assert.deepEqual(at('details').map(r => [r!.run, r!.grp, r!.n, r!.lo, r!.d]), [[10, 10, 1, 10, 1], [30, 30, 2, 10, 2], [35, 5, 2, 5, 2], [42, 12, 3, 5, 2], [242, 212, 4, 200, 2]]);
+  assert.deepEqual(at('groupHeader').map(r => r!.grp), [0, 0]);
+  assert.deepEqual(at('groupFooter').map(r => r!.grp), [30, 212]);
+  // the built-in running aggregates are cumulative within their scope as well
+  const rs = (await layout({
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 10, items: [] } },
+  } as unknown as ReportDef, { memoryData: { d: rows } }));
+  const { evaluate } = await import('../src/expression.ts');
+  assert.deepEqual(rs.bands.map(b => evaluate('RunningSum(A)', b.ctx)), [10, 30, 35, 42, 242]);
+  assert.deepEqual(rs.bands.map(b => evaluate('RunningCount()', b.ctx)), [1, 2, 3, 4, 5]);
+  assert.equal(evaluate('RunningAvg(A)', rs.bands[1].ctx), 15);
+});
+
 test('groups can be selected, sorted by an aggregate and cut to the top N', async () => {
   const rows = [['E', 10], ['W', 300], ['E', 25], ['N', 5], ['W', 120], ['S', 40]].map(([R, A]) => ({ R, A }));
   const run = async (g: Record<string, unknown>, footerExpr = 'Sum(A)') => {

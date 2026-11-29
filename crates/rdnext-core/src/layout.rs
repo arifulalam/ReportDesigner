@@ -200,6 +200,58 @@ fn renumber(nodes: &mut [GroupNode], pos: &HashMap<usize, usize>) {
     }
 }
 
+/// accumulators for the report's running totals, advanced in print order
+struct RtAcc { sum: f64, nums: usize, count: usize, min: Option<f64>, max: Option<f64>, set: std::collections::HashSet<Key> }
+impl RtAcc { fn new() -> Self { RtAcc { sum: 0.0, nums: 0, count: 0, min: None, max: None, set: Default::default() } } }
+struct RunningTotals { defs: Vec<crate::schema::RunningTotalDef>, acc: Vec<RtAcc>, base: EvalContext }
+impl RunningTotals {
+    fn new(defs: &[crate::schema::RunningTotalDef], base: &EvalContext) -> Self {
+        RunningTotals { defs: defs.to_vec(), acc: defs.iter().map(|_| RtAcc::new()).collect(), base: base.clone() }
+    }
+    fn enter_group(&mut self, name: &str) {
+        for (i, d) in self.defs.iter().enumerate() { if d.reset_group.as_deref() == Some(name) { self.acc[i] = RtAcc::new(); } }
+    }
+    fn row(&mut self, row: &Value, rows: &Rows) -> R<()> {
+        let ctx = EvalContext { row: Some(row.clone()), rows: Some(rows.clone()), ..self.base.clone() };
+        for i in 0..self.defs.len() {
+            let d = &self.defs[i];
+            if d.reset_when.as_deref().is_some_and(|e| !e.is_empty()) && evaluate(d.reset_when.as_deref().unwrap(), &ctx)?.truthy() { self.acc[i] = RtAcc::new(); }
+            if d.when.as_deref().is_some_and(|e| !e.is_empty()) && !evaluate(d.when.as_deref().unwrap(), &ctx)?.truthy() { continue; }
+            let v = if d.value.contains('(') || d.value.contains(' ') { evaluate(&d.value, &ctx)? } else { get_path(row, &d.value) };
+            let a = &mut self.acc[i];
+            let n = match &v { Value::Num(n) => *n, Value::Undefined | Value::Null => f64::NAN, Value::Str(s) if s.is_empty() => f64::NAN, other => other.to_number() };
+            if !v.is_nullish() { a.count += 1; }
+            if !n.is_nan() {
+                a.sum += n; a.nums += 1;
+                a.min = Some(a.min.map_or(n, |m| m.min(n)));
+                a.max = Some(a.max.map_or(n, |m| m.max(n)));
+            }
+            a.set.insert(key_of(&v));
+        }
+        Ok(())
+    }
+    fn snapshot(&self) -> Value {
+        let mut m = Map::new();
+        for (d, a) in self.defs.iter().zip(&self.acc) {
+            let v = match d.op.as_deref().unwrap_or("sum") {
+                "count" => Value::Num(a.count as f64),
+                "avg" => Value::Num(if a.nums > 0 { a.sum / a.nums as f64 } else { 0.0 }),
+                "min" => a.min.map_or(Value::Null, Value::Num),
+                "max" => a.max.map_or(Value::Null, Value::Num),
+                "distinctcount" => Value::Num(a.set.len() as f64),
+                _ => Value::Num(a.sum),
+            };
+            m.insert(d.name.clone(), v);
+        }
+        obj(m)
+    }
+}
+
+/// the context with the running totals as of now
+fn with_rt<'a>(c: &'a EvalContext, rt: &Option<RunningTotals>) -> std::borrow::Cow<'a, EvalContext> {
+    match rt { Some(r) => std::borrow::Cow::Owned(EvalContext { running: Some(r.snapshot()), ..c.clone() }), None => std::borrow::Cow::Borrowed(c) }
+}
+
 fn node_ctx(base: &EvalContext, name: &str, n: &GroupNode) -> EvalContext {
     let mut scopes: IndexMap<String, Rows> = base.scopes.as_ref().map(|s| (**s).clone()).unwrap_or_default();
     let rows: Rows = Arc::new(n.rows.clone());
@@ -364,17 +416,19 @@ fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String,
     };
     let none = (None, None, None);
 
-    emit(&mut bands, BandType::ReportHeader, SectionRef::ReportHeader, secs.report_header.as_ref(), &report_ctx, none.clone(), None)?;
+    let mut rt = def.running_totals.as_ref().filter(|r| !r.is_empty()).map(|r| RunningTotals::new(r, &base));
+    emit(&mut bands, BandType::ReportHeader, SectionRef::ReportHeader, secs.report_header.as_ref(), &with_rt(&report_ctx, &rt), none.clone(), None)?;
 
     if groups.is_empty() {
         for (i, row) in rows_arc.iter().enumerate() {
             let ctx = EvalContext { row: Some(row.clone()), rows: Some(rows_arc.clone()), ..base.clone() };
-            emit(&mut bands, BandType::Details, SectionRef::Details, Some(&secs.details), &ctx, none.clone(), Some(i))?;
+            if let Some(r) = rt.as_mut() { r.row(row, &rows_arc)?; }
+            emit(&mut bands, BandType::Details, SectionRef::Details, Some(&secs.details), &with_rt(&ctx, &rt), none.clone(), Some(i))?;
         }
     } else {
         #[allow(clippy::too_many_arguments)]
         fn walk(node: &GroupNode, level: usize, parent: &EvalContext, rows_arc: &Rows, groups: &[GroupDef], secs: &crate::schema::Sections, bands: &mut Vec<Band>,
-                emit: &mut EmitFn) -> R<()> {
+                emit: &mut EmitFn, rt: &mut Option<RunningTotals>) -> R<()> {
             let mut scopes: IndexMap<String, Rows> = parent.scopes.as_ref().map(|s| (**s).clone()).unwrap_or_default();
             scopes.insert("report".into(), rows_arc.clone());
             scopes.insert(node.name.clone(), Arc::new(node.rows.clone()));
@@ -383,23 +437,25 @@ fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String,
             let ctx = EvalContext { scopes: Some(Arc::new(scopes)), group_values: Some(obj(gv)), rows: Some(Arc::new(node.rows.clone())), ..parent.clone() };
             let gdef = &groups[node.level_index];
             let extra = || (Some(node.name.clone()), Some(node.value.clone()), Some(level));
-            emit(bands, BandType::GroupHeader, SectionRef::GroupHeader(node.level_index), gdef.header.as_ref(), &ctx, extra(), None)?;
+            if let Some(r) = rt.as_mut() { r.enter_group(&node.name); }
+            emit(bands, BandType::GroupHeader, SectionRef::GroupHeader(node.level_index), gdef.header.as_ref(), &with_rt(&ctx, rt), extra(), None)?;
             if !node.children.is_empty() {
-                for c in &node.children { walk(c, level + 1, &ctx, rows_arc, groups, secs, bands, emit)?; }
+                for c in &node.children { walk(c, level + 1, &ctx, rows_arc, groups, secs, bands, emit, rt)?; }
             } else {
                 let node_rows = ctx.rows.clone();
                 for (k, row) in node.rows.iter().enumerate() {
-                    let dctx = EvalContext { row: Some(row.clone()), rows: node_rows.clone(), ..ctx.clone() };
+                    if let Some(r) = rt.as_mut() { r.row(row, node_rows.as_ref().unwrap())?; }
+                    let dctx = EvalContext { row: Some(row.clone()), rows: node_rows.clone(), ..with_rt(&ctx, rt).into_owned() };
                     emit(bands, BandType::Details, SectionRef::Details, Some(&secs.details), &dctx, (None, None, None), Some(node.indices[k]))?;
                 }
             }
-            emit(bands, BandType::GroupFooter, SectionRef::GroupFooter(node.level_index), gdef.footer.as_ref(), &ctx, extra(), None)?;
+            emit(bands, BandType::GroupFooter, SectionRef::GroupFooter(node.level_index), gdef.footer.as_ref(), &with_rt(&ctx, rt), extra(), None)?;
             Ok(())
         }
-        for node in &tree { walk(node, 1, &base, &rows_arc, groups, secs, &mut bands, &mut emit)?; }
+        for node in &tree { walk(node, 1, &base, &rows_arc, groups, secs, &mut bands, &mut emit, &mut rt)?; }
     }
 
-    emit(&mut bands, BandType::ReportFooter, SectionRef::ReportFooter, secs.report_footer.as_ref(), &report_ctx, none, None)?;
+    emit(&mut bands, BandType::ReportFooter, SectionRef::ReportFooter, secs.report_footer.as_ref(), &with_rt(&report_ctx, &rt), none, None)?;
     suppress_duplicates(&def, &mut bands);
     Ok(LayoutResult { bands, parameters, row_count: rows_arc.len(), def })
 }

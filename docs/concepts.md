@@ -65,6 +65,25 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## Running totals
+
+`RunningSum(Amount)`, `RunningCount()` and `RunningAvg(Amount)` are cumulative: in a detail row they cover the scope's rows up to and including
+that row (the group's rows, or the whole report when there are no groups); in a footer they cover the whole scope.
+
+For more control, declare named **running totals** in the report (designer: *Running totals*) and read them with `{RunningTotal("name")}`:
+
+```json
+"runningTotals": [
+  { "name": "ytd", "value": "Amount" },
+  { "name": "bigOnes", "value": "Amount", "op": "count", "when": "Amount >= 1000", "resetGroup": "Region" }
+]
+```
+
+`value` is a field or expression, `op` is `sum` (default), `count`, `avg`, `min`, `max` or `distinctcount`. A total accumulates, in print order,
+over the rows for which `when` is true (default: all rows). It restarts at the start of every instance of the group named in `resetGroup`, and/or
+before any row for which `resetWhen` is true; otherwise it runs through the whole report. A group header shows the value after its reset, a
+detail row the value including itself, and a group footer the value after the group's last row.
+
 ## Selecting, ordering and cutting groups
 
 Three group properties work on an aggregate of each group's rows (any aggregate expression: `Sum(Amount)`, `Count()`, `Avg(Price)` …):

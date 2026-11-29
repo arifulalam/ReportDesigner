@@ -292,6 +292,28 @@ cases.push({
   memoryData: { d: salesRows },
 });
 cases.push({
+  name: 'running-totals',
+  report: {
+    version: '1.0', name: 'Running', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    runningTotals: [
+      { name: 'all', value: 'Amount' },
+      { name: 'perRegion', value: 'Amount', resetGroup: 'R' },
+      { name: 'big', value: 'Amount', op: 'count', when: 'Amount >= 20', resetGroup: 'R' },
+      { name: 'avg', value: 'Amount * 2', op: 'avg', resetGroup: 'R' },
+      { name: 'hi', value: 'Amount', op: 'max' },
+      { name: 'lo', value: 'Amount', op: 'min', resetWhen: 'Amount > 100' },
+      { name: 'items', value: 'Item', op: 'distinctcount' },
+    ],
+    sections: {
+      reportHeader: { height: 14, items: [t('start {RunningTotal("all")}')] },
+      details: { height: 12, items: [f('Item'), f('Amount', 60), t('{RunningTotal("all")} {RunningTotal("perRegion")} {RunningTotal("big")} {RunningTotal("avg")} {RunningTotal("hi")} {RunningTotal("lo")} {RunningTotal("items")} {RunningSum(Amount)} {RunningCount()} {RunningAvg(Amount)}', 120)] },
+      reportFooter: { height: 14, items: [t('end {RunningTotal("all")} {RunningTotal("items")}')] },
+    },
+    groups: [{ field: 'Region', name: 'R', header: { height: 14, items: [t('{Groups.R} {RunningTotal("perRegion")}')] }, footer: { height: 12, items: [t('R {RunningTotal("perRegion")} {RunningTotal("big")} {Sum(Amount)}')] } }],
+  } as unknown as ReportDef,
+  memoryData: { d: salesRows },
+});
+cases.push({
   name: 'columns-grouped',
   report: {
     version: '1.0', name: 'ColGroups', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

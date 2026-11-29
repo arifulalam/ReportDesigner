@@ -18,6 +18,7 @@ export interface EvalContext {
   parameters?: Record<string, unknown>;
   variables?: Record<string, unknown>;     // script-settable
   groupValues?: Record<string, unknown>;   // current group key values
+  running?: Record<string, unknown>;       // running totals as of the current row
 }
 
 type Token =
@@ -297,7 +298,10 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
     const rows = ctx.rows ?? [];
     switch (low) {
       case 'sum': return nums(args[0], ctx).reduce((a, b) => a + b, 0);
-      case 'avg': case 'average': case 'runningavg': {
+      case 'runningavg': {
+        const n = nums(args[0], { ...ctx, rows: runningRows(ctx) }); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : 0;
+      }
+      case 'avg': case 'average': {
         const n = nums(args[0], ctx); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : 0;
       }
       case 'count': {
@@ -310,8 +314,8 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
       }
       case 'min': { const n = nums(args[0], ctx); return n.length ? Math.min(...n) : null; }
       case 'max': { const n = nums(args[0], ctx); return n.length ? Math.max(...n) : null; }
-      case 'runningsum': return nums(args[0], ctx).reduce((a, b) => a + b, 0); // evaluated incrementally by engine
-      case 'runningcount': return rows.length;
+      case 'runningsum': return nums(args[0], { ...ctx, rows: runningRows(ctx) }).reduce((a, b) => a + b, 0);
+      case 'runningcount': return runningRows(ctx).length;
       case 'stdev': {
         const n = nums(args[0], ctx); if (!n.length) return 0;
         const m = n.reduce((a, b) => a + b, 0) / n.length;
@@ -403,6 +407,7 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
       if (u.startsWith('m')) return Math.floor(ms / 60000);
       return Math.floor(ms / 1000);
     }
+    case 'runningtotal': return ctx.running?.[str(a(0))] ?? 0;
     case 'formatdate': return formatDate(a(0), str(a(1) ?? 'yyyy-MM-dd'));
     case 'formatnumber': case 'format': return formatNumber(a(0), str(a(1) ?? '#,##0.##'));
     case 'formatcurrency': return formatNumber(a(0), str(a(1) ?? '#,##0.00'), str(a(2) ?? '$'));
@@ -422,6 +427,13 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
     case 'newid': return crypto.randomUUID?.() ?? Math.random().toString(36).slice(2);
   }
   throw new Error(`Unknown function '${name}'`);
+}
+
+/** the scope's rows up to and including the current row (the whole scope outside a detail row) */
+function runningRows(ctx: EvalContext): Record<string, unknown>[] {
+  const rows = ctx.rows ?? [];
+  const i = ctx.row ? rows.indexOf(ctx.row) : -1;
+  return i < 0 ? rows : rows.slice(0, i + 1);
 }
 
 function nums(arg: Ast, ctx: EvalContext): number[] {

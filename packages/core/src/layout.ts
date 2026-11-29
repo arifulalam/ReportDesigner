@@ -9,7 +9,7 @@
  * suppression, and per-item context only.
  */
 
-import type { Item, ReportDef, Section, GroupDef, SubreportItem } from './schema.ts';
+import type { Item, ReportDef, Section, GroupDef, RunningTotalDef, SubreportItem } from './schema.ts';
 import { evaluate, str, bucketValue, type EvalContext } from './expression.ts';
 import type { DataProvider, Row } from './data.ts';
 import { DefaultDataProvider, resolveRows } from './data.ts';
@@ -198,6 +198,46 @@ interface GroupNode {
 /** does any group in the list narrow its rows (selection or top-N)? */
 const narrows = (groups: GroupDef[] | undefined): boolean => !!groups?.some(g => g.having || g.topN);
 
+/** accumulators for the report's running totals, advanced in print order */
+class RunningTotals {
+  private acc = new Map<string, { sum: number; nums: number; count: number; min: number | null; max: number | null; set: Set<unknown> }>();
+  private defs: RunningTotalDef[];
+  private base: EvalContext;
+  constructor(defs: RunningTotalDef[], base: EvalContext) { this.defs = defs; this.base = base; for (const d of defs) this.reset(d); }
+  private reset(d: RunningTotalDef) { this.acc.set(d.name, { sum: 0, nums: 0, count: 0, min: null, max: null, set: new Set() }); }
+  enterGroup(name: string) { for (const d of this.defs) if (d.resetGroup === name) this.reset(d); }
+  /** advance every total for one printed row */
+  row(row: Row, rows: Row[]) {
+    const ctx: EvalContext = { ...this.base, row, rows };
+    for (const d of this.defs) {
+      if (d.resetWhen && evalBool(d.resetWhen, ctx)) this.reset(d);
+      if (d.when && !evalBool(d.when, ctx)) continue;
+      const v = d.value.includes('(') || d.value.includes(' ') ? evaluate(d.value, ctx) : getPath(row, d.value);
+      const a = this.acc.get(d.name)!;
+      const n = typeof v === 'number' ? v : v === null || v === undefined || v === '' ? NaN : Number(v);
+      if (v !== null && v !== undefined) a.count++;
+      if (!Number.isNaN(n)) { a.sum += n; a.nums++; a.min = a.min === null ? n : Math.min(a.min, n); a.max = a.max === null ? n : Math.max(a.max, n); }
+      a.set.add(v instanceof Date ? v.getTime() : v);
+    }
+  }
+  /** current value of every total, for EvalContext.running */
+  snapshot(): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const d of this.defs) {
+      const a = this.acc.get(d.name)!;
+      switch (d.op ?? 'sum') {
+        case 'count': out[d.name] = a.count; break;
+        case 'avg': out[d.name] = a.nums ? a.sum / a.nums : 0; break;
+        case 'min': out[d.name] = a.min; break;
+        case 'max': out[d.name] = a.max; break;
+        case 'distinctcount': out[d.name] = a.set.size; break;
+        default: out[d.name] = a.sum;
+      }
+    }
+    return out;
+  }
+}
+
 function buildGroups(rows: Row[], groups: GroupDef[] | undefined, base: EvalContext): GroupNode[] {
   if (!groups?.length) {
     return [{ def: { field: '' }, value: undefined, rows, children: [], name: 'details' }];
@@ -318,10 +358,14 @@ function buildLayout(
     groupValues: {},
   };
 
+  const rt = def.runningTotals?.length ? new RunningTotals(def.runningTotals, baseCtx) : undefined;
+  /** the context with the running totals as of now */
+  const withRt = (c: EvalContext): EvalContext => (rt ? { ...c, running: rt.snapshot() } : c);
+
   const bands: Band[] = [];
   // report header/footer aggregate over the full (filtered) row set
   const reportScopeCtx: EvalContext = { ...baseCtx, rows };
-  for (const b of emitSection('reportHeader', def.sections.reportHeader, reportScopeCtx, {}, opts, depth)) bands.push(b);
+  for (const b of emitSection('reportHeader', def.sections.reportHeader, withRt(reportScopeCtx), {}, opts, depth)) bands.push(b);
 
   if (!def.groups?.length) tree = buildGroups(rows, def.groups, baseCtx);
 
@@ -331,7 +375,8 @@ function buildLayout(
     const ctx: EvalContext = { ...parentCtx, scopes, groupValues, rows: node.rows };
 
     if (level > 0) {
-      yield* emitSection('groupHeader', node.def.header, ctx, {
+      rt?.enterGroup(node.name);
+      yield* emitSection('groupHeader', node.def.header, withRt(ctx), {
         groupName: node.name, groupValue: node.value, groupLevel: level,
       }, opts, depth);
     }
@@ -341,13 +386,14 @@ function buildLayout(
     } else {
       // leaf: emit a details band per row
       for (const row of node.rows) {
-        const detailCtx: EvalContext = { ...ctx, row, rows: node.rows };
+        rt?.row(row, node.rows);
+        const detailCtx: EvalContext = withRt({ ...ctx, row, rows: node.rows });
         yield* emitSection('details', def.sections.details, detailCtx, {}, opts, depth);
       }
     }
 
     if (level > 0) {
-      yield* emitSection('groupFooter', node.def.footer, ctx, {
+      yield* emitSection('groupFooter', node.def.footer, withRt(ctx), {
         groupName: node.name, groupValue: node.value, groupLevel: level,
       }, opts, depth);
     }
@@ -356,7 +402,8 @@ function buildLayout(
   // when no groups defined the root node is a pseudo-node — just emit details
   if (!def.groups?.length) {
     for (const row of rows) {
-      const detailCtx: EvalContext = { ...baseCtx, row, rows };
+      rt?.row(row, rows);
+      const detailCtx: EvalContext = withRt({ ...baseCtx, row, rows });
       for (const b of emitSection('details', def.sections.details, detailCtx, {}, opts, depth)) bands.push(b);
     }
   } else {
@@ -365,7 +412,7 @@ function buildLayout(
     }
   }
 
-  for (const b of emitSection('reportFooter', def.sections.reportFooter, reportScopeCtx, {}, opts, depth)) bands.push(b);
+  for (const b of emitSection('reportFooter', def.sections.reportFooter, withRt(reportScopeCtx), {}, opts, depth)) bands.push(b);
 
   suppressDuplicates(bands);
   return { bands, parameters, rowCount: rows.length, def };
