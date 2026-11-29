@@ -43,6 +43,11 @@ export interface Page {
   bands: Band[];
   /** extra space (pt) left above the last band when that band is printed at the bottom of the page */
   gap?: number;
+  /** page number shown by PageNum() / TotalPages() in headers and footers (restarts after a resetPageNumber group) */
+  pageNum?: number;
+  pageTotal?: number;
+  /** a resetPageNumber group header starts this page */
+  resets?: boolean;
   /** column mode only: number of bands in each row of `bands` (sums to bands.length) */
   rows?: number[];
   /** re-materialized page header/footer items with this page's numbering ctx */
@@ -163,15 +168,17 @@ export function paginate(result: LayoutResult): PaginateResult {
   let current: Band[] = [];
   let rows: number[] = [];
   let used = 0;
+  let resets = false;
 
   let gap = 0;
   const flush = () => {
-    if (current.length) { pages.push({ number: pages.length + 1, bands: current, ...(columnMode ? { rows } : {}), ...(gap > 0 ? { gap } : {}) }); current = []; rows = []; used = 0; }
+    if (current.length) { pages.push({ number: pages.length + 1, bands: current, ...(columnMode ? { rows } : {}), ...(gap > 0 ? { gap } : {}), ...(resets ? { resets } : {}) }); current = []; rows = []; used = 0; resets = false; }
     gap = 0;
   };
 
   // groups whose header is open (printed, footer not yet reached); those flagged repeatHeader are printed again on every new page
   let open: Band[] = [];
+  const resetsNumbering = (hb: Band) => result.def.groups?.find(g => (g.name ?? g.field) === hb.groupName)?.resetPageNumber === true;
   const repeats = (hb: Band) => result.def.groups?.find(g => (g.name ?? g.field) === hb.groupName)?.repeatHeader === true;
 
   for (let i = 0; i < units.length; i++) {
@@ -180,7 +187,8 @@ export function paginate(result: LayoutResult): PaginateResult {
     const h = unitH[i];
 
     // forced breaks
-    if (b.section.newPageBefore && current.length) flush();
+    const resetsHere = b.type === 'groupHeader' && resetsNumbering(b);
+    if ((b.section.newPageBefore || resetsHere) && current.length) flush();
 
     const pair = mustPairWithNext(b) ? (unitH[i + 1] ?? 0) : 0;
     const needed = h + pair;
@@ -196,6 +204,7 @@ export function paginate(result: LayoutResult): PaginateResult {
       }
     }
 
+    if (resetsHere) resets = true;
     current.push(...unit);
     rows.push(unit.length);
     used += h;
@@ -212,13 +221,20 @@ export function paginate(result: LayoutResult): PaginateResult {
 
   // second pass: with total pages known, rebuild page header/footer per page
   const totalPages = pages.length;
+  // number pages within segments: a new segment starts at page 1 and at every page opened by a resetPageNumber group
+  const starts = pages.map((p, i) => i).filter(i => i === 0 || pages[i].resets);
+  starts.forEach((st, k) => {
+    const end = starts[k + 1] ?? pages.length;
+    for (let i = st; i < end; i++) { pages[i].pageNum = i - st + 1; pages[i].pageTotal = end - st; }
+  });
+
   for (const page of pages) {
     if (headerDef) {
-      const ctx = numberingCtx(result, page.number, totalPages);
+      const ctx = numberingCtx(result, page.pageNum!, page.pageTotal!);
       page.pageHeader = { type: 'pageHeader', section: headerDef, ctx, items: rematerialize(headerDef, ctx) };
     }
     if (footerDef) {
-      const ctx = numberingCtx(result, page.number, totalPages);
+      const ctx = numberingCtx(result, page.pageNum!, page.pageTotal!);
       page.pageFooter = { type: 'pageFooter', section: footerDef, ctx, items: rematerialize(footerDef, ctx) };
     }
   }

@@ -65,6 +65,13 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## Page numbers that restart per group
+
+`"resetPageNumber": true` on a group (designer: the **#1** checkbox) starts every instance of that group on a new page and restarts
+`PageNum()` and `TotalPages()` there: a report of 3 customers shows "Page 1 of 4", "Page 2 of 4" … for the first customer, then
+"Page 1 of 2" for the next. Pages before the first such group keep their own count, and the physical page count of the whole document is
+unchanged (HTML `data-page` and the PDF page order stay continuous). Only page headers and footers are renumbered.
+
 ## Columns and label sheets
 
 `"pageSetup": { "columns": { "count": 3, "gap": 10 } }` (designer: *Page → Columns*) packs consecutive **details** bands side by side,

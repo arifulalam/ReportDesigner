@@ -204,6 +204,17 @@ try {
     await page.getByTestId('p-orient').selectOption('portrait');
   });
 
+  await t('a group can restart page numbers', async () => {
+    await page.getByTestId('g-reset-0').check();
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"resetPageNumber": true'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('g-reset-0').uncheck();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('resetPageNumber'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('page columns can be set and cleared', async () => {
     await page.getByTestId('p-cols').fill('3');
     await page.getByTestId('p-cols').blur();

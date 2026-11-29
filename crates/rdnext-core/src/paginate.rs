@@ -62,6 +62,11 @@ pub struct Page {
     pub gap: f64,
     /// column mode only: number of bands in each row of `bands` (empty = one band per row)
     pub rows: Vec<usize>,
+    /// page number shown by PageNum()/TotalPages() in headers and footers (restarts after a resetPageNumber group)
+    pub page_num: usize,
+    pub page_total: usize,
+    /// a resetPageNumber group header starts this page
+    pub resets: bool,
     pub page_header: Option<Band>,
     pub page_footer: Option<Band>,
 }
@@ -126,15 +131,19 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
     let unit_h: Vec<f64> = units.iter().map(|u| u.iter().map(|&k| heights[k]).fold(0.0, f64::max)).collect();
     let mut current: Vec<usize> = vec![];
     let mut rows: Vec<usize> = vec![];
+    let mut resets = false;
     let mut used = 0.0;
     let mut gap = 0.0_f64;
-    let flush = |current: &mut Vec<usize>, rows: &mut Vec<usize>, used: &mut f64, pages: &mut Vec<Page>, gap: &mut f64| {
-        if !current.is_empty() { let n = pages.len() + 1; pages.push(Page { number: n, bands: std::mem::take(current), gap: *gap, rows: { let r = std::mem::take(rows); if column_mode { r } else { vec![] } }, page_header: None, page_footer: None }); *used = 0.0; } else { rows.clear(); }
+    let flush = |current: &mut Vec<usize>, rows: &mut Vec<usize>, resets: &mut bool, used: &mut f64, pages: &mut Vec<Page>, gap: &mut f64| {
+        if !current.is_empty() { let n = pages.len() + 1; pages.push(Page { number: n, bands: std::mem::take(current), gap: *gap, rows: { let r = std::mem::take(rows); if column_mode { r } else { vec![] } }, page_num: 0, page_total: 0, resets: std::mem::take(resets), page_header: None, page_footer: None }); *used = 0.0; } else { rows.clear(); }
         *gap = 0.0;
     };
     // groups whose header is open (printed, footer not yet reached); those flagged repeatHeader are printed again on every new page
     let mut open: Vec<(usize, usize)> = vec![];   // (group level, band index of its header)
     let height_of: std::collections::HashMap<usize, f64> = content.iter().copied().zip(heights.iter().copied()).collect();
+    let resets_numbering = |hb: &Band| -> bool {
+        result.def.groups.iter().flatten().find(|g| Some(g.name.clone().unwrap_or_else(|| g.field.clone())) == hb.group_name).and_then(|g| g.reset_page_number).unwrap_or(false)
+    };
     let repeats = |hb: &Band| -> bool {
         result.def.groups.iter().flatten().find(|g| Some(g.name.clone().unwrap_or_else(|| g.field.clone())) == hb.group_name).and_then(|g| g.repeat_header).unwrap_or(false)
     };
@@ -143,9 +152,10 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
         let b = &result.bands[bi];
         let h = unit_h[ui];
         let section = result.section(b.section);
-        if section.is_some_and(|s| s.new_page_before == Some(true)) && !current.is_empty() { flush(&mut current, &mut rows, &mut used, &mut pages, &mut gap); }
+        let resets_here = b.kind == BandType::GroupHeader && resets_numbering(b);
+        if (section.is_some_and(|s| s.new_page_before == Some(true)) || resets_here) && !current.is_empty() { flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap); }
         let pair = if must_pair(b) { unit_h.get(ui + 1).copied().unwrap_or(0.0) } else { 0.0 };
-        if used + (h + pair) > usable && !current.is_empty() { flush(&mut current, &mut rows, &mut used, &mut pages, &mut gap); }
+        if used + (h + pair) > usable && !current.is_empty() { flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap); }
         if current.is_empty() && !pages.is_empty() {
             for &(level, hi) in &open {
                 if !repeats(&result.bands[hi]) { continue; }
@@ -155,6 +165,7 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
                 used += height_of[&hi];
             }
         }
+        if resets_here { resets = true; }
         for &k in unit { current.push(content[k]); }
         rows.push(unit.len());
         used += h;
@@ -163,17 +174,22 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
             BandType::GroupFooter => { let l = b.group_level.unwrap_or(0); open.retain(|&(x, _)| x < l); }
             _ => {}
         }
-        if section.is_some_and(|s| s.print_at_bottom == Some(true)) { gap = (usable - used).max(0.0); flush(&mut current, &mut rows, &mut used, &mut pages, &mut gap); continue; }
-        if section.is_some_and(|s| s.new_page_after == Some(true)) { flush(&mut current, &mut rows, &mut used, &mut pages, &mut gap); }
+        if section.is_some_and(|s| s.print_at_bottom == Some(true)) { gap = (usable - used).max(0.0); flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap); continue; }
+        if section.is_some_and(|s| s.new_page_after == Some(true)) { flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap); }
     }
-    flush(&mut current, &mut rows, &mut used, &mut pages, &mut gap);
-    if pages.is_empty() { pages.push(Page { number: 1, bands: vec![], gap: 0.0, rows: vec![], page_header: None, page_footer: None }); }
+    flush(&mut current, &mut rows, &mut resets, &mut used, &mut pages, &mut gap);
+    if pages.is_empty() { pages.push(Page { number: 1, bands: vec![], gap: 0.0, rows: vec![], page_num: 1, page_total: 1, resets: false, page_header: None, page_footer: None }); }
 
     let total = pages.len();
+    let starts: Vec<usize> = (0..pages.len()).filter(|&i| i == 0 || pages[i].resets).collect();
+    for (k, &st) in starts.iter().enumerate() {
+        let end = starts.get(k + 1).copied().unwrap_or(pages.len());
+        for i in st..end { pages[i].page_num = i - st + 1; pages[i].page_total = end - st; }
+    }
     for page in pages.iter_mut() {
         let mk = |kind: BandType, sref: SectionRef, def: Option<&crate::schema::Section>| -> Option<Band> {
             let section = def?;
-            let ctx = numbering_ctx(result, page.number, total);
+            let ctx = numbering_ctx(result, page.page_num, page.page_total);
             let items = (0..section.items.len()).map(|index| MaterializedItem { index, ctx: ctx.clone(), sub: None }).collect();
             Some(Band { kind, section: sref, group_name: None, group_value: None, group_level: None, row_index: None, items, ctx })
         };

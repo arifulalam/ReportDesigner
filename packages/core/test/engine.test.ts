@@ -199,3 +199,20 @@ test('columns pack consecutive details bands into rows; headers stay full width'
   const flat = paginate(await layout({ ...def, pageSetup: { ...def.pageSetup, columns: undefined } } as unknown as ReportDef, { memoryData: { d: rows } }));
   assert.equal(flat.pages[0].rows, undefined);
 });
+
+test('resetPageNumber restarts PageNum/TotalPages for each group instance', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: { details: { height: 14, items: [{ type: 'field', value: 'N', x: 0, y: 0, width: 50, height: 14 }] } },
+    groups: [{ field: 'G', name: 'G', resetPageNumber: true, header: { height: 16, items: [] } }],
+  } as unknown as ReportDef;
+  const rows = [...Array.from({ length: 100 }, (_, N) => ({ G: 'a', N })), ...Array.from({ length: 5 }, (_, N) => ({ G: 'b', N }))];
+  const pg = paginate(await layout(def, { memoryData: { d: rows } }));
+  // usable 782 -> 54 rows per page: group a = 2 pages, group b starts a new page
+  assert.equal(pg.pages.length, 3);
+  assert.deepEqual(pg.pages.map(p => [p.pageNum, p.pageTotal]), [[1, 2], [2, 2], [1, 1]]);
+  assert.equal(pg.totalPages, 3);
+  const off = { ...def, groups: [{ ...def.groups![0], resetPageNumber: undefined }] } as unknown as ReportDef;
+  assert.deepEqual(paginate(await layout(off, { memoryData: { d: rows } })).pages.map(p => [p.pageNum, p.pageTotal]), [[1, 2], [2, 2]]);
+});

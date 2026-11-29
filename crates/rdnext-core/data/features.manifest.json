@@ -343,6 +343,12 @@
       "status": "implemented",
       "description": "Repeat group/table headers on every page"
     },
+    "layout.page-number-reset": {
+      "tier": "community",
+      "module": "core",
+      "status": "implemented",
+      "description": "Page numbers restart for each group"
+    },
     "layout.print-at-bottom": {
       "tier": "community",
       "module": "core",

@@ -246,3 +246,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.4 — Columns and label sheets
 
 - `pageSetup.columns { count, gap }`: consecutive details bands are packed into rows of `count`, each in a box of the column width; a row is as tall as its tallest band; headers, footers and group bands stay full width. TypeScript reference and Rust engine (HTML flex row, PDF, Excel and Word share the geometry), conformance cases `columns-labels` and `columns-grouped` byte-identical, features `layout.multicolumn` and `layout.labels` implemented (labels = columns with a fixed-height details section), designer *Columns* and *Column gap* fields, JSON Schema.
+
+## 0.5.5 — Page numbers restart per group
+
+- Groups accept `resetPageNumber`: every instance starts on a new page and `PageNum()` / `TotalPages()` in page headers and footers count within that group. TypeScript reference and Rust engine, conformance case `reset-page-number` (HTML and PDF identical), feature `layout.page-number-reset` implemented (community), designer checkbox, JSON Schema.

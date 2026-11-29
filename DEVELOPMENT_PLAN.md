@@ -290,4 +290,5 @@ Still open:
 - [x] Step 40 — Suppress if duplicated (field items), engine and designer; embed API and cheaper CI (steps 39); publishing fixes (steps 33-38)
 - [x] Step 43 — Repeat group header on each page
 - [x] Step 44 — Print at bottom of page
-- [x] Step 45 — Columns and label sheets (`pageSetup.columns`, across order); remaining page-control: page numbers that reset per group, down-then-across order
+- [x] Step 45 — Columns and label sheets (`pageSetup.columns`, across order)
+- [x] Step 46 — Page numbers that restart per group (`resetPageNumber`); remaining page-control: down-then-across column order

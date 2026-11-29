@@ -156,6 +156,7 @@ export const REPORT_SCHEMA_V1 = {
         sort: { enum: ['asc', 'desc'] },
         keepTogether: { type: 'boolean' },
         repeatHeader: { type: 'boolean' },
+        resetPageNumber: { type: 'boolean' },
         topN: {
           type: 'object',
           required: ['n', 'aggregate'],

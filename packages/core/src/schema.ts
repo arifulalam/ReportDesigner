@@ -194,6 +194,8 @@ export interface GroupDef {
   keepTogether?: boolean;
   /** print the group header again at the top of every page the group continues onto (Crystal "Repeat group header on each page") */
   repeatHeader?: boolean;
+  /** each new instance of this group starts on a new page and restarts PageNum()/TotalPages() (Crystal "Reset page number after") */
+  resetPageNumber?: boolean;
   /** top-N filtering e.g. { n: 5, aggregate: "Sum(Amount)", otherLabel: "Others" } */
   topN?: { n: number; aggregate: string; otherLabel?: string };
   header?: Section;

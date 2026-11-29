@@ -218,6 +218,19 @@ cases.push({
   memoryData: { d: [...Array.from({ length: 5 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 4 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i }))] },
 });
 cases.push({
+  name: 'reset-page-number',
+  report: {
+    version: '1.0', name: 'Reset', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      pageFooter: { height: 18, items: [t('Page {PageNum()} of {TotalPages()}')] },
+      details: { height: 14, items: [f('Name'), f('N', 120)] },
+    },
+    groups: [{ field: 'Region', name: 'R', resetPageNumber: true, header: { height: 16, items: [t('{Groups.R}')] } }],
+  } as unknown as ReportDef,
+  memoryData: { d: [...Array.from({ length: 70 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 10 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i })), ...Array.from({ length: 60 }, (_, i) => ({ Region: 'North', N: i, Name: 'n' + i }))] },
+});
+cases.push({
   name: 'text-growth-padding',
   report: {
     version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'inline', rows: [{ A: 'one' }, { A: 'two' }] }],

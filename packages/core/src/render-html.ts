@@ -178,7 +178,7 @@ function withPageNumbers(band: Band, pageNum: number, totalPages: number): Band 
 
 function pageHtml(page: Page, totalPages: number, contentW: number, cols: ReturnType<typeof columnSpec>): string {
   const parts: string[] = [];
-  if (page.pageHeader) parts.push(bandHtml(withPageNumbers(page.pageHeader, page.number, totalPages), contentW));
+  if (page.pageHeader) parts.push(bandHtml(withPageNumbers(page.pageHeader, page.pageNum ?? page.number, page.pageTotal ?? totalPages), contentW));
   const rows = pageRows(page);
   parts.push(rows.map((row, i) => {
     const gap = page.gap && i === rows.length - 1 ? `    <div class="rdn-gap" style="height:${page.gap}pt"></div>\n` : '';
@@ -187,7 +187,7 @@ function pageHtml(page: Page, totalPages: number, contentW: number, cols: Return
     }
     return gap + bandHtml(row[0], contentW);
   }).join('\n'));
-  if (page.pageFooter) parts.push(bandHtml(withPageNumbers(page.pageFooter, page.number, totalPages), contentW));
+  if (page.pageFooter) parts.push(bandHtml(withPageNumbers(page.pageFooter, page.pageNum ?? page.number, page.pageTotal ?? totalPages), contentW));
   return `  <div class="rdn-page" data-page="${page.number}">
 ${parts.join('\n')}
   </div>`;
