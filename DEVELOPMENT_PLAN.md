@@ -294,6 +294,7 @@ Still open:
 - [x] Step 46 — Page numbers that restart per group (`resetPageNumber`); 
 - [x] Step 47 — Newspaper column order (`columns.direction: "down"`); page-control list complete
 - [x] Step 48 — Group on date intervals, numeric ranges and first letters (`group.interval`); fixed duplicate `layout.page-number-reset` manifest key
+- [x] Step 54 — Amounts in words (`NumberToWords`: English, lakh/crore, Bangla)
 - [x] Step 53 — Underlay sections for watermarks and backgrounds (`underlayFollowing`)
 - [x] Step 52 — Bookmarks, internal links and the PDF document map (`bookmark`, `link: "#name"`)
 - [x] Step 51 — Hyperlinks on items (`link`; HTML and PDF)

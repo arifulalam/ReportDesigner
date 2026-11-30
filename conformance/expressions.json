@@ -4461,6 +4461,581 @@
   },
   {
    "group": "numbers",
+   "expr": "NumberToWords(0)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "zero"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(7)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "seven"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(13)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "thirteen"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(21)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "twenty-one"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(100)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one hundred"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(101)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one hundred one"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1000)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one thousand"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one thousand two hundred thirty-four"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(100000)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one hundred thousand"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234567)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one million two hundred thirty-four thousand five hundred sixty-seven"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1000000)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one million"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1000001)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one million one"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(123456789012)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one hundred twenty-three billion four hundred fifty-six million seven hundred eighty-nine thousand twelve"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(999999999999999)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "nine hundred ninety-nine trillion nine hundred ninety-nine billion nine hundred ninety-nine million nine hundred ninety-nine thousand nine hundred ninety-nine"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1e15)",
+   "ctx": "base",
+   "expected": {
+    "t": "error"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(-45)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "minus forty-five"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(-0.4)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "minus zero point four"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(-0)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "zero"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(12.5)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "twelve point five"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(0.05)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "zero point zero five"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(3.14159)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "three point one four one five nine"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(2.9999999)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "three"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(0.0000004)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "zero"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(\"x\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": ""
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(null)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "zero"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1/0)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": ""
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(Amount)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one hundred"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords()",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": ""
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(123456, \"en-in\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one lakh twenty-three thousand four hundred fifty-six"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(12345678, \"EN-IN\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one crore twenty-three lakh forty-five thousand six hundred seventy-eight"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234567890123, \"en-in\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one lakh twenty-three thousand four hundred fifty-six crore seventy-eight lakh ninety thousand one hundred twenty-three"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(100000, \"en-in\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one lakh"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(10000000, \"en-in\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one crore"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(99, \"en-in\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "ninety-nine"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234.5, \"en\", \"Dollar\", \"Cent\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one thousand two hundred thirty-four Dollar and fifty Cent"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234.5, \"en-in\", \"Taka\", \"Paisa\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one thousand two hundred thirty-four Taka and fifty Paisa"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234.005, \"en\", \"Taka\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one thousand two hundred thirty-four Taka and one"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(0.99, \"en\", \"Taka\", \"Paisa\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "zero Taka and ninety-nine Paisa"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(0.995, \"en\", \"Taka\", \"Paisa\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one Taka"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(9.999, \"en\", \"Taka\", \"Paisa\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "ten Taka"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(5, \"en\", \"Taka\", \"Paisa\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "five Taka"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(-5.25, \"en\", \"Taka\", \"Paisa\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "minus five Taka and twenty-five Paisa"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(7, \"xx\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "seven"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(7, null)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "seven"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(7, \"en\", null)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "seven"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(0, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "শূন্য"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(5, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "পাঁচ"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(25, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "পঁচিশ"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(99, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "নিরানব্বই"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(100, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "এক শত"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(125, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "এক শত পঁচিশ"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1000, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "এক হাজার"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(12345, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "বারো হাজার তিন শত পঁয়তাল্লিশ"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(100000, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "এক লাখ"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234567, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "বারো লাখ চৌত্রিশ হাজার পাঁচ শত সাতষট্টি"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(250000000, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "পঁচিশ কোটি"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(123456789, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "বারো কোটি চৌত্রিশ লাখ ছাপ্পান্ন হাজার সাত শত ঊননব্বই"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(-72, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "ঋণাত্মক বাহাত্তর"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(12.5, \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "বারো দশমিক পাঁচ"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234.5, \"bn\", \"টাকা\", \"পয়সা\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "এক হাজার দুই শত চৌত্রিশ টাকা এবং পঞ্চাশ পয়সা"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234, \"bn-BD\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "এক হাজার দুই শত চৌত্রিশ"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1234, \"BN\", \"টাকা\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "এক হাজার দুই শত চৌত্রিশ টাকা"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(1, \"bn\") + NumberToWords(2, \"en\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "একtwo"
+   }
+  },
+  {
+   "group": "numbers",
+   "expr": "NumberToWords(Amount, \"en\", \"Taka\", \"Paisa\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "one hundred Taka"
+   }
+  },
+  {
+   "group": "numbers",
    "expr": "FormatCurrency(1234.5)",
    "ctx": "base",
    "expected": {

@@ -514,6 +514,12 @@ fn call(name: &str, args: &[Ast], ctx: &EvalContext) -> R<Value> {
                 Value::str(&parts.join(&to))
             } else { Value::str(&s.replace(&from, &to)) }
         }
+        "numbertowords" => {
+            let x = a(0)?.to_number();
+            let opt = |i: usize| -> R<Option<String>> { if args.len() > i { let v = a(i)?; Ok(if v.is_nullish() { None } else { Some(v.to_js_string()) }) } else { Ok(None) } };
+            let lang = opt(1)?;
+            Value::str(&crate::numwords::number_to_words(x, lang.as_deref(), opt(2)?.as_deref(), opt(3)?.as_deref()))
+        }
         "round" => {
             let dv = a(1)?;
             let d = int_or_inf(if dv.is_nullish() { 0.0 } else { dv.to_number() });

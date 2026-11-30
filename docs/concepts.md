@@ -65,6 +65,15 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## Amounts in words
+
+`NumberToWords(n, language, major, minor)` spells a number out, for cheques and invoices: `{NumberToWords(Total, "en-in", "Taka", "Paisa")}`
+gives "one thousand two hundred thirty-four Taka and fifty Paisa". Languages: `"en"` (thousand, million, billion; the default),
+`"en-in"` (thousand, lakh, crore) and `"bn"` (Bangla: হাজার, লাখ, কোটি, with the irregular numbers below 100). Without `major` the fraction is
+read digit by digit (up to six places: "three point one four"); with it the amount is money, rounded to two places, and the `minor` unit is
+named only when it is not zero. Negative numbers start with "minus" (Bangla ঋণাত্মক). Values of a quadrillion or more, and values that
+are not numbers, give an empty string.
+
 ## Underlay: watermarks and backgrounds
 
 `"underlayFollowing": true` on a section (designer: *Underlay following*) makes it take no room: it is printed behind the section that

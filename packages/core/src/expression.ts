@@ -11,6 +11,8 @@
  * Parameters:   {?ParamName} or Parameters.ParamName
  */
 
+import { numberToWords } from './numwords.ts';
+
 export interface EvalContext {
   row?: Record<string, unknown>;           // current detail row
   rows?: Record<string, unknown>[];        // current aggregate scope rows
@@ -378,6 +380,7 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
     case 'concat': return args.map(x => str(evalAst(x, ctx) ?? '')).join('');
     case 'replace': return str(a(0) ?? '').split(str(a(1))).join(str(a(2)));
     case 'round': { const d = Math.trunc(Number(a(1) ?? 0)); const x = Number(a(0)); if (d < 0) { const p = pow10(-d); return Math.round(x / p) * p; } const m = pow10(d); return Math.round(x * m) / m; }
+    case 'numbertowords': return numberToWords(Number(a(0)), args.length > 1 ? str(a(1) ?? 'en') : undefined, args.length > 2 && a(2) != null ? str(a(2)) : undefined, args.length > 3 && a(3) != null ? str(a(3)) : undefined);
     case 'floor': return Math.floor(Number(a(0)));
     case 'ceil': case 'ceiling': return Math.ceil(Number(a(0)));
     case 'abs': return Math.abs(Number(a(0)));

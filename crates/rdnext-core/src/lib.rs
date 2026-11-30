@@ -13,6 +13,7 @@ pub mod features;
 pub mod fonts;
 pub mod image;
 pub mod layout;
+pub mod numwords;
 pub mod paginate;
 pub mod pdf;
 pub mod qr;

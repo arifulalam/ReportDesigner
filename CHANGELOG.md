@@ -285,3 +285,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.12 — Underlay sections (watermarks)
 
 - `underlayFollowing: true` on a section now takes effect: the band takes no room in the flow and is drawn behind the band that follows it, from the same top edge. On the page header it underlays the whole page body (watermark), on the page footer it rises from the bottom edge. TypeScript reference and Rust engine, conformance case `underlay` (HTML and PDF identical), feature `layout.underlay` implemented, designer *Underlay following* field. Not combined with columns.
+
+## 0.5.13 — Amounts in words
+
+- New expression function `NumberToWords(n, language, major, minor)`: English, Indian English (lakh/crore) and Bangla, plain or as money ("… Taka and fifty Paisa"). TypeScript reference and Rust engine, 64 new conformance vectors, feature `format.number-to-words` implemented.
