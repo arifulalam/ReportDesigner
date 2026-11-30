@@ -348,6 +348,21 @@ cases.push({
   memoryData: { d: [['East', 'a'], ['East', 'b'], ['Ünïcode', 'c'], ['North', 'd'], ['North', 'e'], ['West', 'f']].map(([Region, Name]) => ({ Region, Name })) },
 });
 cases.push({
+  name: 'underlay',
+  report: {
+    version: '1.0', name: 'Underlay', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      pageHeader: { height: 700, underlayFollowing: true, items: [t('DRAFT', 300, { x: 150, height: 40, style: { fontSize: 40, color: '#dddddd' } })] },
+      pageFooter: { height: 18, underlayFollowing: true, items: [t('Page {PageNum()}')] },
+      reportHeader: { height: 24, items: [t('Report')] },
+      details: { height: 16, items: [f('Name'), f('N', 100)] },
+    },
+    groups: [{ field: 'Region', name: 'R', header: { height: 20, underlayFollowing: true, style: { backgroundColor: '#eeeeee' }, items: [t('{Groups.R}')] } }],
+  } as unknown as ReportDef,
+  memoryData: { d: [...Array.from({ length: 60 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 30 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i }))] },
+});
+cases.push({
   name: 'columns-grouped',
   report: {
     version: '1.0', name: 'ColGroups', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

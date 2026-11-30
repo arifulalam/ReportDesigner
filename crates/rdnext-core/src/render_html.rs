@@ -4,7 +4,7 @@ use crate::charts::{chart_svg, crosstab_html, esc, esc_value};
 use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
 use crate::expression::{evaluate, EvalError};
 use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
-use crate::paginate::{column_spec, page_units, paginate, ColumnSpec, Page};
+use crate::paginate::{column_spec, is_underlay, page_units, paginate, ColumnSpec, Page};
 use crate::schema::{Border, BorderDef, FontWeight, Item, Padding, Style};
 use crate::value::number_to_string as n;
 use crate::value::Value;
@@ -153,7 +153,11 @@ fn band_html_x(result: &LayoutResult, band: &Band, page_width: f64, no_shrink: b
     };
     let bm = match &section.bookmark { Some(b) => crate::expression::interpolate(b, &band.ctx)?.trim().to_string(), None => String::new() };
     let id_attr = if bm.is_empty() { String::new() } else { format!(" id=\"{}\"", esc(&format!("{BOOKMARK_ID}{}", crate::expression::uri_encode(&bm)))) };
-    Ok(format!("    <div class=\"rdn-band {}\"{id_attr}{g_attr} style=\"{section_css}\">\n      {body}\n    </div>", band_class(band.kind)))
+    let html = format!("    <div class=\"rdn-band {}\"{id_attr}{g_attr} style=\"{section_css}\">\n      {body}\n    </div>", band_class(band.kind));
+    if section.underlay_following != Some(true) { return Ok(html); }
+    // underlay: a zero-height slot in the flow; the band hangs from its top edge (a page footer rises from its bottom edge) and paints behind what follows
+    let edge = if band.kind == BandType::PageFooter { "bottom:0" } else { "top:0" };
+    Ok(format!("    <div class=\"rdn-underlay {}\" style=\"position:relative;flex:none;height:0;width:{}pt;z-index:-1\">\n      <div style=\"position:absolute;left:0;{edge}\">\n{html}\n      </div>\n    </div>", band_class(band.kind), n(page_width)))
 }
 
 fn page_html(result: &LayoutResult, page: &Page, content_w: f64, cols: &ColumnSpec) -> R<String> {
@@ -163,7 +167,7 @@ fn page_html(result: &LayoutResult, page: &Page, content_w: f64, cols: &ColumnSp
     let last = rows.len().saturating_sub(1);
     parts.push(rows.iter().enumerate().map(|(k, row)| {
         let gap = if page.gap > 0.0 && k == last { format!("    <div class=\"rdn-gap\" style=\"height:{}pt\"></div>\n", n(page.gap)) } else { String::new() };
-        if cols.count > 1 && result.bands[row[0][0]].kind == BandType::Details {
+        if cols.count > 1 && result.bands[row[0][0]].kind == BandType::Details && !is_underlay(result, &result.bands[row[0][0]]) {
             let inner = row.iter().map(|stack| {
                 let bands = stack.iter().map(|&i| band_html(result, &result.bands[i], cols.width)).collect::<R<Vec<_>>>()?.join("\n");
                 Ok(format!("      <div class=\"rdn-col\" style=\"flex:none;width:{}pt\">\n{bands}\n      </div>", n(cols.width)))
@@ -173,7 +177,11 @@ fn page_html(result: &LayoutResult, page: &Page, content_w: f64, cols: &ColumnSp
         Ok(format!("{gap}{}", band_html(result, &result.bands[row[0][0]], content_w)?))
     }).collect::<R<Vec<_>>>()?.join("\n"));
     if let Some(f) = &page.page_footer { parts.push(band_html(result, f, content_w)?); }
-    Ok(format!("  <div class=\"rdn-page\" data-page=\"{}\">\n{}\n  </div>", page.number, parts.join("\n")))
+    let has_underlay = page.bands.iter().any(|&i| is_underlay(result, &result.bands[i]))
+        || page.page_header.as_ref().is_some_and(|b| is_underlay(result, b))
+        || page.page_footer.as_ref().is_some_and(|b| is_underlay(result, b));
+    let style = if has_underlay { " style=\"isolation:isolate\"" } else { "" };
+    Ok(format!("  <div class=\"rdn-page\" data-page=\"{}\"{style}>\n{}\n  </div>", page.number, parts.join("\n")))
 }
 
 pub fn render_html(result: &LayoutResult) -> R<String> {

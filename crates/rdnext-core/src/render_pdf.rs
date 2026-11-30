@@ -3,7 +3,7 @@ use crate::barcode;
 use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
 use crate::expression::{evaluate, EvalError};
 use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
-use crate::paginate::{column_spec, page_units, paginate, subreport_height};
+use crate::paginate::{column_spec, is_underlay, page_units, paginate, subreport_height};
 use crate::fonts::FontRegistry;
 use crate::pdf::{resolve_font, text_width, Align, PdfDoc, PdfFont, Rgb, TextOptions};
 use crate::schema::{Border, BorderDef, FontWeight, Item, Style};
@@ -327,22 +327,23 @@ pub fn render_pdf_with_fonts(result: &LayoutResult, fonts: Arc<FontRegistry>) ->
     for page in &pg.pages {
         doc.add_page();
         let top = m.height - m.margin_top;
-        let header_h = page.page_header.as_ref().and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);
+        let header_h = page.page_header.as_ref().filter(|b| !is_underlay(result, b)).and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);
         if let Some(h) = &page.page_header { draw_band(&mut doc, result, h, m.margin_left, top, m.content_width)?; }
         let mut y = top - header_h;
         let rows = page_units(page);
         for (k, row) in rows.iter().enumerate() {
             if page.gap > 0.0 && k + 1 == rows.len() { y -= page.gap; }
-            let in_columns = cols.count > 1 && result.bands[row[0][0]].kind == BandType::Details;
-            let mut h = row.iter().map(|stack| stack.iter().map(|&bi| band_height(result, &result.bands[bi])).sum::<f64>()).fold(0.0, f64::max);
-            if h <= 0.0 { h = 1.0; }
+            let in_columns = cols.count > 1 && result.bands[row[0][0]].kind == BandType::Details && !is_underlay(result, &result.bands[row[0][0]]);
+            let flow_h = |bi: usize| if is_underlay(result, &result.bands[bi]) { 0.0 } else { band_height(result, &result.bands[bi]) };
+            let mut h = row.iter().map(|stack| stack.iter().map(|&bi| flow_h(bi)).sum::<f64>()).fold(0.0, f64::max);
+            if h <= 0.0 && !is_underlay(result, &result.bands[row[0][0]]) { h = 1.0; }
             for (ci, stack) in row.iter().enumerate() {
                 let mut yy = y;
                 for &bi in stack {
                     let band = &result.bands[bi];
                     if in_columns { draw_band(&mut doc, result, band, m.margin_left + ci as f64 * (cols.width + cols.gap), yy, cols.width)?; }
                     else { draw_band(&mut doc, result, band, m.margin_left, yy, m.content_width)?; }
-                    yy -= band_height(result, band);
+                    yy -= flow_h(bi);
                 }
             }
             y -= h;

@@ -6,7 +6,7 @@
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import type { Item, Style, Border, Section } from './schema.ts';
 import { evaluate, interpolate, uriEncode, formatDate, formatNumber, type EvalContext } from './expression.ts';
-import { paginate, pageUnits, columnSpec, type Page } from './paginate.ts';
+import { paginate, pageUnits, columnSpec, isUnderlay, type Page } from './paginate.ts';
 import { chartSvg, crosstabHtml, sparklineSvg } from './charts.ts';
 import { qrSvg } from './qr.ts';
 import { code128Svg } from './barcode.ts';
@@ -171,8 +171,16 @@ function bandHtml(band: Band, pageWidth: number, noShrink = false): string {
   const gAttr = band.groupName ? ` data-group="${esc(band.groupName)}" data-value="${esc(band.groupValue instanceof Date ? (Number.isNaN(band.groupValue.getTime()) ? 'Invalid Date' : band.groupValue.toISOString()) : band.groupValue)}"` : '';
   const bm = band.section.bookmark ? interpolate(band.section.bookmark, band.ctx).trim() : '';
   const idAttr = bm ? ` id="${esc(BOOKMARK_ID + uriEncode(bm))}"` : '';
-  return `    <div class="rdn-band ${BAND_CLASS[band.type]}"${idAttr}${gAttr} style="${sectionCss}">
+  const html = `    <div class="rdn-band ${BAND_CLASS[band.type]}"${idAttr}${gAttr} style="${sectionCss}">
       ${body}
+    </div>`;
+  if (!isUnderlay(band)) return html;
+  // underlay: a zero-height slot in the flow; the band hangs from its top edge (a page footer rises from its bottom edge) and paints behind what follows
+  const edge = band.type === 'pageFooter' ? 'bottom:0' : 'top:0';
+  return `    <div class="rdn-underlay ${BAND_CLASS[band.type]}" style="position:relative;flex:none;height:0;width:${pageWidth}pt;z-index:-1">
+      <div style="position:absolute;left:0;${edge}">
+${html}
+      </div>
     </div>`;
 }
 
@@ -195,14 +203,15 @@ function pageHtml(page: Page, totalPages: number, contentW: number, cols: Return
   const rows = pageUnits(page);
   parts.push(rows.map((row, i) => {
     const gap = page.gap && i === rows.length - 1 ? `    <div class="rdn-gap" style="height:${page.gap}pt"></div>\n` : '';
-    if (cols.count > 1 && row[0][0].type === 'details') {
+    if (cols.count > 1 && row[0][0].type === 'details' && !isUnderlay(row[0][0])) {
       const inner = row.map(c => `      <div class="rdn-col" style="flex:none;width:${cols.width}pt">\n${c.map(b => bandHtml(b, cols.width)).join('\n')}\n      </div>`).join('\n');
       return gap + `    <div class="rdn-row" style="display:flex;align-items:flex-start;gap:${cols.gap}pt;width:${contentW}pt">\n${inner}\n    </div>`;
     }
     return gap + bandHtml(row[0][0], contentW);
   }).join('\n'));
   if (page.pageFooter) parts.push(bandHtml(withPageNumbers(page.pageFooter, page.pageNum ?? page.number, page.pageTotal ?? totalPages), contentW));
-  return `  <div class="rdn-page" data-page="${page.number}">
+  const hasUnderlay = page.bands.some(isUnderlay) || (page.pageHeader && isUnderlay(page.pageHeader)) || (page.pageFooter && isUnderlay(page.pageFooter));
+  return `  <div class="rdn-page" data-page="${page.number}"${hasUnderlay ? ' style="isolation:isolate"' : ''}>
 ${parts.join('\n')}
   </div>`;
 }

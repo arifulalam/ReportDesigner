@@ -281,3 +281,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.11 — Bookmarks and document map
 
 - Sections accept `bookmark` (template): a link target for `link: "#name"` (HTML ids, PDF named destinations and internal link annotations) and an entry in the PDF outline, nested by group level. TypeScript reference and Rust engine, conformance case `bookmarks` (PDF byte-identical including the outline), feature `nav.bookmarks` implemented, designer *Bookmark* field, JSON Schema.
+
+## 0.5.12 — Underlay sections (watermarks)
+
+- `underlayFollowing: true` on a section now takes effect: the band takes no room in the flow and is drawn behind the band that follows it, from the same top edge. On the page header it underlays the whole page body (watermark), on the page footer it rises from the bottom edge. TypeScript reference and Rust engine, conformance case `underlay` (HTML and PDF identical), feature `layout.underlay` implemented, designer *Underlay following* field. Not combined with columns.

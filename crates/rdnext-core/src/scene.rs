@@ -4,7 +4,7 @@ use crate::barcode;
 use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
 use crate::expression::{evaluate, EvalError};
 use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
-use crate::paginate::{column_spec, page_units, paginate, subreport_height};
+use crate::paginate::{column_spec, is_underlay, page_units, paginate, subreport_height};
 use crate::render_pdf::{band_height, font_is_bold, hex_to_rgb};
 use crate::schema::{Border, BorderDef, Item, Style};
 use crate::value::Value;
@@ -302,21 +302,23 @@ pub fn build(result: &LayoutResult) -> R<Scene> {
     for page in &pg.pages {
         let mut w = Walk { page: ScenePage::default(), next_band: counter };
         let section_h = |b: &Band| result.section(b.section).and_then(|s| s.height).unwrap_or(0.0);
-        let header_h = page.page_header.as_ref().map_or(0.0, section_h);
+        let header_h = page.page_header.as_ref().filter(|b| !is_underlay(result, b)).map_or(0.0, section_h);
         if let Some(h) = &page.page_header { w.band(result, h, m.margin_left, m.margin_top, m.content_width, Role::PageHeader, false)?; }
         let mut y = m.margin_top + header_h;
         let rows = page_units(page);
         for (k, row) in rows.iter().enumerate() {
             if page.gap > 0.0 && k + 1 == rows.len() { y += page.gap; }
-            let in_columns = cols.count > 1 && result.bands[row[0][0]].kind == BandType::Details;
-            let h = row.iter().map(|stack| stack.iter().map(|&bi| band_height(result, &result.bands[bi])).sum::<f64>()).fold(0.0, f64::max).max(1.0);
+            let in_columns = cols.count > 1 && result.bands[row[0][0]].kind == BandType::Details && !is_underlay(result, &result.bands[row[0][0]]);
+            let flow_h = |bi: usize| if is_underlay(result, &result.bands[bi]) { 0.0 } else { band_height(result, &result.bands[bi]) };
+            let h = row.iter().map(|stack| stack.iter().map(|&bi| flow_h(bi)).sum::<f64>()).fold(0.0, f64::max);
+            let h = if is_underlay(result, &result.bands[row[0][0]]) { h } else { h.max(1.0) };
             for (ci, stack) in row.iter().enumerate() {
                 let mut yy = y;
                 for &bi in stack {
                     let band = &result.bands[bi];
                     if in_columns { w.band(result, band, m.margin_left + ci as f64 * (cols.width + cols.gap), yy, cols.width, Role::Body, false)?; }
                     else { w.band(result, band, m.margin_left, yy, m.content_width, Role::Body, false)?; }
-                    yy += band_height(result, band);
+                    yy += flow_h(bi);
                 }
             }
             y += h;

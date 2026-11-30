@@ -22,6 +22,11 @@ pub fn subreport_height(sub: &LayoutResult) -> f64 {
     total.max(1.0)
 }
 
+/// An underlay band takes no room in the flow: it is drawn behind the band that follows it, from the same top edge.
+pub fn is_underlay(result: &LayoutResult, band: &Band) -> bool {
+    result.section(band.section).is_some_and(|s| s.underlay_following == Some(true))
+}
+
 fn line_height(font_size: f64) -> f64 { font_size * 1.35 }
 
 /// Estimated band height in pt (declared section height, grown by items that overflow it).
@@ -112,12 +117,14 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
     let m = page_metrics(&result.def);
     let header_def = result.def.sections.page_header.as_ref();
     let footer_def = result.def.sections.page_footer.as_ref();
-    let usable = m.content_height - header_def.and_then(|s| s.height).unwrap_or(0.0) - footer_def.and_then(|s| s.height).unwrap_or(0.0);
+    let reserved = |s: Option<&crate::schema::Section>| s.filter(|s| s.underlay_following != Some(true)).and_then(|s| s.height).unwrap_or(0.0);
+    let usable = m.content_height - reserved(header_def) - reserved(footer_def);
 
     let content: Vec<usize> = result.bands.iter().enumerate().filter(|(_, b)| !matches!(b.kind, BandType::PageHeader | BandType::PageFooter)).map(|(i, _)| i).collect();
-    let heights: Vec<f64> = content.iter().map(|&i| estimate_band_height(result, &result.bands[i])).collect();
+    let heights: Vec<f64> = content.iter().map(|&i| if is_underlay(result, &result.bands[i]) { 0.0 } else { estimate_band_height(result, &result.bands[i]) }).collect();
 
     let must_pair = |b: &Band| -> bool {
+        if is_underlay(result, b) { return true; }
         if b.kind != BandType::GroupHeader { return false; }
         if result.section(b.section).is_some_and(|s| s.keep_together == Some(true)) { return true; }
         result.def.groups.iter().flatten().find(|g| Some(g.name.clone().unwrap_or_else(|| g.field.clone())) == b.group_name).and_then(|g| g.keep_together).unwrap_or(false)
@@ -131,7 +138,7 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
     let mut units: Vec<Unit> = vec![];
     for (k, &bi) in content.iter().enumerate() {
         let b = &result.bands[bi];
-        let is_det = column_mode && b.kind == BandType::Details;
+        let is_det = column_mode && b.kind == BandType::Details && !is_underlay(result, b);
         let joins = is_det && !result.section(b.section).is_some_and(|s| s.new_page_before == Some(true))
             && units.last().is_some_and(|u| result.bands[content[u.bands[0]]].kind == BandType::Details);
         if joins && (cols.down || units.last().is_some_and(|u| u.bands.len() < cols.count)) { units.last_mut().unwrap().bands.push(k); }

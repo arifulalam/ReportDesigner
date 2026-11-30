@@ -55,6 +55,9 @@ export interface Page {
   pageFooter?: Band;
 }
 
+/** an underlay band takes no room in the flow: it is drawn behind the band that follows it, from the same top edge */
+export const isUnderlay = (b: Band): boolean => b.section.underlayFollowing === true;
+
 export interface ColumnSpec { count: number; gap: number; width: number; down: boolean }
 
 /** Column geometry for a report: `count` 1 means a plain single-column flow. */
@@ -140,8 +143,8 @@ export function paginate(result: LayoutResult): PaginateResult {
   // pull out repeating sections from the band stream (they were emitted once at top)
   const headerDef = def.sections.pageHeader;
   const footerDef = def.sections.pageFooter;
-  const headerH = headerDef?.height ?? 0;
-  const footerH = footerDef?.height ?? 0;
+  const headerH = headerDef?.underlayFollowing ? 0 : headerDef?.height ?? 0;
+  const footerH = footerDef?.underlayFollowing ? 0 : footerDef?.height ?? 0;
   const usable = contentH - headerH - footerH;
 
   // content bands: strip the original pageHeader/pageFooter emissions
@@ -149,7 +152,7 @@ export function paginate(result: LayoutResult): PaginateResult {
 
   // precompute heights
   const heights = new Map<Band, number>();
-  for (const b of content) heights.set(b, estimateBandHeight(b));
+  for (const b of content) heights.set(b, isUnderlay(b) ? 0 : estimateBandHeight(b));
 
   // column mode: consecutive details bands are packed into rows of up to `count`; a row is as tall as its tallest band
   const cols = columnSpec(def, pageW - m.left - m.right);
@@ -158,7 +161,7 @@ export function paginate(result: LayoutResult): PaginateResult {
   const units: Unit[] = [];
   for (const b of content) {
     const last = units[units.length - 1];
-    const isDet = columnMode && b.type === 'details';
+    const isDet = columnMode && b.type === 'details' && !isUnderlay(b);
     const joins = isDet && last && last.bands[0].type === 'details' && !b.section.newPageBefore;
     if (joins && cols.down) last.bands.push(b);
     else if (joins && last.bands.length < cols.count) last.bands.push(b);
@@ -168,6 +171,7 @@ export function paginate(result: LayoutResult): PaginateResult {
 
   // track group keep-together: a groupHeader band followed by its first details band
   const mustPairWithNext = (b: Band): boolean => {
+    if (isUnderlay(b)) return true;
     if (b.type === 'groupHeader' && (b.section.keepTogether || groupKeepTogether(result, b))) return true;
     return false;
   };

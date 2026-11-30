@@ -226,7 +226,7 @@
     "layout.underlay": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Underlay following sections (watermarks)"
     },
     "format.conditional": {

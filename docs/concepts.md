@@ -65,6 +65,15 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## Underlay: watermarks and backgrounds
+
+`"underlayFollowing": true` on a section (designer: *Underlay following*) makes it take no room: it is printed behind the section that
+follows it, from the same top edge, so that section's text lies on top of it. On the **page header** it underlays the whole page body
+(a "DRAFT" or "CONFIDENTIAL" watermark or a background that appears on every page); on the **page footer** it rises from the
+bottom edge of the body. On any other section it underlays just the next band and always stays on the same page as it.
+Position the underlay's items relative to the section's top edge. A band's own `backgroundColor` is drawn too, so a tinted underlay
+band works as a highlight. Underlay is not combined with columns (an underlay details band is drawn full width).
+
 ## Bookmarks and the document map
 
 `"bookmark"` on a section (designer: *Bookmark*) names the place where that band is printed, with a template filled from the row:

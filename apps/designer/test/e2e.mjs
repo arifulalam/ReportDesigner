@@ -189,6 +189,17 @@ try {
     await page.getByTestId('side-props').click();
   });
 
+  await t('a section can underlay the sections that follow it', async () => {
+    await page.getByTestId('p-underlay').check();
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"underlayFollowing": true'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('p-underlay').uncheck();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('underlayFollowing'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('adding a group adds group sections', async () => {
     await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
     await page.getByTestId('props-report').waitFor();

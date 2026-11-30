@@ -173,6 +173,33 @@ test('printAtBottom pushes a section to the bottom of its page and ends the page
   assert.equal(paginate(await layout(plain, { memoryData: { d: rows } })).pages[0].gap, undefined);
 });
 
+test('underlay sections take no room and are drawn behind what follows', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      pageHeader: { height: 700, underlayFollowing: true, items: [{ type: 'text', text: 'WATERMARK', x: 100, y: 300, width: 200, height: 40 }] },
+      pageFooter: { height: 20, items: [] },
+      details: { height: 14, items: [{ type: 'field', value: 'N', x: 0, y: 0, width: 50, height: 14 }] },
+    },
+  } as unknown as ReportDef;
+  const rows = Array.from({ length: 5 }, (_, i) => ({ N: i }));
+  const res = await layout(def, { memoryData: { d: rows } });
+  assert.equal(paginate(res).pages.length, 1);
+  // a 700pt header that reserved room would leave 762 - 700 = 62pt, i.e. 4 rows, and spill onto page 2
+  const plain = { ...def, sections: { ...def.sections, pageHeader: { ...def.sections.pageHeader!, underlayFollowing: false } } } as unknown as ReportDef;
+  const plainRes = await layout(plain, { memoryData: { d: rows } });
+  assert.equal(paginate(plainRes).pages.length, 2);
+  const html = renderHtml(res);
+  assert.ok(html.includes('class="rdn-underlay rdn-page-header"') && html.includes('isolation:isolate'));
+  assert.ok(!renderHtml(plainRes).includes('rdn-underlay'));
+  // a body band: zero height, followed by the next band at its top edge
+  const body = { ...def, sections: { pageFooter: def.sections.pageFooter, details: def.sections.details, reportHeader: { height: 30, underlayFollowing: true, items: [{ type: 'text', text: 'U', x: 0, y: 0, width: 50, height: 30 }] } } } as unknown as ReportDef;
+  const bres = await layout(body, { memoryData: { d: rows } });
+  assert.equal(paginate(bres).pages[0].bands[0].type, 'reportHeader');
+  assert.ok(Buffer.from(renderPdf(bres)).toString('latin1').startsWith('%PDF'));
+});
+
 test('columns pack consecutive details bands into rows; headers stay full width', async () => {
   const def = {
     version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

@@ -5,7 +5,7 @@
 
 import type { Item, Style } from './schema.ts';
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
-import { paginate, pageUnits, columnSpec, subreportHeight } from './paginate.ts';
+import { paginate, pageUnits, columnSpec, isUnderlay, subreportHeight } from './paginate.ts';
 import { PdfDoc, resolveFont, textWidth, type PdfFontName } from './pdf.ts';
 import {
   mergedStyle, textDisplayText, fieldDisplayText, hexToRgb, borderSides, pageMetrics, truthy,
@@ -321,7 +321,7 @@ export function renderPdf(result: LayoutResult): Uint8Array {
     // PDF origin is bottom-left; we compute from the top downward.
     const topContent = metrics.height - metrics.margins.top;
 
-    const headerH = page.pageHeader?.section.height ?? 0;
+    const headerH = page.pageHeader && !isUnderlay(page.pageHeader) ? page.pageHeader.section.height ?? 0 : 0;
     if (page.pageHeader) {
       drawBand(doc, page.pageHeader, metrics.margins.left, topContent, metrics.contentWidth);
     }
@@ -331,15 +331,16 @@ export function renderPdf(result: LayoutResult): Uint8Array {
     const rows = pageUnits(page);
     for (const [ri, row] of rows.entries()) {
       if (page.gap && ri === rows.length - 1) y -= page.gap;
-      const inColumns = cols.count > 1 && row[0][0].type === 'details';
-      let h = Math.max(...row.map(c => c.reduce((a, b) => a + bandHeight(b), 0)));
-      if (h <= 0) h = 1;
+      const inColumns = cols.count > 1 && row[0][0].type === 'details' && !isUnderlay(row[0][0]);
+      const flowH = (b: Band) => (isUnderlay(b) ? 0 : bandHeight(b));
+      let h = Math.max(...row.map(c => c.reduce((a, b) => a + flowH(b), 0)));
+      if (h <= 0 && !isUnderlay(row[0][0])) h = 1;
       row.forEach((stack, ci) => {
         let yy = y;
         for (const band of stack) {
           if (inColumns) drawBand(doc, band, metrics.margins.left + ci * (cols.width + cols.gap), yy, cols.width);
           else drawBand(doc, band, metrics.margins.left, yy, metrics.contentWidth);
-          yy -= bandHeight(band);
+          yy -= flowH(band);
         }
       });
       y -= h;

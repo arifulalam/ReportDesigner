@@ -192,6 +192,7 @@ function BandProps({ path, s, dispatch }: P & { path: SectionPath }) {
         <Row label="New page after"><Check value={sec.newPageAfter} onChange={(v) => set({ newPageAfter: v }, 'npa')} /></Row>
         <Row label="Bookmark" wide><Txt testid="p-bookmark" value={sec.bookmark} onChange={(v) => set({ bookmark: v || undefined }, 'bm')} placeholder="{Customer} — link target and PDF outline entry" /></Row>
         <Row label="Print at bottom"><Check testid="p-bottom" value={sec.printAtBottom} onChange={(v) => set({ printAtBottom: v }, 'pab')} /></Row>
+        <Row label="Underlay following"><Check testid="p-underlay" value={sec.underlayFollowing} onChange={(v) => set({ underlayFollowing: v }, 'ulf')} /></Row>
         <Row label="Hide if" wide><Txt value={sec.suppressIf} onChange={(v) => set({ suppressIf: v || undefined }, 'sup')} placeholder="expression" /></Row>
       </Section>
       {path !== 'details' && <div className="btns"><button className="danger" onClick={() => { edit(dispatch, (d) => removeSection(d, path)); dispatch({ type: 'select', refs: [], band: null }); }}>Remove section</button></div>}
