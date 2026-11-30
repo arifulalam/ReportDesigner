@@ -447,6 +447,23 @@ cases.push({
   memoryData: { d: sales },
 });
 cases.push({
+  name: 'charts-waterfall-heatmap-treemap',
+  report: {
+    version: '1.0', name: 'Charts 2', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', orientation: 'landscape', margins: { top: 20, right: 20, bottom: 20, left: 20 } },
+    sections: {
+      reportHeader: { height: 290, items: [
+        chart('waterfall', { valueExpression: 'Sum(Amt) - 500000' }), { ...chart('waterfall', { categoryField: 'Q', valueExpression: 'Sum(Amt)' }), x: 230 }, { ...chart('waterfall', { valueExpression: 'Sum(Missing)' }), x: 460 },
+        { ...chart('heatmap', { seriesField: 'Q' }), x: 0, y: 140 }, { ...chart('heatmap', { categoryField: 'Q' }), x: 230, y: 140 }, { ...chart('heatmap', { valueExpression: 'Sum(Missing)', title: undefined }), x: 460, y: 140 },
+        { ...chart('treemap'), x: 690 }, { ...chart('treemap', { categoryField: 'Q', valueExpression: 'Count()' }), x: 690, y: 140 }, { ...chart('treemap', { valueExpression: 'Sum(Missing)' }), x: 460, y: 280, height: 40 },
+        { ...chart('treemap', { categoryField: 'Code', valueExpression: 'Sum(Amt)', title: undefined }), x: 230, y: 280, height: 100 },
+      ] },
+      details: { height: 16, items: [f('Region'), f('Amt', 100)] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: sales },
+});
+cases.push({
   name: 'all-item-types-html',
   report: {
     version: '1.0', name: 'All <items> & "quotes"', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

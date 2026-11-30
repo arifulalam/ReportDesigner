@@ -65,7 +65,7 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
-## Radar, funnel and gauge charts
+## Radar, funnel, gauge, waterfall, heat map and treemap charts
 
 Chart `chartType` also accepts `radar`, `funnel` and `gauge`, on top of bar, line, area, pie and donut.
 - **radar** draws one axis per category (at least three read well) and one polygon per series, on a scale from 0 to the largest value.
@@ -73,7 +73,15 @@ Chart `chartType` also accepts `radar`, `funnel` and `gauge`, on top of bar, lin
 - **gauge** shows one number: the first value of the first series, on a half-circle scale from `min` to `max` (default 0 to 100), with
   the value printed in the middle. Use an aggregate such as `Sum(Amount)` or `Avg(Score)` as `valueExpression`.
 
-All three are drawn as vector graphics in HTML and PDF. Scatter, Gantt, histogram, heat map, treemap, Sankey and waterfall still show a placeholder.
+Three more chart types:
+- **waterfall** reads the first series as changes: each category floats from the running total before it to the running total after it
+  (green up, red down) and a final "Total" bar closes the chart.
+- **heatmap** is a grid of categories (across) by series (down), each cell shaded from light to dark blue by its value and labelled when it is big enough.
+  Set `seriesField` to get rows; without it the heat map is a single strip.
+- **treemap** fills the chart with one rectangle per category, its area proportional to the value of the first series (zero and negative
+  values are left out; negatives count by their absolute value), largest first.
+
+All of them are drawn as vector graphics in HTML and PDF. Scatter, Gantt, histogram and Sankey still show a placeholder.
 
 ## CSV export
 

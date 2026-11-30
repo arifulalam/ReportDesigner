@@ -154,13 +154,13 @@
     "chart.heatmap": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Heatmap"
     },
     "chart.treemap": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Treemap"
     },
     "chart.sankey": {
@@ -172,7 +172,7 @@
     "chart.waterfall": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Waterfall chart"
     },
     "datasource.inline": {

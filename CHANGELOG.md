@@ -297,3 +297,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.15 — Radar, funnel and gauge charts
 
 - `chartType` `radar`, `funnel` and `gauge` now draw real vector charts in HTML and PDF (they were placeholders); gauge takes optional `min` / `max`. TypeScript reference and Rust engine, conformance case `charts-radar-funnel-gauge`, features `chart.radar`, `chart.funnel` and `chart.gauge` implemented, designer chart type list and gauge range fields.
+
+## 0.5.16 — Waterfall, heat map and treemap charts
+
+- `chartType` `waterfall`, `heatmap` and `treemap` now draw real vector charts in HTML and PDF (they were placeholders). TypeScript reference and Rust engine, conformance case `charts-waterfall-heatmap-treemap`, features `chart.waterfall`, `chart.heatmap` and `chart.treemap` implemented, designer chart type list.

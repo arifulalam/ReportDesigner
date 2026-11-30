@@ -94,8 +94,11 @@ export function chartSvg(item: ChartItem, ctx: EvalContext, opts: SvgOpts): stri
     case 'radar': return radarSvg(data, W, H, title);
     case 'funnel': return funnelSvg(data, W, H, title);
     case 'gauge': return gaugeSvg(data, W, H, title, item.min ?? 0, item.max ?? 100);
+    case 'waterfall': return waterfallSvg(data, W, H, title);
+    case 'heatmap': return heatmapSvg(data, W, H, title);
+    case 'treemap': return treemapSvg(data, W, H, title);
     case 'scatter': case 'gantt':
-    case 'histogram': case 'heatmap': case 'treemap': case 'sankey': case 'waterfall':
+    case 'histogram': case 'sankey':
       return placeholderSvg(W, H, `${item.chartType} chart (roadmap)`, title);
     default: return barSvg(data, W, H, title);
   }
@@ -267,6 +270,100 @@ function gaugeSvg(data: ChartData, W: number, H: number, title: string, min: num
   g += `<text x="${q(cx)}" y="${q(cy - 4)}" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">${fmtTick(v)}</text>`;
   g += `<text x="${q(cx - (r + rin) / 2)}" y="${q(cy + 11)}" text-anchor="middle" font-size="8" fill="#666">${fmtTick(min)}</text>`;
   g += `<text x="${q(cx + (r + rin) / 2)}" y="${q(cy + 11)}" text-anchor="middle" font-size="8" fill="#666">${fmtTick(max)}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
+function waterfallSvg(data: ChartData, W: number, H: number, title: string): string {
+  const vals = data.series[0]?.values ?? [];
+  const m = { top: title ? 24 : 10, right: 12, bottom: 34, left: 46 };
+  const iw = Math.max(10, W - m.left - m.right), ih = Math.max(10, H - m.top - m.bottom);
+  const steps: [number, number][] = [];
+  let cum = 0, lo = 0, hi = 0;
+  for (const v of vals) { const a = cum; cum += v; steps.push([a, cum]); lo = Math.min(lo, a, cum); hi = Math.max(hi, a, cum); }
+  const span = Math.max(hi - lo, 1e-9);
+  const py = (v: number) => m.top + ih - ((v - lo) / span) * ih;
+  const n = vals.length + 1, slot = iw / n, bw = slot * 0.7;
+  let g = header(title, W);
+  for (let t = 0; t <= 4; t++) {
+    const v = lo + (span / 4) * t;
+    g += `<line x1="${m.left}" y1="${q(py(v))}" x2="${m.left + iw}" y2="${q(py(v))}" stroke="#e5e5e5"/>`;
+    g += `<text x="${m.left - 4}" y="${q(py(v) + 3)}" text-anchor="end" font-size="8" fill="#666">${fmtTick(v)}</text>`;
+  }
+  const bars = [...steps, [0, cum] as [number, number]];
+  bars.forEach(([a, b], i) => {
+    const x = m.left + i * slot + slot * 0.15;
+    const fill = i === n - 1 ? PALETTE[0] : b >= a ? '#59a14f' : '#e15759';
+    g += `<rect x="${q(x)}" y="${q(py(Math.max(a, b)))}" width="${q(bw)}" height="${q(Math.max(0.5, Math.abs(py(a) - py(b))))}" fill="${fill}"/>`;
+  });
+  const labels = [...data.categories, 'Total'];
+  const rot = n > 6;
+  labels.forEach((c, i) => {
+    const x = q(m.left + i * slot + slot / 2);
+    if (rot) g += `<text x="${x}" y="${m.top + ih + 8}" text-anchor="end" font-size="8" fill="#444" transform="rotate(-40 ${x} ${m.top + ih + 8})">${esc(c)}</text>`;
+    else g += `<text x="${x}" y="${m.top + ih + 12}" text-anchor="middle" font-size="8" fill="#444">${esc(c)}</text>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
+function heatmapSvg(data: ChartData, W: number, H: number, title: string): string {
+  const nC = data.categories.length, nS = data.series.length;
+  let g = header(title, W);
+  if (!nC || !nS) return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+  const m = { top: title ? 24 : 10, right: 12, bottom: 34, left: 60 };
+  const iw = Math.max(10, W - m.left - m.right), ih = Math.max(10, H - m.top - m.bottom);
+  const cw = iw / nC, ch = ih / nS;
+  const all = data.series.flatMap(s => s.values);
+  const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo;
+  const mix = (t: number) => '#' + [[222, 8], [235, 81], [247, 156]].map(([a, b]) => Math.round(a + (b - a) * t).toString(16).padStart(2, '0')).join('');
+  data.series.forEach((s, si) => {
+    const y = m.top + si * ch;
+    g += `<text x="${m.left - 4}" y="${q(y + ch / 2 + 3)}" text-anchor="end" font-size="8" fill="#444">${esc(s.name === '__single__' ? '' : s.name)}</text>`;
+    s.values.forEach((v, ci) => {
+      const t = span > 0 ? (v - lo) / span : 0;
+      const x = m.left + ci * cw;
+      g += `<rect x="${q(x)}" y="${q(y)}" width="${q(cw - 1)}" height="${q(ch - 1)}" fill="${mix(t)}"/>`;
+      if (cw >= 24 && ch >= 11) g += `<text x="${q(x + cw / 2)}" y="${q(y + ch / 2 + 3)}" text-anchor="middle" font-size="7" fill="${t > 0.55 ? '#ffffff' : '#333333'}">${fmtTick(v)}</text>`;
+    });
+  });
+  const rot = nC > 6;
+  data.categories.forEach((c, ci) => {
+    const x = q(m.left + ci * cw + cw / 2);
+    if (rot) g += `<text x="${x}" y="${m.top + ih + 8}" text-anchor="end" font-size="8" fill="#444" transform="rotate(-40 ${x} ${m.top + ih + 8})">${esc(c)}</text>`;
+    else g += `<text x="${x}" y="${m.top + ih + 12}" text-anchor="middle" font-size="8" fill="#444">${esc(c)}</text>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
+function treemapSvg(data: ChartData, W: number, H: number, title: string): string {
+  const items = (data.series[0]?.values ?? []).map((v, i) => ({ i, v: Math.abs(v) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  let g = header(title, W);
+  const top = title ? 24 : 10;
+  const place = (list: { i: number; v: number }[], x: number, y: number, w: number, h: number): void => {
+    if (list.length === 1) {
+      const { i, v } = list[0];
+      g += `<rect x="${q(x)}" y="${q(y)}" width="${q(w)}" height="${q(h)}" fill="${PALETTE[i % PALETTE.length]}" stroke="#ffffff"/>`;
+      if (w > 40 && h > 14) g += `<text x="${q(x + 3)}" y="${q(y + 10)}" font-size="8" fill="#ffffff">${esc(data.categories[i])} ${fmtTick(v)}</text>`;
+      return;
+    }
+    let total = 0;
+    for (const e of list) total += e.v;
+    let acc = 0, best = 1, bestD = Infinity;
+    for (let k = 1; k < list.length; k++) {
+      acc += list[k - 1].v;
+      const d = Math.abs(acc - total / 2);
+      if (d < bestD) { bestD = d; best = k; }
+    }
+    let s1 = 0;
+    for (let k = 0; k < best; k++) s1 += list[k].v;
+    if (w >= h) {
+      const w1 = (w * s1) / total;
+      place(list.slice(0, best), x, y, w1, h); place(list.slice(best), x + w1, y, w - w1, h);
+    } else {
+      const h1 = (h * s1) / total;
+      place(list.slice(0, best), x, y, w, h1); place(list.slice(best), x, y + h1, w, h - h1);
+    }
+  };
+  if (items.length) place(items, 10, top, Math.max(10, W - 20), Math.max(10, H - top - 10));
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
 }
 

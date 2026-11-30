@@ -80,7 +80,10 @@ pub fn chart_svg(item: &Item, ctx: &EvalContext, w: f64, h: f64) -> R<String> {
         "radar" => radar_svg(&data, w, h, &title),
         "funnel" => funnel_svg(&data, w, h, &title),
         "gauge" => gauge_svg(&data, w, h, &title, min.unwrap_or(0.0), max.unwrap_or(100.0)),
-        "scatter" | "gantt" | "histogram" | "heatmap" | "treemap" | "sankey" | "waterfall" => placeholder_svg(w, h, &format!("{} chart (roadmap)", chart_type), &title),
+        "waterfall" => waterfall_svg(&data, w, h, &title),
+        "heatmap" => heatmap_svg(&data, w, h, &title),
+        "treemap" => treemap_svg(&data, w, h, &title),
+        "scatter" | "gantt" | "histogram" | "sankey" => placeholder_svg(w, h, &format!("{} chart (roadmap)", chart_type), &title),
         _ => bar_svg(&data, w, h, &title),
     })
 }
@@ -276,6 +279,122 @@ fn gauge_svg(data: &ChartData, w: f64, h: f64, title: &str, min: f64, max: f64) 
     g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#333\">{}</text>", n(q(cx)), n(q(cy - 4.0)), fmt_tick(v)));
     g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#666\">{}</text>", n(q(cx - (r + rin) / 2.0)), n(q(cy + 11.0)), fmt_tick(min)));
     g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#666\">{}</text>", n(q(cx + (r + rin) / 2.0)), n(q(cy + 11.0)), fmt_tick(max)));
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+fn slot_labels(g: &mut String, labels: &[String], left: f64, slot: f64, base_y: f64) {
+    let rot = labels.len() > 6;
+    for (i, c) in labels.iter().enumerate() {
+        let x = q(left + i as f64 * slot + slot / 2.0);
+        if rot {
+            g.push_str(&format!("<text x=\"{x}\" y=\"{y}\" text-anchor=\"end\" font-size=\"8\" fill=\"#444\" transform=\"rotate(-40 {x} {y})\">{}</text>", esc(c), x = n(x), y = n(base_y + 8.0)));
+        } else {
+            g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#444\">{}</text>", n(x), n(base_y + 12.0), esc(c)));
+        }
+    }
+}
+
+fn waterfall_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
+    let empty = vec![];
+    let vals = data.series.first().map_or(&empty, |s| &s.1);
+    let top = if title.is_empty() { 10.0 } else { 24.0 };
+    let (ml, mr, mb) = (46.0, 12.0, 34.0);
+    let iw = (w - ml - mr).max(10.0);
+    let ih = (h - top - mb).max(10.0);
+    let mut steps: Vec<(f64, f64)> = vec![];
+    let (mut cum, mut lo, mut hi) = (0.0f64, 0.0f64, 0.0f64);
+    for &v in vals { let a = cum; cum += v; steps.push((a, cum)); lo = lo.min(a).min(cum); hi = hi.max(a).max(cum); }
+    let span = (hi - lo).max(1e-9);
+    let py = |v: f64| top + ih - ((v - lo) / span) * ih;
+    let cnt = vals.len() + 1;
+    let slot = iw / cnt as f64;
+    let bw = slot * 0.7;
+    let mut g = header(title, w);
+    for t in 0..=4 {
+        let v = lo + (span / 4.0) * t as f64;
+        g.push_str(&format!("<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#e5e5e5\"/>", n(ml), n(q(py(v))), n(ml + iw), n(q(py(v)))));
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"end\" font-size=\"8\" fill=\"#666\">{}</text>", n(ml - 4.0), n(q(py(v) + 3.0)), fmt_tick(v)));
+    }
+    steps.push((0.0, cum));
+    for (i, &(a, b)) in steps.iter().enumerate() {
+        let x = ml + i as f64 * slot + slot * 0.15;
+        let fill = if i == cnt - 1 { pal(0) } else if b >= a { "#59a14f" } else { "#e15759" };
+        g.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", n(q(x)), n(q(py(a.max(b)))), n(q(bw)), n(q((py(a) - py(b)).abs().max(0.5))), fill));
+    }
+    let mut labels = data.categories.clone();
+    labels.push("Total".to_string());
+    slot_labels(&mut g, &labels, ml, slot, top + ih);
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+fn heatmap_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
+    let (n_c, n_s) = (data.categories.len(), data.series.len());
+    let mut g = header(title, w);
+    if n_c == 0 || n_s == 0 { return format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g); }
+    let top = if title.is_empty() { 10.0 } else { 24.0 };
+    let (ml, mr, mb) = (60.0, 12.0, 34.0);
+    let iw = (w - ml - mr).max(10.0);
+    let ih = (h - top - mb).max(10.0);
+    let (cw, ch) = (iw / n_c as f64, ih / n_s as f64);
+    let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+    for (_, vs) in &data.series { for &v in vs { lo = lo.min(v); hi = hi.max(v); } }
+    let span = hi - lo;
+    let mix = |t: f64| -> String {
+        let c = |a: f64, b: f64| crate::expression::js_round(a + (b - a) * t) as u32;
+        format!("#{:02x}{:02x}{:02x}", c(222.0, 8.0), c(235.0, 81.0), c(247.0, 156.0))
+    };
+    for (si, (name, vs)) in data.series.iter().enumerate() {
+        let y = top + si as f64 * ch;
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"end\" font-size=\"8\" fill=\"#444\">{}</text>", n(ml - 4.0), n(q(y + ch / 2.0 + 3.0)), if name == "__single__" { String::new() } else { esc(name) }));
+        for (ci, &v) in vs.iter().enumerate() {
+            let t = if span > 0.0 { (v - lo) / span } else { 0.0 };
+            let x = ml + ci as f64 * cw;
+            g.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", n(q(x)), n(q(y)), n(q(cw - 1.0)), n(q(ch - 1.0)), mix(t)));
+            if cw >= 24.0 && ch >= 11.0 {
+                g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"7\" fill=\"{}\">{}</text>", n(q(x + cw / 2.0)), n(q(y + ch / 2.0 + 3.0)), if t > 0.55 { "#ffffff" } else { "#333333" }, fmt_tick(v)));
+            }
+        }
+    }
+    slot_labels(&mut g, &data.categories, ml, cw, top + ih);
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+fn treemap_place(list: &[(usize, f64)], x: f64, y: f64, w: f64, h: f64, cats: &[String], g: &mut String) {
+    if list.len() == 1 {
+        let (i, v) = list[0];
+        g.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\" stroke=\"#ffffff\"/>", n(q(x)), n(q(y)), n(q(w)), n(q(h)), pal(i)));
+        if w > 40.0 && h > 14.0 {
+            g.push_str(&format!("<text x=\"{}\" y=\"{}\" font-size=\"8\" fill=\"#ffffff\">{} {}</text>", n(q(x + 3.0)), n(q(y + 10.0)), cats.get(i).map_or(String::new(), |c| esc(c)), fmt_tick(v)));
+        }
+        return;
+    }
+    let mut total = 0.0;
+    for e in list { total += e.1; }
+    let (mut acc, mut best, mut best_d) = (0.0, 1usize, f64::INFINITY);
+    for k in 1..list.len() {
+        acc += list[k - 1].1;
+        let d = (acc - total / 2.0).abs();
+        if d < best_d { best_d = d; best = k; }
+    }
+    let mut s1 = 0.0;
+    for e in &list[..best] { s1 += e.1; }
+    if w >= h {
+        let w1 = (w * s1) / total;
+        treemap_place(&list[..best], x, y, w1, h, cats, g);
+        treemap_place(&list[best..], x + w1, y, w - w1, h, cats, g);
+    } else {
+        let h1 = (h * s1) / total;
+        treemap_place(&list[..best], x, y, w, h1, cats, g);
+        treemap_place(&list[best..], x, y + h1, w, h - h1, cats, g);
+    }
+}
+
+fn treemap_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
+    let mut items: Vec<(usize, f64)> = data.series.first().map_or(vec![], |s| s.1.iter().enumerate().map(|(i, v)| (i, v.abs())).filter(|x| x.1 > 0.0).collect());
+    items.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    let mut g = header(title, w);
+    let top = if title.is_empty() { 10.0 } else { 24.0 };
+    if !items.is_empty() { treemap_place(&items, 10.0, top, (w - 20.0).max(10.0), (h - top - 10.0).max(10.0), &data.categories, &mut g); }
     format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
 }
 
