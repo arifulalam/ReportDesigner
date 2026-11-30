@@ -91,7 +91,10 @@ export function chartSvg(item: ChartItem, ctx: EvalContext, opts: SvgOpts): stri
   switch (item.chartType) {
     case 'pie': case 'donut': return pieSvg(data, W, H, title, item.chartType === 'donut');
     case 'line': case 'area': return lineSvg(data, W, H, title, item.chartType === 'area');
-    case 'radar': case 'scatter': case 'funnel': case 'gauge': case 'gantt':
+    case 'radar': return radarSvg(data, W, H, title);
+    case 'funnel': return funnelSvg(data, W, H, title);
+    case 'gauge': return gaugeSvg(data, W, H, title, item.min ?? 0, item.max ?? 100);
+    case 'scatter': case 'gantt':
     case 'histogram': case 'heatmap': case 'treemap': case 'sankey': case 'waterfall':
       return placeholderSvg(W, H, `${item.chartType} chart (roadmap)`, title);
     default: return barSvg(data, W, H, title);
@@ -197,6 +200,73 @@ function pieSvg(data: ChartData, W: number, H: number, title: string, donut: boo
     g += `<text x="${lx}" y="${ly}" text-anchor="${Math.cos(am) > 0 ? 'start' : 'end'}" font-size="8" fill="#444">${esc(data.categories[i])} ${Math.round(frac * 100)}%</text>`;
     a0 = a1;
   });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
+/** coordinates rounded to 1/1000 so trig noise (6e-17) never prints as an exponent */
+const q = (x: number): number => Math.round(x * 1000) / 1000;
+
+function radarSvg(data: ChartData, W: number, H: number, title: string): string {
+  const nAx = data.categories.length;
+  let g = header(title, W);
+  if (nAx === 0) return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+  const multi = data.series.length > 1;
+  const cx = W / 2, cy = (title ? H / 2 + 8 : H / 2) - (multi ? 6 : 0);
+  const R = Math.min(W, H) / 2 - 26 - (multi ? 6 : 0);
+  const maxV = Math.max(1e-9, ...data.series.flatMap(s => s.values.map(Math.abs)));
+  const ang = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / nAx;
+  const xy = (i: number, f: number): [number, number] => [q(cx + R * f * Math.cos(ang(i))), q(cy + R * f * Math.sin(ang(i)))];
+  const pt = (i: number, f: number) => xy(i, f).join(',');
+  for (let ring = 1; ring <= 4; ring++) {
+    g += `<polygon points="${data.categories.map((_, i) => pt(i, ring / 4)).join(' ')}" fill="none" stroke="#e5e5e5"/>`;
+  }
+  data.categories.forEach((c, i) => {
+    g += `<line x1="${q(cx)}" y1="${q(cy)}" x2="${xy(i, 1)[0]}" y2="${xy(i, 1)[1]}" stroke="#cccccc"/>`;
+    const cs = Math.cos(ang(i));
+    const lx = q(cx + (R + 8) * cs), ly = q(cy + (R + 8) * Math.sin(ang(i)) + 3);
+    g += `<text x="${lx}" y="${ly}" text-anchor="${cs > 0.01 ? 'start' : cs < -0.01 ? 'end' : 'middle'}" font-size="8" fill="#444">${esc(c)}</text>`;
+  });
+  data.series.forEach((s, si) => {
+    const pts = data.categories.map((_, i) => pt(i, Math.abs(s.values[i] ?? 0) / maxV)).join(' ');
+    g += `<polygon points="${pts}" fill="${PALETTE[si % PALETTE.length]}" opacity="0.25"/>`;
+    g += `<polygon points="${pts}" fill="none" stroke="${PALETTE[si % PALETTE.length]}" stroke-width="2"/>`;
+  });
+  if (multi) g += legendSvg(data.series.map(s => s.name), 8, H - 14);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
+function funnelSvg(data: ChartData, W: number, H: number, title: string): string {
+  const vals = (data.series[0]?.values ?? []).map(Math.abs);
+  let g = header(title, W);
+  const maxV = Math.max(...vals, 0);
+  if (!vals.length || maxV <= 0) return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+  const top = title ? 24 : 10, ih = Math.max(10, H - top - 10), iw = Math.max(10, W - 20);
+  const sh = ih / vals.length;
+  vals.forEach((v, i) => {
+    const w0 = (v / maxV) * iw, w1 = ((i + 1 < vals.length ? vals[i + 1] : v) / maxV) * iw;
+    const y0 = top + i * sh, y1 = y0 + sh - 1;
+    g += `<polygon points="${q(W / 2 - w0 / 2)},${q(y0)} ${q(W / 2 + w0 / 2)},${q(y0)} ${q(W / 2 + w1 / 2)},${q(y1)} ${q(W / 2 - w1 / 2)},${q(y1)}" fill="${PALETTE[i % PALETTE.length]}"/>`;
+    g += `<text x="${q(W / 2)}" y="${q(y0 + sh / 2 + 2)}" text-anchor="middle" font-size="8" fill="#ffffff">${esc(data.categories[i])}: ${fmtTick(v)}</text>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
+function gaugeSvg(data: ChartData, W: number, H: number, title: string, min: number, max: number): string {
+  const v = data.series[0]?.values[0] ?? 0;
+  const span = max - min;
+  const f = span > 0 ? Math.min(1, Math.max(0, (v - min) / span)) : 0;
+  const top = title ? 24 : 10;
+  const r = Math.max(10, Math.min((W - 24) / 2, H - top - 22));
+  const cx = W / 2, cy = top + r, rin = r * 0.7;
+  let g = header(title, W);
+  g += `<path d="M ${q(cx - r)} ${q(cy)} A ${q(r)} ${q(r)} 0 0 1 ${q(cx + r)} ${q(cy)} L ${q(cx + rin)} ${q(cy)} A ${q(rin)} ${q(rin)} 0 0 0 ${q(cx - rin)} ${q(cy)} Z" fill="#e5e5e5"/>`;
+  if (f > 0) {
+    const a = Math.PI + f * Math.PI;
+    g += `<path d="M ${q(cx - r)} ${q(cy)} A ${q(r)} ${q(r)} 0 0 1 ${q(cx + r * Math.cos(a))} ${q(cy + r * Math.sin(a))} L ${q(cx + rin * Math.cos(a))} ${q(cy + rin * Math.sin(a))} A ${q(rin)} ${q(rin)} 0 0 0 ${q(cx - rin)} ${q(cy)} Z" fill="${PALETTE[0]}"/>`;
+  }
+  g += `<text x="${q(cx)}" y="${q(cy - 4)}" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">${fmtTick(v)}</text>`;
+  g += `<text x="${q(cx - (r + rin) / 2)}" y="${q(cy + 11)}" text-anchor="middle" font-size="8" fill="#666">${fmtTick(min)}</text>`;
+  g += `<text x="${q(cx + (r + rin) / 2)}" y="${q(cy + 11)}" text-anchor="middle" font-size="8" fill="#666">${fmtTick(max)}</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
 }
 

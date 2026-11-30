@@ -71,13 +71,16 @@ const PALETTE: [&str; 10] = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14
 fn pal(i: usize) -> &'static str { PALETTE[i % PALETTE.len()] }
 
 pub fn chart_svg(item: &Item, ctx: &EvalContext, w: f64, h: f64) -> R<String> {
-    let Item::Chart { chart_type, category_field, series_field, value_expression, title, .. } = item else { return Ok(String::new()) };
+    let Item::Chart { chart_type, category_field, series_field, value_expression, title, min, max, .. } = item else { return Ok(String::new()) };
     let data = chart_data(category_field, series_field.as_deref(), value_expression, ctx)?;
     let title = match title.as_deref().filter(|t| !t.is_empty()) { Some(t) => interpolate(t, ctx)?, None => String::new() };
     Ok(match chart_type.as_str() {
         "pie" | "donut" => pie_svg(&data, w, h, &title, chart_type == "donut"),
         "line" | "area" => line_svg(&data, w, h, &title, chart_type == "area"),
-        "radar" | "scatter" | "funnel" | "gauge" | "gantt" | "histogram" | "heatmap" | "treemap" | "sankey" | "waterfall" => placeholder_svg(w, h, &format!("{} chart (roadmap)", chart_type), &title),
+        "radar" => radar_svg(&data, w, h, &title),
+        "funnel" => funnel_svg(&data, w, h, &title),
+        "gauge" => gauge_svg(&data, w, h, &title, min.unwrap_or(0.0), max.unwrap_or(100.0)),
+        "scatter" | "gantt" | "histogram" | "heatmap" | "treemap" | "sankey" | "waterfall" => placeholder_svg(w, h, &format!("{} chart (roadmap)", chart_type), &title),
         _ => bar_svg(&data, w, h, &title),
     })
 }
@@ -194,6 +197,85 @@ fn pie_svg(data: &ChartData, w: f64, h: f64, title: &str, donut: bool) -> String
         g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"{}\" font-size=\"8\" fill=\"#444\">{} {}%</text>", n(lx), n(ly), if libm::cos(am) > 0.0 { "start" } else { "end" }, label, n(crate::expression::js_round(frac * 100.0))));
         a0 = a1;
     }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+/// coordinates rounded to 1/1000 so trig noise (6e-17) never prints as an exponent
+fn q(x: f64) -> f64 { crate::expression::js_round(x * 1000.0) / 1000.0 }
+
+fn radar_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
+    let n_ax = data.categories.len();
+    let mut g = header(title, w);
+    if n_ax == 0 { return format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g); }
+    let multi = data.series.len() > 1;
+    let cx = w / 2.0;
+    let cy = (if title.is_empty() { h / 2.0 } else { h / 2.0 + 8.0 }) - if multi { 6.0 } else { 0.0 };
+    let rad = w.min(h) / 2.0 - 26.0 - if multi { 6.0 } else { 0.0 };
+    let mut max_v = 1e-9f64;
+    for (_, vs) in &data.series { for v in vs { max_v = max_v.max(v.abs()); } }
+    let ang = |i: usize| -std::f64::consts::PI / 2.0 + (2.0 * std::f64::consts::PI * i as f64) / n_ax as f64;
+    let xy = |i: usize, f: f64| (q(cx + rad * f * libm::cos(ang(i))), q(cy + rad * f * libm::sin(ang(i))));
+    let pt = |i: usize, f: f64| { let (x, y) = xy(i, f); format!("{},{}", n(x), n(y)) };
+    for ring in 1..=4 {
+        let pts: Vec<String> = (0..n_ax).map(|i| pt(i, ring as f64 / 4.0)).collect();
+        g.push_str(&format!("<polygon points=\"{}\" fill=\"none\" stroke=\"#e5e5e5\"/>", pts.join(" ")));
+    }
+    for (i, c) in data.categories.iter().enumerate() {
+        let (x2, y2) = xy(i, 1.0);
+        g.push_str(&format!("<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#cccccc\"/>", n(q(cx)), n(q(cy)), n(x2), n(y2)));
+        let cs = libm::cos(ang(i));
+        let (lx, ly) = (q(cx + (rad + 8.0) * cs), q(cy + (rad + 8.0) * libm::sin(ang(i)) + 3.0));
+        let anchor = if cs > 0.01 { "start" } else if cs < -0.01 { "end" } else { "middle" };
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"{}\" font-size=\"8\" fill=\"#444\">{}</text>", n(lx), n(ly), anchor, esc(c)));
+    }
+    for (si, (_, vs)) in data.series.iter().enumerate() {
+        let pts: Vec<String> = (0..n_ax).map(|i| pt(i, vs.get(i).copied().unwrap_or(0.0).abs() / max_v)).collect();
+        let pts = pts.join(" ");
+        g.push_str(&format!("<polygon points=\"{pts}\" fill=\"{}\" opacity=\"0.25\"/>", pal(si)));
+        g.push_str(&format!("<polygon points=\"{pts}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\"/>", pal(si)));
+    }
+    if multi { g.push_str(&legend(&data.series.iter().map(|s| s.0.clone()).collect::<Vec<_>>(), 8.0, h - 14.0)); }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+fn funnel_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
+    let vals: Vec<f64> = data.series.first().map_or(vec![], |s| s.1.iter().map(|v| v.abs()).collect());
+    let g0 = header(title, w);
+    let max_v = vals.iter().fold(0.0f64, |a, &b| a.max(b));
+    if vals.is_empty() || max_v <= 0.0 { return format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g0); }
+    let mut g = g0;
+    let top = if title.is_empty() { 10.0 } else { 24.0 };
+    let ih = (h - top - 10.0).max(10.0);
+    let iw = (w - 20.0).max(10.0);
+    let sh = ih / vals.len() as f64;
+    for (i, &v) in vals.iter().enumerate() {
+        let w0 = (v / max_v) * iw;
+        let w1 = (if i + 1 < vals.len() { vals[i + 1] } else { v } / max_v) * iw;
+        let y0 = top + i as f64 * sh;
+        let y1 = y0 + sh - 1.0;
+        g.push_str(&format!("<polygon points=\"{},{} {},{} {},{} {},{}\" fill=\"{}\"/>", n(q(w / 2.0 - w0 / 2.0)), n(q(y0)), n(q(w / 2.0 + w0 / 2.0)), n(q(y0)), n(q(w / 2.0 + w1 / 2.0)), n(q(y1)), n(q(w / 2.0 - w1 / 2.0)), n(q(y1)), pal(i)));
+        let label = data.categories.get(i).map_or(String::new(), |c| esc(c));
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#ffffff\">{}: {}</text>", n(q(w / 2.0)), n(q(y0 + sh / 2.0 + 2.0)), label, fmt_tick(v)));
+    }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+fn gauge_svg(data: &ChartData, w: f64, h: f64, title: &str, min: f64, max: f64) -> String {
+    let v = data.series.first().and_then(|s| s.1.first().copied()).unwrap_or(0.0);
+    let span = max - min;
+    let f = if span > 0.0 { ((v - min) / span).clamp(0.0, 1.0) } else { 0.0 };
+    let top = if title.is_empty() { 10.0 } else { 24.0 };
+    let r = ((w - 24.0) / 2.0).min(h - top - 22.0).max(10.0);
+    let (cx, cy, rin) = (w / 2.0, top + r, r * 0.7);
+    let mut g = header(title, w);
+    g.push_str(&format!("<path d=\"M {} {} A {rr} {rr} 0 0 1 {} {} L {} {} A {ri} {ri} 0 0 0 {} {} Z\" fill=\"#e5e5e5\"/>", n(q(cx - r)), n(q(cy)), n(q(cx + r)), n(q(cy)), n(q(cx + rin)), n(q(cy)), n(q(cx - rin)), n(q(cy)), rr = n(q(r)), ri = n(q(rin))));
+    if f > 0.0 {
+        let a = std::f64::consts::PI + f * std::f64::consts::PI;
+        g.push_str(&format!("<path d=\"M {} {} A {rr} {rr} 0 0 1 {} {} L {} {} A {ri} {ri} 0 0 0 {} {} Z\" fill=\"{}\"/>", n(q(cx - r)), n(q(cy)), n(q(cx + r * libm::cos(a))), n(q(cy + r * libm::sin(a))), n(q(cx + rin * libm::cos(a))), n(q(cy + rin * libm::sin(a))), n(q(cx - rin)), n(q(cy)), pal(0), rr = n(q(r)), ri = n(q(rin))));
+    }
+    g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"bold\" fill=\"#333\">{}</text>", n(q(cx)), n(q(cy - 4.0)), fmt_tick(v)));
+    g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#666\">{}</text>", n(q(cx - (r + rin) / 2.0)), n(q(cy + 11.0)), fmt_tick(min)));
+    g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#666\">{}</text>", n(q(cx + (r + rin) / 2.0)), n(q(cy + 11.0)), fmt_tick(max)));
     format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
 }
 

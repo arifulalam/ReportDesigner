@@ -282,6 +282,8 @@ export const REPORT_SCHEMA_V1 = {
         seriesField: { type: 'string' },
         valueExpression: { type: 'string' },
         title: { type: 'string' },
+        min: { type: 'number' },
+        max: { type: 'number' },
         report: { anyOf: [{ type: 'object' }, { type: 'string' }] },
         links: {
           type: 'array',

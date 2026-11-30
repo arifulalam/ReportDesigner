@@ -430,6 +430,23 @@ const sales = [
 ];
 const chart = (chartType: string, extra: object = {}) => ({ type: 'chart', chartType, x: 0, y: 0, width: 220, height: 130, categoryField: 'Region', valueExpression: 'Sum(Amt)', title: 'T & <' + chartType + '>', ...extra });
 cases.push({
+  name: 'charts-radar-funnel-gauge',
+  report: {
+    version: '1.0', name: 'Charts', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', orientation: 'landscape', margins: { top: 20, right: 20, bottom: 20, left: 20 } },
+    sections: {
+      reportHeader: { height: 290, items: [
+        chart('radar', { seriesField: 'Q' }), { ...chart('radar', { categoryField: 'Q' }), x: 230 }, { ...chart('radar', { valueExpression: 'Sum(Missing)' }), x: 460 },
+        { ...chart('funnel', { categoryField: 'Q', valueExpression: 'Count()' }), x: 0, y: 140 }, { ...chart('funnel'), x: 230, y: 140 }, { ...chart('funnel', { valueExpression: 'Sum(Missing)' }), x: 460, y: 140 },
+        { ...chart('gauge', { categoryField: 'Q', valueExpression: 'Count()' }), x: 690 }, { ...chart('gauge', { valueExpression: 'Sum(Amt)', min: 0, max: 2000000, title: undefined }), x: 690, y: 140 },
+        { ...chart('gauge', { valueExpression: 'Sum(Amt)', max: 100 }), x: 460, y: 280, height: 100 }, { ...chart('gauge', { valueExpression: 'Sum(Amt)', min: 5, max: 5 }), x: 230, y: 280, height: 100 },
+      ] },
+      details: { height: 16, items: [f('Region'), f('Amt', 100)] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: sales },
+});
+cases.push({
   name: 'all-item-types-html',
   report: {
     version: '1.0', name: 'All <items> & "quotes"', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

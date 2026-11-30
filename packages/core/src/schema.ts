@@ -133,6 +133,9 @@ export interface ChartItem extends ItemBase {
   seriesField?: string;
   valueExpression: string;    // usually an aggregate like "Sum(Amount)"
   title?: string;
+  /** gauge scale (default 0 to 100) */
+  min?: number;
+  max?: number;
 }
 export interface SubreportItem extends ItemBase {
   type: 'subreport';

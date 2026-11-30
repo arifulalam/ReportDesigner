@@ -124,19 +124,19 @@
     "chart.radar": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Radar chart"
     },
     "chart.funnel": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Funnel chart"
     },
     "chart.gauge": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Gauge"
     },
     "chart.gantt": {

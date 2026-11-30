@@ -293,3 +293,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.14 — CSV export
 
 - New output format `csv` (`"format": "csv"`): the report as a table, numbers raw, dates ISO-8601, UTF-8 with byte-order mark, formula-safe. Rust core, C ABI (format 4), WASM `renderCsv`, and `renderCsv` / `render_csv` in the Node, Python, Java, .NET, PHP and Rust SDKs. Feature `export.csv` implemented; `export.xlsx` and `export.docx` manifest entries corrected to implemented.
+
+## 0.5.15 — Radar, funnel and gauge charts
+
+- `chartType` `radar`, `funnel` and `gauge` now draw real vector charts in HTML and PDF (they were placeholders); gauge takes optional `min` / `max`. TypeScript reference and Rust engine, conformance case `charts-radar-funnel-gauge`, features `chart.radar`, `chart.funnel` and `chart.gauge` implemented, designer chart type list and gauge range fields.
