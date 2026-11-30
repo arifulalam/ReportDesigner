@@ -32,6 +32,7 @@ public final class ReportEngine implements AutoCloseable {
     public static final int FORMAT_PDF = 1;
     public static final int FORMAT_XLSX = 2;
     public static final int FORMAT_DOCX = 3;
+    public static final int FORMAT_CSV = 4;
 
     // held in a field for the engine's whole life: JNA callbacks must not be garbage collected while native code may call them
     private final Rd.DataCallback callback;
@@ -74,6 +75,9 @@ public final class ReportEngine implements AutoCloseable {
 
     /** Word document (.docx) bytes. */
     public byte[] renderDocx(String requestJson) { return render(requestJson, FORMAT_DOCX); }
+
+    /** CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601). */
+    public String renderCsv(String requestJson) { return new String(render(requestJson, FORMAT_CSV), java.nio.charset.StandardCharsets.UTF_8); }
 
     /** {"used":[...],"unlicensed":[{"feature","tier"}]} for a report definition; tier may be null (community). */
     public static String featuresUsed(String reportJson, String tier) {

@@ -22,6 +22,8 @@ export class ReportEngine {
   renderXlsx(request: ReportRequest): Buffer;
   /** Word document (.docx) */
   renderDocx(request: ReportRequest): Buffer;
+  /** CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601) */
+  renderCsv(request: ReportRequest): string;
   close(): void;
   [Symbol.dispose](): void;
 }

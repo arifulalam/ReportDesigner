@@ -47,12 +47,15 @@ namespace ReportDesigner
         public byte[] RenderXlsx(ReportRequest request) => RenderXlsx(request.ToJson());
         /// <summary>Word document (.docx) bytes.</summary>
         public byte[] RenderDocx(ReportRequest request) => RenderDocx(request.ToJson());
+        /// <summary>CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601).</summary>
+        public string RenderCsv(ReportRequest request) => RenderCsv(request.ToJson());
 
         /// <summary>Render from a raw request document (see docs: report, parameters, data, subreports, now, tier).</summary>
         public string RenderHtml(string requestJson) => Encoding.UTF8.GetString(Render(requestJson, 0));
         public byte[] RenderPdf(string requestJson) => Render(requestJson, 1);
         public byte[] RenderXlsx(string requestJson) => Render(requestJson, 2);
         public byte[] RenderDocx(string requestJson) => Render(requestJson, 3);
+        public string RenderCsv(string requestJson) => Encoding.UTF8.GetString(Render(requestJson, 4));
 
         /// <summary>JSON: which features a report uses and which need a higher tier than <paramref name="tier"/> ("community" by default).</summary>
         public static string FeaturesUsed(string reportJson, string? tier = null)

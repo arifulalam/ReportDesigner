@@ -262,19 +262,19 @@
     "export.csv": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "CSV export"
     },
     "export.xlsx": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Excel export"
     },
     "export.docx": {
       "tier": "pro",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "Word export"
     },
     "export.pptx": {

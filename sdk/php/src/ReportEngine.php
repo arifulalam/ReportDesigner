@@ -117,6 +117,12 @@ H;
         return $this->render($request, 3);
     }
 
+    /** @param string|array $request  @return string CSV text (UTF-8, starts with a byte-order mark) */
+    public function renderCsv($request): string
+    {
+        return $this->render($request, 4);
+    }
+
     /** @param string|array $report definition (array or JSON string)  @return array{used: string[], unlicensed: array} */
     public static function featuresUsed($report, ?string $tier = null): array
     {

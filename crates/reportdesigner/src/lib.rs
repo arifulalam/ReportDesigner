@@ -187,6 +187,10 @@ impl Engine {
     pub fn render_xlsx(&self, request: &Request) -> Result<Vec<u8>, Error> {
         match self.run(request, "xlsx")? { Output::Xlsx(b) => Ok(b), _ => Err("engine returned the wrong format".into()) }
     }
+    /// CSV text (UTF-8 with a byte-order mark), numbers raw and dates ISO-8601.
+    pub fn render_csv(&self, request: &Request) -> Result<String, Error> {
+        match self.run(request, "csv")? { Output::Csv(s) => Ok(s), _ => Err("engine returned the wrong format".into()) }
+    }
     /// Word document (`.docx`).
     pub fn render_docx(&self, request: &Request) -> Result<Vec<u8>, Error> {
         match self.run(request, "docx")? { Output::Docx(b) => Ok(b), _ => Err("engine returned the wrong format".into()) }

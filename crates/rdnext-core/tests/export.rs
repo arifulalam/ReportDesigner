@@ -139,3 +139,20 @@ fn word_embeds_png_pictures_once_per_source() {
     assert_eq!(doc.matches("r:embed=\"rId1\"").count(), 2);
     assert!(String::from_utf8(z["word/_rels/document.xml.rels"].clone()).unwrap().contains("media/image1.png"));
 }
+
+#[test]
+fn csv_is_a_plain_table_with_raw_numbers_and_iso_dates() {
+    let Output::Csv(s) = render(&REQ.replace("FORMAT", "csv"), Arc::new(FontRegistry::new())).expect("render") else { panic!("not csv") };
+    assert!(s.starts_with('\u{feff}'), "byte-order mark");
+    let lines: Vec<&str> = s.trim_start_matches('\u{feff}').split("\r\n").filter(|l| !l.is_empty()).collect();
+    assert_eq!(lines, ["Item,Price", "Sales for T & <Co>", "Tea & Co <1>,1234.5,2026-03-05", "Ünïcode বাংলা,7,2026-03-06"], "page header first, no page footer");
+}
+
+#[test]
+fn csv_quotes_fields_and_defuses_formulas() {
+    let req = r##"{"report":{"version":"1.0","name":"T","dataSource":"d","dataSources":[{"name":"d","type":"memory"}],
+ "sections":{"details":{"height":16,"items":[{"type":"field","x":0,"y":0,"width":80,"height":14,"value":"{A}"},{"type":"field","x":100,"y":0,"width":80,"height":14,"value":"{B}"}]}}},
+ "data":{"d":[{"A":"say \"hi\", ok","B":"=1+1"}]},"format":"csv"}"##;
+    let Output::Csv(s) = render(req, Arc::new(FontRegistry::new())).expect("render") else { panic!("not csv") };
+    assert_eq!(s.trim_start_matches('\u{feff}'), "\"say \"\"hi\"\", ok\",'=1+1\r\n");
+}

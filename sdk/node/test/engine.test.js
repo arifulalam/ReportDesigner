@@ -59,6 +59,14 @@ test('Excel and Word export produce Office packages', () => {
   e.close();
 });
 
+test('CSV export is text with a byte-order mark', () => {
+  const e = new ReportEngine();
+  const csv = e.renderCsv(invoice);
+  assert.equal(typeof csv, 'string');
+  assert.ok(csv.startsWith('\ufeff') && csv.includes('\r\n'));
+  e.close();
+});
+
 test('many renders do not leak or crash', () => {
   const e = new ReportEngine();
   for (let i = 0; i < 200; i++) e.renderHtml(invoice);

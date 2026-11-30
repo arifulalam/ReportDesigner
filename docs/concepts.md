@@ -65,6 +65,15 @@ whose own header starts the page is not doubled.
 footer, and the page ends after it; the next section starts a new page. Use it for totals on an invoice or a group footer that
 should sit at the foot of its page. Leave the section's `newPageBefore` off, since the page already ends after it.
 
+## CSV export
+
+`"format": "csv"` (Node `renderCsv`, Python `render_csv`, Java `renderCsv`, .NET `RenderCsv`, PHP `renderCsv`, Rust `render_csv`, WASM `renderCsv`)
+returns the report as a table in text. Rows and columns are rebuilt from the layout like the Excel export: texts that share a vertical position
+form a row, texts that share a left edge form a column, the page header appears once and page footers are left out. Numbers are written raw
+(`1234.5`, no thousands separator or currency symbol), dates as ISO-8601 (`2026-03-05`, or with the time when there is one), other text as
+displayed. The file is UTF-8 with a byte-order mark so Excel reads Bangla and other scripts, lines end in CRLF, and text that would run as a
+spreadsheet formula (starting with `=`, `+`, `@`, tab or CR) gets a leading apostrophe. Pictures, shapes and charts are not exported.
+
 ## Amounts in words
 
 `NumberToWords(n, language, major, minor)` spells a number out, for cheques and invoices: `{NumberToWords(Total, "en-in", "Taka", "Paisa")}`

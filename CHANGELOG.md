@@ -289,3 +289,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.13 — Amounts in words
 
 - New expression function `NumberToWords(n, language, major, minor)`: English, Indian English (lakh/crore) and Bangla, plain or as money ("… Taka and fifty Paisa"). TypeScript reference and Rust engine, 64 new conformance vectors, feature `format.number-to-words` implemented.
+
+## 0.5.14 — CSV export
+
+- New output format `csv` (`"format": "csv"`): the report as a table, numbers raw, dates ISO-8601, UTF-8 with byte-order mark, formula-safe. Rust core, C ABI (format 4), WASM `renderCsv`, and `renderCsv` / `render_csv` in the Node, Python, Java, .NET, PHP and Rust SDKs. Feature `export.csv` implemented; `export.xlsx` and `export.docx` manifest entries corrected to implemented.

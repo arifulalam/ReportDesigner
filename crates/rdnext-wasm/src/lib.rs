@@ -51,6 +51,13 @@ impl Engine {
         let req = with_format(request, "docx")?;
         match api::render(&req, self.fonts.clone()) { Ok(Output::Docx(p)) => Ok(p), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
     }
+
+    /// Render a request document to CSV text (UTF-8 with a byte-order mark).
+    #[wasm_bindgen(js_name = renderCsv)]
+    pub fn render_csv(&self, request: &str) -> Result<String, JsError> {
+        let req = with_format(request, "csv")?;
+        match api::render(&req, self.fonts.clone()) { Ok(Output::Csv(s)) => Ok(s), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
+    }
 }
 
 impl Default for Engine { fn default() -> Self { Self::new() } }

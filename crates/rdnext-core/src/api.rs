@@ -39,10 +39,10 @@ struct Request {
     grants: Vec<String>,
 }
 
-pub enum Output { Html(String), Pdf(Vec<u8>), Xlsx(Vec<u8>), Docx(Vec<u8>) }
+pub enum Output { Html(String), Pdf(Vec<u8>), Xlsx(Vec<u8>), Docx(Vec<u8>), Csv(String) }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Format { Html, Pdf, Xlsx, Docx }
+enum Format { Html, Pdf, Xlsx, Docx, Csv }
 
 fn parse(req: &str) -> Result<Request, String> { serde_json::from_str(req).map_err(|e| format!("bad request: {e}")) }
 
@@ -92,6 +92,7 @@ fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<Host
         Format::Html => render_html(&result).map(Output::Html).map_err(|e| e.0),
         Format::Xlsx => crate::export_xlsx::render_xlsx(&result).map(Output::Xlsx),
         Format::Docx => crate::export_docx::render_docx(&result).map(Output::Docx),
+        Format::Csv => crate::export_csv::render_csv(&result).map(Output::Csv),
     }
 }
 
@@ -102,7 +103,7 @@ pub fn render(req_json: &str, fonts: Arc<FontRegistry>) -> Result<Output, String
 pub fn render_with(req_json: &str, fonts: Arc<FontRegistry>, host: Option<HostData>) -> Result<Output, String> {
     let v: serde_json::Value = serde_json::from_str(req_json).map_err(|e| format!("bad request: {e}"))?;
     let format = match v.get("format").and_then(|f| f.as_str()) {
-        None | Some("html") => Format::Html, Some("pdf") => Format::Pdf, Some("xlsx") => Format::Xlsx, Some("docx") => Format::Docx,
+        None | Some("html") => Format::Html, Some("pdf") => Format::Pdf, Some("xlsx") => Format::Xlsx, Some("docx") => Format::Docx, Some("csv") => Format::Csv,
         Some(o) => return Err(format!("bad request: unknown format '{o}'")),
     };
     run(parse(req_json)?, format, fonts, host)
