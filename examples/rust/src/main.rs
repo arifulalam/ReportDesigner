@@ -17,7 +17,7 @@ fn main() -> Result<(), reportdesigner::Error> {
 
     let engine = Engine::new();
     fs::create_dir_all("out").expect("out dir");
-    let mut save = |name: &str, bytes: Vec<u8>| {
+    let save = |name: &str, bytes: Vec<u8>| {
         fs::write(format!("out/{name}"), &bytes).expect("write");
         println!("wrote out/{name} ({} bytes)", bytes.len());
     };
