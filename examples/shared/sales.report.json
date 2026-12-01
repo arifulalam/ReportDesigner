@@ -1,0 +1,474 @@
+{
+ "version": "1.0",
+ "name": "Sales Register — Q1",
+ "dataSource": "sales",
+ "dataSources": [
+  {
+   "name": "sales",
+   "type": "memory"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "MinAmount",
+   "type": "currency",
+   "defaultValue": 0,
+   "prompt": "Minimum invoice amount"
+  },
+  {
+   "name": "Region",
+   "type": "string",
+   "prompt": "Region filter (blank = all)"
+  }
+ ],
+ "filter": "{Amount} >= {?MinAmount} and ({?Region} == '' or {Region} == {?Region})",
+ "sort": [
+  {
+   "field": "InvoiceDate",
+   "direction": "asc"
+  }
+ ],
+ "pageSetup": {
+  "size": "A4",
+  "orientation": "portrait",
+  "margins": {
+   "top": 40,
+   "right": 36,
+   "bottom": 40,
+   "left": 36
+  }
+ },
+ "runningTotals": [
+  {
+   "name": "RunSum",
+   "value": "Amount",
+   "op": "sum"
+  }
+ ],
+ "sections": {
+  "reportHeader": {
+   "height": 64,
+   "bookmark": "Sales register",
+   "items": [
+    {
+     "type": "text",
+     "x": 0,
+     "y": 0,
+     "width": 420,
+     "height": 26,
+     "text": "{ReportName()}",
+     "style": {
+      "fontSize": 20,
+      "fontWeight": "bold",
+      "color": "#1a3260"
+     }
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 30,
+     "width": 520,
+     "height": 14,
+     "text": "Generated {FormatDate(Today(), 'yyyy-MM-dd')} · minimum amount {FormatNumber(?MinAmount, '#,##0.00')} · region: {?Region}",
+     "style": {
+      "fontSize": 9,
+      "color": "#666"
+     }
+    },
+    {
+     "type": "qrcode",
+     "x": 480,
+     "y": 0,
+     "width": 40,
+     "height": 40,
+     "value": "'https://github.com/arifulalam/ReportDesigner'",
+     "link": "https://github.com/arifulalam/ReportDesigner"
+    }
+   ]
+  },
+  "pageHeader": {
+   "height": 18,
+   "items": [
+    {
+     "type": "text",
+     "x": 0,
+     "y": 0,
+     "width": 70,
+     "height": 14,
+     "text": "Invoice #",
+     "style": {
+      "fontSize": 9,
+      "fontWeight": "bold",
+      "border": {
+       "bottom": {
+        "style": "solid",
+        "width": 1,
+        "color": "#333"
+       }
+      }
+     }
+    },
+    {
+     "type": "text",
+     "x": 75,
+     "y": 0,
+     "width": 65,
+     "height": 14,
+     "text": "Date",
+     "style": {
+      "fontSize": 9,
+      "fontWeight": "bold",
+      "border": {
+       "bottom": {
+        "style": "solid",
+        "width": 1,
+        "color": "#333"
+       }
+      }
+     }
+    },
+    {
+     "type": "text",
+     "x": 145,
+     "y": 0,
+     "width": 150,
+     "height": 14,
+     "text": "Customer",
+     "style": {
+      "fontSize": 9,
+      "fontWeight": "bold",
+      "border": {
+       "bottom": {
+        "style": "solid",
+        "width": 1,
+        "color": "#333"
+       }
+      }
+     }
+    },
+    {
+     "type": "text",
+     "x": 300,
+     "y": 0,
+     "width": 100,
+     "height": 14,
+     "text": "Amount",
+     "style": {
+      "horizontalAlign": "right",
+      "fontSize": 9,
+      "fontWeight": "bold",
+      "border": {
+       "bottom": {
+        "style": "solid",
+        "width": 1,
+        "color": "#333"
+       }
+      }
+     }
+    },
+    {
+     "type": "text",
+     "x": 410,
+     "y": 0,
+     "width": 110,
+     "height": 14,
+     "text": "Running total",
+     "style": {
+      "horizontalAlign": "right",
+      "fontSize": 9,
+      "fontWeight": "bold",
+      "border": {
+       "bottom": {
+        "style": "solid",
+        "width": 1,
+        "color": "#333"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "details": {
+   "height": 16,
+   "items": [
+    {
+     "type": "field",
+     "x": 0,
+     "y": 1,
+     "width": 70,
+     "height": 14,
+     "value": "{InvoiceNo}",
+     "style": {
+      "fontSize": 9,
+      "fontFamily": "monospace"
+     }
+    },
+    {
+     "type": "field",
+     "x": 75,
+     "y": 1,
+     "width": 65,
+     "height": 14,
+     "value": "{InvoiceDate}",
+     "style": {
+      "fontSize": 9,
+      "format": "yyyy-MM-dd"
+     }
+    },
+    {
+     "type": "field",
+     "x": 145,
+     "y": 1,
+     "width": 150,
+     "height": 14,
+     "value": "{Customer}",
+     "style": {
+      "fontSize": 9
+     }
+    },
+    {
+     "type": "field",
+     "x": 300,
+     "y": 1,
+     "width": 100,
+     "height": 14,
+     "value": "{Amount}",
+     "style": {
+      "fontSize": 9,
+      "horizontalAlign": "right",
+      "format": "#,##0.00"
+     },
+     "conditional": [
+      {
+       "expression": "{Amount} > 10000",
+       "style": {
+        "color": "#b00020",
+        "fontWeight": "bold"
+       }
+      }
+     ]
+    },
+    {
+     "type": "field",
+     "x": 410,
+     "y": 1,
+     "width": 110,
+     "height": 14,
+     "value": "RunningTotal('RunSum')",
+     "style": {
+      "fontSize": 9,
+      "horizontalAlign": "right",
+      "color": "#555",
+      "format": "#,##0.00"
+     }
+    }
+   ]
+  },
+  "pageFooter": {
+   "height": 18,
+   "items": [
+    {
+     "type": "line",
+     "x": 0,
+     "y": 2,
+     "width": 520,
+     "height": 1
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 4,
+     "width": 260,
+     "height": 12,
+     "text": "Sales register",
+     "style": {
+      "fontSize": 8,
+      "color": "#888"
+     }
+    },
+    {
+     "type": "text",
+     "x": 260,
+     "y": 4,
+     "width": 260,
+     "height": 12,
+     "text": "Page {PageNum()} of {TotalPages()}",
+     "style": {
+      "fontSize": 8,
+      "color": "#888",
+      "horizontalAlign": "right"
+     }
+    }
+   ]
+  },
+  "reportFooter": {
+   "height": 250,
+   "items": [
+    {
+     "type": "line",
+     "x": 0,
+     "y": 4,
+     "width": 520,
+     "height": 1
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 10,
+     "width": 300,
+     "height": 14,
+     "text": "Grand total ({Count()} invoices):",
+     "style": {
+      "fontSize": 10,
+      "fontWeight": "bold",
+      "horizontalAlign": "right"
+     }
+    },
+    {
+     "type": "field",
+     "x": 300,
+     "y": 10,
+     "width": 100,
+     "height": 14,
+     "value": "Sum(Amount)",
+     "style": {
+      "fontSize": 10,
+      "fontWeight": "bold",
+      "horizontalAlign": "right",
+      "format": "#,##0.00"
+     }
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 28,
+     "width": 520,
+     "height": 14,
+     "text": "In words: {NumberToWords(Sum(Amount), 'en', 'Dollars', 'Cents')}",
+     "style": {
+      "fontSize": 9,
+      "color": "#333"
+     }
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 42,
+     "width": 520,
+     "height": 14,
+     "text": "In words (lakh/crore): {NumberToWords(Sum(Amount), 'en-in', 'Taka', 'Paisa')}",
+     "style": {
+      "fontSize": 9,
+      "color": "#333"
+     }
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 58,
+     "width": 520,
+     "height": 12,
+     "text": "Largest {FormatNumber(Max(Amount), '#,##0.00')} · average {FormatNumber(Avg(Amount), '#,##0.00')} · customers {DistinctCount(Customer)}",
+     "style": {
+      "fontSize": 8,
+      "color": "#666"
+     }
+    },
+    {
+     "type": "chart",
+     "chartType": "bar",
+     "x": 0,
+     "y": 80,
+     "width": 250,
+     "height": 160,
+     "categoryField": "Region",
+     "valueExpression": "Sum(Amount)",
+     "title": "Sales by region"
+    },
+    {
+     "type": "chart",
+     "chartType": "donut",
+     "x": 270,
+     "y": 80,
+     "width": 250,
+     "height": 160,
+     "categoryField": "Region",
+     "valueExpression": "Sum(Amount)",
+     "title": "Share"
+    }
+   ]
+  }
+ },
+ "groups": [
+  {
+   "name": "Region",
+   "field": "Region",
+   "sort": "asc",
+   "repeatHeader": true,
+   "header": {
+    "height": 22,
+    "bookmark": "{Groups.Region}",
+    "style": {
+     "backgroundColor": "#e8ecf7",
+     "padding": 4
+    },
+    "items": [
+     {
+      "type": "text",
+      "x": 0,
+      "y": 3,
+      "width": 400,
+      "height": 16,
+      "text": "Region: {Groups.Region}  ({Count()} invoices)",
+      "style": {
+       "fontSize": 11,
+       "fontWeight": "bold",
+       "color": "#1a3260"
+      }
+     }
+    ]
+   },
+   "footer": {
+    "height": 20,
+    "style": {
+     "border": {
+      "top": {
+       "style": "solid",
+       "width": 1,
+       "color": "#8fa3cc"
+      }
+     }
+    },
+    "items": [
+     {
+      "type": "text",
+      "x": 0,
+      "y": 4,
+      "width": 300,
+      "height": 12,
+      "text": "Subtotal {Groups.Region}",
+      "style": {
+       "fontSize": 9,
+       "fontWeight": "bold",
+       "horizontalAlign": "right"
+      }
+     },
+     {
+      "type": "field",
+      "x": 300,
+      "y": 4,
+      "width": 100,
+      "height": 14,
+      "value": "Sum(Amount)",
+      "style": {
+       "fontSize": 9,
+       "fontWeight": "bold",
+       "horizontalAlign": "right",
+       "format": "#,##0.00"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

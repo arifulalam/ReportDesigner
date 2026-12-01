@@ -18,9 +18,17 @@ fn quote(s: &str) -> String {
     } else { guarded }
 }
 
+/// at most ten decimals, trailing zeros dropped: a running sum shows 43279.24, not 43279.240000000005
+fn plain_number(n: f64) -> String {
+    if !n.is_finite() || n.abs() >= 1e15 { return format!("{n}"); }
+    let s = format!("{n:.10}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s == "-0" { "0".to_string() } else { s.to_string() }
+}
+
 fn cell(t: &SText) -> String {
     match &t.raw {
-        Raw::Num(n) => format!("{n}"),
+        Raw::Num(n) => plain_number(*n),
         Raw::Date(ms) => {
             if ms.rem_euclid(86_400_000.0) == 0.0 { dates::iso_string(*ms).chars().take(10).collect() } else { dates::iso_string(*ms) }
         }

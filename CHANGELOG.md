@@ -301,3 +301,8 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 ## 0.5.16 — Waterfall, heat map and treemap charts
 
 - `chartType` `waterfall`, `heatmap` and `treemap` now draw real vector charts in HTML and PDF (they were placeholders). TypeScript reference and Rust engine, conformance case `charts-waterfall-heatmap-treemap`, features `chart.waterfall`, `chart.heatmap` and `chart.treemap` implemented, designer chart type list.
+
+## Unreleased
+
+- `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.
+- CSV export: numbers are written with at most ten decimals, so running sums read `43279.24` instead of `43279.240000000005`.

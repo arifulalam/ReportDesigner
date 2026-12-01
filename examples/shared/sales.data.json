@@ -1,0 +1,254 @@
+[
+ {
+  "InvoiceNo": "INV-1007",
+  "InvoiceDate": "2026-01-04",
+  "Customer": "Indigo Labs",
+  "Region": "East",
+  "Amount": 13280.06
+ },
+ {
+  "InvoiceNo": "INV-1009",
+  "InvoiceDate": "2026-01-19",
+  "Customer": "Globex Ltd",
+  "Region": "East",
+  "Amount": 8321.92
+ },
+ {
+  "InvoiceNo": "INV-1008",
+  "InvoiceDate": "2026-01-21",
+  "Customer": "Indigo Labs",
+  "Region": "East",
+  "Amount": 8287.06
+ },
+ {
+  "InvoiceNo": "INV-1020",
+  "InvoiceDate": "2026-02-10",
+  "Customer": "Harbor Trading",
+  "Region": "East",
+  "Amount": 3703.44
+ },
+ {
+  "InvoiceNo": "INV-1019",
+  "InvoiceDate": "2026-02-19",
+  "Customer": "Harbor Trading",
+  "Region": "East",
+  "Amount": 12951.15
+ },
+ {
+  "InvoiceNo": "INV-1021",
+  "InvoiceDate": "2026-02-23",
+  "Customer": "Globex Ltd",
+  "Region": "East",
+  "Amount": 10983.67
+ },
+ {
+  "InvoiceNo": "INV-1033",
+  "InvoiceDate": "2026-03-02",
+  "Customer": "Globex Ltd",
+  "Region": "East",
+  "Amount": 10316.88
+ },
+ {
+  "InvoiceNo": "INV-1031",
+  "InvoiceDate": "2026-03-03",
+  "Customer": "Harbor Trading",
+  "Region": "East",
+  "Amount": 11807.56
+ },
+ {
+  "InvoiceNo": "INV-1032",
+  "InvoiceDate": "2026-03-16",
+  "Customer": "Harbor Trading",
+  "Region": "East",
+  "Amount": 9849.48
+ },
+ {
+  "InvoiceNo": "INV-1002",
+  "InvoiceDate": "2026-01-03",
+  "Customer": "Acme Corp",
+  "Region": "North",
+  "Amount": 11551.46
+ },
+ {
+  "InvoiceNo": "INV-1001",
+  "InvoiceDate": "2026-01-05",
+  "Customer": "Brightside Ltd",
+  "Region": "North",
+  "Amount": 5709.08
+ },
+ {
+  "InvoiceNo": "INV-1003",
+  "InvoiceDate": "2026-01-12",
+  "Customer": "Acme Corp",
+  "Region": "North",
+  "Amount": 8284.2
+ },
+ {
+  "InvoiceNo": "INV-1015",
+  "InvoiceDate": "2026-02-12",
+  "Customer": "Acme Corp",
+  "Region": "North",
+  "Amount": 1634.8
+ },
+ {
+  "InvoiceNo": "INV-1014",
+  "InvoiceDate": "2026-02-19",
+  "Customer": "Acme Corp",
+  "Region": "North",
+  "Amount": 8125.5
+ },
+ {
+  "InvoiceNo": "INV-1013",
+  "InvoiceDate": "2026-02-27",
+  "Customer": "Cobalt Works",
+  "Region": "North",
+  "Amount": 9643.44
+ },
+ {
+  "InvoiceNo": "INV-1027",
+  "InvoiceDate": "2026-03-02",
+  "Customer": "Brightside Ltd",
+  "Region": "North",
+  "Amount": 13479.66
+ },
+ {
+  "InvoiceNo": "INV-1026",
+  "InvoiceDate": "2026-03-05",
+  "Customer": "Brightside Ltd",
+  "Region": "North",
+  "Amount": 13085.8
+ },
+ {
+  "InvoiceNo": "INV-1025",
+  "InvoiceDate": "2026-03-17",
+  "Customer": "Acme Corp",
+  "Region": "North",
+  "Amount": 6028.28
+ },
+ {
+  "InvoiceNo": "INV-1004",
+  "InvoiceDate": "2026-01-07",
+  "Customer": "Fjord Marine",
+  "Region": "South",
+  "Amount": 813.69
+ },
+ {
+  "InvoiceNo": "INV-1005",
+  "InvoiceDate": "2026-01-14",
+  "Customer": "Evergreen Co",
+  "Region": "South",
+  "Amount": 1257.02
+ },
+ {
+  "InvoiceNo": "INV-1006",
+  "InvoiceDate": "2026-01-18",
+  "Customer": "Delta Foods",
+  "Region": "South",
+  "Amount": 6115.91
+ },
+ {
+  "InvoiceNo": "INV-1016",
+  "InvoiceDate": "2026-02-03",
+  "Customer": "Fjord Marine",
+  "Region": "South",
+  "Amount": 8031.85
+ },
+ {
+  "InvoiceNo": "INV-1017",
+  "InvoiceDate": "2026-02-07",
+  "Customer": "Fjord Marine",
+  "Region": "South",
+  "Amount": 7100.88
+ },
+ {
+  "InvoiceNo": "INV-1018",
+  "InvoiceDate": "2026-02-14",
+  "Customer": "Fjord Marine",
+  "Region": "South",
+  "Amount": 10948.03
+ },
+ {
+  "InvoiceNo": "INV-1029",
+  "InvoiceDate": "2026-03-11",
+  "Customer": "Evergreen Co",
+  "Region": "South",
+  "Amount": 9825.55
+ },
+ {
+  "InvoiceNo": "INV-1030",
+  "InvoiceDate": "2026-03-16",
+  "Customer": "Fjord Marine",
+  "Region": "South",
+  "Amount": 8244.56
+ },
+ {
+  "InvoiceNo": "INV-1028",
+  "InvoiceDate": "2026-03-25",
+  "Customer": "Delta Foods",
+  "Region": "South",
+  "Amount": 7945.64
+ },
+ {
+  "InvoiceNo": "INV-1012",
+  "InvoiceDate": "2026-01-04",
+  "Customer": "Lumen Studio",
+  "Region": "West",
+  "Amount": 8121.52
+ },
+ {
+  "InvoiceNo": "INV-1010",
+  "InvoiceDate": "2026-01-08",
+  "Customer": "Juniper Tools",
+  "Region": "West",
+  "Amount": 938.18
+ },
+ {
+  "InvoiceNo": "INV-1011",
+  "InvoiceDate": "2026-01-10",
+  "Customer": "Juniper Tools",
+  "Region": "West",
+  "Amount": 6042.2
+ },
+ {
+  "InvoiceNo": "INV-1023",
+  "InvoiceDate": "2026-02-11",
+  "Customer": "Keystone Bank",
+  "Region": "West",
+  "Amount": 10293.4
+ },
+ {
+  "InvoiceNo": "INV-1022",
+  "InvoiceDate": "2026-02-19",
+  "Customer": "Juniper Tools",
+  "Region": "West",
+  "Amount": 4413.41
+ },
+ {
+  "InvoiceNo": "INV-1024",
+  "InvoiceDate": "2026-02-20",
+  "Customer": "Keystone Bank",
+  "Region": "West",
+  "Amount": 13728.4
+ },
+ {
+  "InvoiceNo": "INV-1036",
+  "InvoiceDate": "2026-03-13",
+  "Customer": "Lumen Studio",
+  "Region": "West",
+  "Amount": 12452.45
+ },
+ {
+  "InvoiceNo": "INV-1034",
+  "InvoiceDate": "2026-03-21",
+  "Customer": "Keystone Bank",
+  "Region": "West",
+  "Amount": 8217.86
+ },
+ {
+  "InvoiceNo": "INV-1035",
+  "InvoiceDate": "2026-03-27",
+  "Customer": "Lumen Studio",
+  "Region": "West",
+  "Amount": 6405.28
+ }
+]

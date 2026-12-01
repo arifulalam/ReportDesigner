@@ -156,3 +156,12 @@ fn csv_quotes_fields_and_defuses_formulas() {
     let Output::Csv(s) = render(req, Arc::new(FontRegistry::new())).expect("render") else { panic!("not csv") };
     assert_eq!(s.trim_start_matches('\u{feff}'), "\"say \"\"hi\"\", ok\",'=1+1\r\n");
 }
+
+#[test]
+fn csv_numbers_drop_float_noise() {
+    let req = r##"{"report":{"version":"1.0","name":"T","dataSource":"d","dataSources":[{"name":"d","type":"memory"}],
+ "sections":{"details":{"height":16,"items":[{"type":"field","x":0,"y":0,"width":80,"height":14,"value":"{A}"}]}}},
+ "data":{"d":[{"A":43279.240000000005},{"A":-0.0},{"A":100},{"A":0.1}]},"format":"csv"}"##;
+    let Output::Csv(s) = render(req, Arc::new(FontRegistry::new())).expect("render") else { panic!("not csv") };
+    assert_eq!(s.trim_start_matches('\u{feff}'), "43279.24\r\n0\r\n100\r\n0.1\r\n");
+}

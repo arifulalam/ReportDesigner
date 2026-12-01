@@ -1,0 +1,8 @@
+{
+  "name": "example/reportdesigner-php-example",
+  "require": {
+    "php": ">=8.0",
+    "ext-ffi": "*",
+    "reportdesigner/reportdesigner": "0.6.0"
+  }
+}
