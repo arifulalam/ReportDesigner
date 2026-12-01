@@ -15,7 +15,7 @@
  */
 
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
-import type { PageSetup } from './schema.ts';
+import type { PageSetup, Section } from './schema.ts';
 import { evaluate, type EvalContext } from './expression.ts';
 import { pageMetrics } from './draw.ts';
 
@@ -143,9 +143,14 @@ export function paginate(result: LayoutResult): PaginateResult {
   // pull out repeating sections from the band stream (they were emitted once at top)
   const headerDef = def.sections.pageHeader;
   const footerDef = def.sections.pageFooter;
-  const headerH = headerDef?.underlayFollowing ? 0 : headerDef?.height ?? 0;
-  const footerH = footerDef?.underlayFollowing ? 0 : footerDef?.height ?? 0;
-  const usable = contentH - headerH - footerH;
+  // variants: the first physical page and even pages may carry their own header/footer (first wins; a missing variant falls back to the plain one)
+  const pick = (first: Section | undefined, even: Section | undefined, plain: Section | undefined, n: number) =>
+    (n === 1 ? first : undefined) ?? (n % 2 === 0 ? even : undefined) ?? plain;
+  const headerAt = (n: number) => pick(def.sections.firstPageHeader, def.sections.evenPageHeader, headerDef, n);
+  const footerAt = (n: number) => pick(def.sections.firstPageFooter, def.sections.evenPageFooter, footerDef, n);
+  const reserve = (s: Section | undefined) => (s?.underlayFollowing ? 0 : s?.height ?? 0);
+  /** room for content on the page being filled (its number is the count of finished pages + 1) */
+  const usableAt = (n: number) => contentH - reserve(headerAt(n)) - reserve(footerAt(n));
 
   // content bands: strip the original pageHeader/pageFooter emissions
   const content: Band[] = result.bands.filter(b => b.type !== 'pageHeader' && b.type !== 'pageFooter');
@@ -223,7 +228,7 @@ export function paginate(result: LayoutResult): PaginateResult {
       let idx = 0;
       while (idx < unit.length) {
         if (!current.length && pages.length) fillRepeats(unit[idx]);
-        const avail = usable - used;
+        const avail = usableAt(pages.length + 1) - used;
         if (placed > 0 && heights.get(unit[idx])! > avail) { flush(); continue; }
         const block: Band[][] = [];
         let blockH = 0;
@@ -247,7 +252,7 @@ export function paginate(result: LayoutResult): PaginateResult {
     const pair = mustPairWithNext(b) ? (unitH[i + 1] ?? 0) : 0;
     const needed = h + pair;
 
-    if (used + needed > usable && current.length) flush();
+    if (used + needed > usableAt(pages.length + 1) && current.length) flush();
 
     if (!current.length && pages.length) fillRepeats(b);
 
@@ -256,7 +261,7 @@ export function paginate(result: LayoutResult): PaginateResult {
     if (b.type === 'groupHeader') open = [...open.filter(x => (x.groupLevel ?? 0) < (b.groupLevel ?? 0)), b];
     else if (b.type === 'groupFooter') open = open.filter(x => (x.groupLevel ?? 0) < (b.groupLevel ?? 0));
 
-    if (b.section.printAtBottom) { gap = Math.max(0, usable - used); flush(); continue; }
+    if (b.section.printAtBottom) { gap = Math.max(0, usableAt(pages.length + 1) - used); flush(); continue; }
     if (b.section.newPageAfter) flush();
   }
   flush();
@@ -274,13 +279,14 @@ export function paginate(result: LayoutResult): PaginateResult {
   });
 
   for (const page of pages) {
-    if (headerDef) {
+    const hd = headerAt(page.number), fd = footerAt(page.number);
+    if (hd) {
       const ctx = numberingCtx(result, page.pageNum!, page.pageTotal!);
-      page.pageHeader = { type: 'pageHeader', section: headerDef, ctx, items: rematerialize(headerDef, ctx) };
+      page.pageHeader = { type: 'pageHeader', section: hd, ctx, items: rematerialize(hd, ctx) };
     }
-    if (footerDef) {
+    if (fd) {
       const ctx = numberingCtx(result, page.pageNum!, page.pageTotal!);
-      page.pageFooter = { type: 'pageFooter', section: footerDef, ctx, items: rematerialize(footerDef, ctx) };
+      page.pageFooter = { type: 'pageFooter', section: fd, ctx, items: rematerialize(fd, ctx) };
     }
   }
 

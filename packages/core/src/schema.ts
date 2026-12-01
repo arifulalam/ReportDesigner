@@ -247,6 +247,8 @@ export interface PageSetup {
   margins?: { top: number; right: number; bottom: number; left: number }; // pt
   /** newspaper / label-sheet columns: consecutive details bands are packed side by side, left to right, then down */
   columns?: { count: number; gap?: number; direction?: 'across' | 'down' };
+  /** duplex/book printing: on even pages the left and right margins swap (HTML and PDF) */
+  mirrorMargins?: boolean;
 }
 
 export interface SortDef { field: string; direction?: 'asc' | 'desc'; }
@@ -265,6 +267,11 @@ export interface ReportDef {
     pageHeader?: Section;
     reportFooter?: Section;
     pageFooter?: Section;
+    /** page-header/footer variants: the first physical page, and even physical pages (odd pages use pageHeader/pageFooter); an empty section prints nothing */
+    firstPageHeader?: Section;
+    firstPageFooter?: Section;
+    evenPageHeader?: Section;
+    evenPageFooter?: Section;
     details: Section;
   };
 

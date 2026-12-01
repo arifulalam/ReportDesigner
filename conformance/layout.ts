@@ -348,6 +348,37 @@ cases.push({
   memoryData: { d: [['East', 'a'], ['East', 'b'], ['Ünïcode', 'c'], ['North', 'd'], ['North', 'e'], ['West', 'f']].map(([Region, Name]) => ({ Region, Name })) },
 });
 cases.push({
+  name: 'page-variants',
+  report: {
+    version: '1.0', name: 'Variants', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 20, bottom: 40, left: 50 }, mirrorMargins: true },
+    sections: {
+      pageHeader: { height: 20, items: [t('Odd header {PageNum()}')] },
+      firstPageHeader: { height: 90, items: [t('LETTERHEAD', 0, { height: 40, style: { fontSize: 30 } })] },
+      evenPageHeader: { height: 36, items: [t('Even header {PageNum()} of {TotalPages()}')] },
+      pageFooter: { height: 18, items: [t('Odd footer {PageNum()}')] },
+      firstPageFooter: { height: 0, items: [] },
+      evenPageFooter: { height: 30, items: [t('Even footer {PageNum()}')] },
+      details: { height: 16, items: [f('Name'), f('N', 100)] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: Array.from({ length: 140 }, (_, i) => ({ N: i, Name: 'row' + i })) },
+});
+cases.push({
+  name: 'page-variants-only-even',
+  report: {
+    version: '1.0', name: 'Variants 2', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'Letter', orientation: 'landscape', columns: { count: 2, gap: 10 } },
+    sections: {
+      pageHeader: { height: 24, items: [t('Plain {PageNum()}')] },
+      evenPageHeader: { height: 12, items: [t('E')] },
+      firstPageFooter: { height: 40, items: [t('First footer')] },
+      details: { height: 16, items: [f('Name')] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: Array.from({ length: 150 }, (_, i) => ({ N: i, Name: 'row' + i })) },
+});
+cases.push({
   name: 'underlay',
   report: {
     version: '1.0', name: 'Underlay', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

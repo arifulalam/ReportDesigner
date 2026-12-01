@@ -1,7 +1,7 @@
 //! HTML renderer (port of render-html.ts). Output must match the TypeScript renderer byte for byte.
 use crate::barcode;
 use crate::charts::{chart_svg, crosstab_html, esc, esc_value};
-use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text};
+use crate::draw::{field_display_text, merged_style, page_metrics, text_display_text, PageMetrics};
 use crate::expression::{evaluate, EvalError};
 use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
 use crate::paginate::{column_spec, is_underlay, page_units, paginate, ColumnSpec, Page};
@@ -160,7 +160,7 @@ fn band_html_x(result: &LayoutResult, band: &Band, page_width: f64, no_shrink: b
     Ok(format!("    <div class=\"rdn-underlay {}\" style=\"position:relative;flex:none;height:0;width:{}pt;z-index:-1\">\n      <div style=\"position:absolute;left:0;{edge}\">\n{html}\n      </div>\n    </div>", band_class(band.kind), n(page_width)))
 }
 
-fn page_html(result: &LayoutResult, page: &Page, content_w: f64, cols: &ColumnSpec) -> R<String> {
+fn page_html(result: &LayoutResult, page: &Page, content_w: f64, cols: &ColumnSpec, mirror: Option<&PageMetrics>) -> R<String> {
     let mut parts: Vec<String> = vec![];
     if let Some(h) = &page.page_header { parts.push(band_html(result, h, content_w)?); }
     let rows = page_units(page);
@@ -180,7 +180,11 @@ fn page_html(result: &LayoutResult, page: &Page, content_w: f64, cols: &ColumnSp
     let has_underlay = page.bands.iter().any(|&i| is_underlay(result, &result.bands[i]))
         || page.page_header.as_ref().is_some_and(|b| is_underlay(result, b))
         || page.page_footer.as_ref().is_some_and(|b| is_underlay(result, b));
-    let style = if has_underlay { " style=\"isolation:isolate\"" } else { "" };
+    // mirrored margins: on even pages the inner and outer margins trade places
+    let mut styles: Vec<String> = vec![];
+    if let Some(m) = mirror.filter(|_| page.number.is_multiple_of(2)) { styles.push(format!("padding:{}pt {}pt {}pt {}pt", n(m.margin_top), n(m.margin_left), n(m.margin_bottom), n(m.margin_right))); }
+    if has_underlay { styles.push("isolation:isolate".to_string()); }
+    let style = if styles.is_empty() { String::new() } else { format!(" style=\"{}\"", styles.join(";")) };
     Ok(format!("  <div class=\"rdn-page\" data-page=\"{}\"{style}>\n{}\n  </div>", page.number, parts.join("\n")))
 }
 
@@ -188,7 +192,7 @@ pub fn render_html(result: &LayoutResult) -> R<String> {
     let m = page_metrics(&result.def);
     let pg = paginate(result);
     let cols = column_spec(&result.def, m.content_width);
-    let pages = pg.pages.iter().map(|p| page_html(result, p, m.content_width, &cols)).collect::<R<Vec<_>>>()?.join("\n");
+    let pages = pg.pages.iter().map(|p| page_html(result, p, m.content_width, &cols, if result.def.page_setup.as_ref().and_then(|p| p.mirror_margins) == Some(true) { Some(&m) } else { None })).collect::<R<Vec<_>>>()?.join("\n");
     let title = esc(result.def.name.as_deref().unwrap_or("Report"));
     Ok(format!("<!DOCTYPE html>
 <html><head><meta charset=\"utf-8\">

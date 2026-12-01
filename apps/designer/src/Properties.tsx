@@ -1,7 +1,7 @@
 import { Fragment, type Dispatch } from 'react';
 import type { Item, ReportDef, Style } from '@rdnext/core';
 import {
-  addGroup, align, deleteItems, distribute, duplicateItems, findItem, getSection, removeGroup, removeSection, reorder, sectionLabel, setConditional, setItemRect,
+  addGroup, align, deleteItems, distribute, duplicateItems, findItem, getSection, removeGroup, removeSection, reorder, sectionLabel, setConditional, setItemRect, setPageVariants,
   setPageSetup, setReportProps, setSectionProps, updateGroup, updateItem, validate, type AlignMode, type FieldInfo, type ItemRef, type SectionPath,
 } from '@rdnext/designer-model';
 import { emptyReport, type Action, type DocState } from './state.ts';
@@ -249,6 +249,9 @@ function ReportProps({ s, dispatch, fields }: P) {
         <Row label="Columns"><Num testid="p-cols" value={ps.columns?.count ?? 1} min={1} onChange={(v) => pset({ columns: v > 1 ? { ...ps.columns, count: Math.floor(v) } : undefined }, 'cols')} /></Row>
         {(ps.columns?.count ?? 1) > 1 && <Row label="Fill order"><Pick testid="p-coldir" value={ps.columns?.direction ?? 'across'} options={['across', 'down']} onChange={(v) => pset({ columns: { ...ps.columns!, direction: v === 'down' ? 'down' : undefined } }, 'coldir')} /></Row>}
         {(ps.columns?.count ?? 1) > 1 && <Row label="Column gap"><Num testid="p-colgap" value={ps.columns?.gap ?? 0} min={0} onChange={(v) => pset({ columns: { ...ps.columns!, gap: v > 0 ? v : undefined } }, 'colgap')} /></Row>}
+        <Row label="Different first page"><Check testid="p-firstpage" value={!!def.sections.firstPageHeader || !!def.sections.firstPageFooter} onChange={(v) => edit(dispatch, (d) => setPageVariants(d, 'first', v))} /></Row>
+        <Row label="Different even pages"><Check testid="p-evenpage" value={!!def.sections.evenPageHeader || !!def.sections.evenPageFooter} onChange={(v) => edit(dispatch, (d) => setPageVariants(d, 'even', v))} /></Row>
+        <Row label="Mirror margins"><Check testid="p-mirror" value={ps.mirrorMargins} onChange={(v) => pset({ mirrorMargins: v || undefined }, 'mirror')} /></Row>
         <div className="grid4">
           {(['top', 'right', 'bottom', 'left'] as const).map((k) => <Row key={k} label={k[0]!.toUpperCase()}><Num value={m[k]} min={0} onChange={(v) => pset({ margins: { ...m, [k]: v } }, 'm' + k)} /></Row>)}
         </div>

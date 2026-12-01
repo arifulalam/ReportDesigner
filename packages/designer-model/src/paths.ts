@@ -3,6 +3,7 @@ import type { Item, ReportDef, Section } from '@rdnext/core';
 /** Where a section lives in the report. Group sections are addressed by index: "group:0:header". */
 export type SectionPath =
   | 'reportHeader' | 'pageHeader' | 'details' | 'pageFooter' | 'reportFooter'
+  | 'firstPageHeader' | 'firstPageFooter' | 'evenPageHeader' | 'evenPageFooter'
   | `group:${number}:header` | `group:${number}:footer`;
 
 export const FIXED_PATHS = ['reportHeader', 'pageHeader', 'details', 'pageFooter', 'reportFooter'] as const;
@@ -11,16 +12,21 @@ export const FIXED_PATHS = ['reportHeader', 'pageHeader', 'details', 'pageFooter
 export function sectionOrder(def: ReportDef): SectionPath[] {
   const n = def.groups?.length ?? 0;
   const out: SectionPath[] = ['reportHeader', 'pageHeader'];
+  // page-header/footer variants are listed next to their plain section, once they exist
+  if (def.sections.firstPageHeader) out.push('firstPageHeader');
+  if (def.sections.evenPageHeader) out.push('evenPageHeader');
   for (let i = 0; i < n; i++) out.push(`group:${i}:header`);
   out.push('details');
   for (let i = n - 1; i >= 0; i--) out.push(`group:${i}:footer`);
   out.push('reportFooter', 'pageFooter');
+  if (def.sections.firstPageFooter) out.push('firstPageFooter');
+  if (def.sections.evenPageFooter) out.push('evenPageFooter');
   return out;
 }
 
 export function sectionLabel(def: ReportDef, p: SectionPath): string {
   const m = /^group:(\d+):(header|footer)$/.exec(p);
-  if (!m) return { reportHeader: 'Report Header', pageHeader: 'Page Header', details: 'Details', pageFooter: 'Page Footer', reportFooter: 'Report Footer' }[p as string]!;
+  if (!m) return { reportHeader: 'Report Header', pageHeader: 'Page Header', details: 'Details', pageFooter: 'Page Footer', reportFooter: 'Report Footer', firstPageHeader: 'First Page Header', firstPageFooter: 'First Page Footer', evenPageHeader: 'Even Page Header', evenPageFooter: 'Even Page Footer' }[p as string]!;
   const g = def.groups?.[Number(m[1])];
   return `Group ${m[2] === 'header' ? 'Header' : 'Footer'} · ${g?.name ?? g?.field ?? Number(m[1]) + 1}`;
 }

@@ -265,6 +265,7 @@ pub struct Interval {
 pub struct Margins { pub top: f64, pub right: f64, pub bottom: f64, pub left: f64 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct PageSetup {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub size: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub width: Option<f64>,
@@ -272,6 +273,7 @@ pub struct PageSetup {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub orientation: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub margins: Option<Margins>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub columns: Option<Columns>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub mirror_margins: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -287,6 +289,10 @@ pub struct Sections {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub page_header: Option<Section>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub report_footer: Option<Section>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub page_footer: Option<Section>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub first_page_header: Option<Section>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub first_page_footer: Option<Section>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub even_page_header: Option<Section>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub even_page_footer: Option<Section>,
     pub details: Section,
 }
 

@@ -314,6 +314,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - `chartType: "scatter"` and `"histogram"` are drawn (HTML and PDF, identical in the Rust engine); Designer chart-type list updated. Gantt and Sankey remain placeholders.
 - Rust: JSON numbers are now parsed exactly (`serde_json` `float_roundtrip`), so a value such as `192.89999999999998` in request data prints as in JavaScript instead of `192.9`.
 
+## 0.5.19 — Page variants
+
+- New sections `firstPageHeader`, `firstPageFooter`, `evenPageHeader`, `evenPageFooter` and `pageSetup.mirrorMargins`; each page reserves only the room its own header and footer need (TypeScript and Rust, HTML and PDF identical). Feature `layout.page-variants` is implemented.
+- Designer: *Page → Different first page / Different even pages / Mirror margins*; the variant bands appear next to the plain ones and can be edited or removed.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

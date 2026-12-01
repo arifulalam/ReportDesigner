@@ -115,10 +115,21 @@ fn numbering_ctx(result: &LayoutResult, page: usize, total: usize) -> crate::exp
 
 pub fn paginate(result: &LayoutResult) -> Paginated {
     let m = page_metrics(&result.def);
-    let header_def = result.def.sections.page_header.as_ref();
-    let footer_def = result.def.sections.page_footer.as_ref();
-    let reserved = |s: Option<&crate::schema::Section>| s.filter(|s| s.underlay_following != Some(true)).and_then(|s| s.height).unwrap_or(0.0);
-    let usable = m.content_height - reserved(header_def) - reserved(footer_def);
+    let sec = &result.def.sections;
+    // variants: the first physical page and even pages may carry their own header/footer (first wins; a missing variant falls back to the plain one)
+    let header_at = |n: usize| -> Option<(SectionRef, &crate::schema::Section)> {
+        if n == 1 { if let Some(s) = &sec.first_page_header { return Some((SectionRef::FirstPageHeader, s)); } }
+        if n.is_multiple_of(2) { if let Some(s) = &sec.even_page_header { return Some((SectionRef::EvenPageHeader, s)); } }
+        sec.page_header.as_ref().map(|s| (SectionRef::PageHeader, s))
+    };
+    let footer_at = |n: usize| -> Option<(SectionRef, &crate::schema::Section)> {
+        if n == 1 { if let Some(s) = &sec.first_page_footer { return Some((SectionRef::FirstPageFooter, s)); } }
+        if n.is_multiple_of(2) { if let Some(s) = &sec.even_page_footer { return Some((SectionRef::EvenPageFooter, s)); } }
+        sec.page_footer.as_ref().map(|s| (SectionRef::PageFooter, s))
+    };
+    let reserved = |s: Option<(SectionRef, &crate::schema::Section)>| s.map(|(_, s)| s).filter(|s| s.underlay_following != Some(true)).and_then(|s| s.height).unwrap_or(0.0);
+    // room for content on the page being filled (its number is the count of finished pages + 1)
+    let usable_at = |n: usize| m.content_height - reserved(header_at(n)) - reserved(footer_at(n));
 
     let content: Vec<usize> = result.bands.iter().enumerate().filter(|(_, b)| !matches!(b.kind, BandType::PageHeader | BandType::PageFooter)).map(|(i, _)| i).collect();
     let heights: Vec<f64> = content.iter().map(|&i| if is_underlay(result, &result.bands[i]) { 0.0 } else { estimate_band_height(result, &result.bands[i]) }).collect();
@@ -197,7 +208,7 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
             let mut idx = 0;
             while idx < unit.bands.len() {
                 if f.current.is_empty() && !f.pages.is_empty() { fill_repeats(&mut f, &open, &result.bands[content[unit.bands[idx]]]); }
-                let avail = usable - f.used;
+                let avail = usable_at(f.pages.len() + 1) - f.used;
                 if f.placed > 0 && heights[unit.bands[idx]] > avail { f.flush(); continue; }
                 let mut block: Vec<Vec<usize>> = vec![];
                 let mut block_h = 0.0_f64;
@@ -221,7 +232,7 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
         }
 
         let pair = if must_pair(b) { unit_h.get(ui + 1).copied().unwrap_or(0.0) } else { 0.0 };
-        if f.used + (h + pair) > usable && !f.current.is_empty() { f.flush(); }
+        if f.used + (h + pair) > usable_at(f.pages.len() + 1) && !f.current.is_empty() { f.flush(); }
         if f.current.is_empty() && !f.pages.is_empty() { fill_repeats(&mut f, &open, b); }
         if resets_here { f.resets = true; }
         let columns: Vec<Vec<usize>> = unit.bands.iter().map(|&k| vec![content[k]]).collect();
@@ -231,7 +242,7 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
             BandType::GroupFooter => { let l = b.group_level.unwrap_or(0); open.retain(|&(x, _)| x < l); }
             _ => {}
         }
-        if section.is_some_and(|s| s.print_at_bottom == Some(true)) { f.gap = (usable - f.used).max(0.0); f.flush(); continue; }
+        if section.is_some_and(|s| s.print_at_bottom == Some(true)) { f.gap = (usable_at(f.pages.len() + 1) - f.used).max(0.0); f.flush(); continue; }
         if section.is_some_and(|s| s.new_page_after == Some(true)) { f.flush(); }
     }
     f.flush();
@@ -245,14 +256,14 @@ pub fn paginate(result: &LayoutResult) -> Paginated {
         for (k2, page) in pages[st..end].iter_mut().enumerate() { page.page_num = k2 + 1; page.page_total = end - st; }
     }
     for page in pages.iter_mut() {
-        let mk = |kind: BandType, sref: SectionRef, def: Option<&crate::schema::Section>| -> Option<Band> {
-            let section = def?;
+        let mk = |kind: BandType, def: Option<(SectionRef, &crate::schema::Section)>| -> Option<Band> {
+            let (sref, section) = def?;
             let ctx = numbering_ctx(result, page.page_num, page.page_total);
             let items = (0..section.items.len()).map(|index| MaterializedItem { index, ctx: ctx.clone(), sub: None }).collect();
             Some(Band { kind, section: sref, group_name: None, group_value: None, group_level: None, row_index: None, items, ctx })
         };
-        page.page_header = mk(BandType::PageHeader, SectionRef::PageHeader, header_def);
-        page.page_footer = mk(BandType::PageFooter, SectionRef::PageFooter, footer_def);
+        page.page_header = mk(BandType::PageHeader, header_at(page.number));
+        page.page_footer = mk(BandType::PageFooter, footer_at(page.number));
     }
     Paginated { pages, total_pages: total, heights }
 }

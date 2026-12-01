@@ -189,6 +189,19 @@ Show a date group with `{FormatDate(Groups.M, "MMM yyyy")}`. Dates are read as U
 "Page 1 of 2" for the next. Pages before the first such group keep their own count, and the physical page count of the whole document is
 unchanged (HTML `data-page` and the PDF page order stay continuous). Only page headers and footers are renumbered.
 
+## Different first page, odd/even pages, mirrored margins
+
+Besides `pageHeader` and `pageFooter`, `sections` can hold `firstPageHeader`, `firstPageFooter`, `evenPageHeader` and `evenPageFooter`
+(designer: *Page → Different first page / Different even pages*, then edit the new bands like any other):
+
+- **first** is used on physical page 1, **even** on pages 2, 4, 6 …; all other pages use the plain `pageHeader` / `pageFooter`.
+  First wins over even, and a variant you did not define falls back to the plain section.
+- A variant may have a different height; each page reserves exactly the room its own header and footer need, so a tall letterhead on page 1
+  does not waste space on the following pages. An empty section (`{ "height": 0, "items": [] }`) prints nothing, e.g. no footer on page 1.
+- Variants follow the physical page, not the displayed number: `PageNum()` after a page-number reset still prints the displayed number.
+- `"pageSetup": { "mirrorMargins": true }` swaps the left and right margin on even pages, for double-sided printing with a binding margin (HTML and PDF).
+  XLSX and DOCX exports keep their own page setup.
+
 ## Columns and label sheets
 
 `"pageSetup": { "columns": { "count": 3, "gap": 10 } }` (designer: *Page → Columns*) packs consecutive **details** bands side by side,

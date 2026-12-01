@@ -1,4 +1,4 @@
-import type { Item, ItemType, ReportDef, Style } from '@rdnext/core';
+import type { Item, ItemType, ReportDef, Section, Style } from '@rdnext/core';
 import { ensureSection, findItem, getSection, newId, type ItemRef, type SectionPath } from './paths.ts';
 
 /** All operations are pure: they return a new report and never mutate the input. */
@@ -203,6 +203,18 @@ export function setPageSetup(def: ReportDef, patch: Record<string, unknown>): Re
   const ps = { ...(r.pageSetup ?? {}) } as Record<string, unknown>;
   for (const [k, v] of Object.entries(patch)) { if (v === undefined) delete ps[k]; else ps[k] = v; }
   r.pageSetup = ps as ReportDef['pageSetup'];
+  return r;
+}
+
+/** Turn the "different first page" / "different even pages" header and footer on (empty copies of the plain ones' size) or off. */
+export function setPageVariants(def: ReportDef, kind: 'first' | 'even', on: boolean): ReportDef {
+  const r = clone(def);
+  const s = r.sections as Record<string, Section | undefined>;
+  for (const part of ['Header', 'Footer'] as const) {
+    const key = `${kind}Page${part}`;
+    if (!on) delete s[key];
+    else s[key] ??= { height: s[`page${part}`]?.height ?? 24, items: [] };
+  }
   return r;
 }
 

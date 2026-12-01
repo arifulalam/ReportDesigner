@@ -397,3 +397,25 @@ test('scatter and histogram charts draw data instead of a placeholder', async ()
   assert.equal((hi.match(/<rect/g) ?? []).length, 5);          // 10 values -> 1 + ceil(log2 10) = 5 bins
   assert.ok(!sc.includes('roadmap') && !hi.includes('roadmap'));
 });
+
+test('page variants: first and even headers/footers reserve their own room', async () => {
+  const mk = (extra: Record<string, unknown>) => ({
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: { pageHeader: { height: 20, items: [] }, details: { height: 16, items: [{ type: 'field', value: 'N', x: 0, y: 0, width: 50, height: 16 }] }, ...extra },
+  }) as unknown as ReportDef;
+  const rows = Array.from({ length: 200 }, (_, i) => ({ N: i }));
+  const run = async (d: ReportDef) => paginate(await layout(d, { memoryData: { d: rows } })).pages;
+  const plain = await run(mk({}));
+  const v = await run(mk({ firstPageHeader: { height: 100, items: [] }, evenPageHeader: { height: 50, items: [] } }));
+  const heights = v.map(p => p.pageHeader!.section.height);
+  assert.deepEqual(heights.slice(0, 4), [100, 50, 20, 50]);
+  // the tall letterhead takes room from page 1 only
+  const rowsOn = (ps: typeof plain, i: number) => ps[i]!.bands.filter(b => b.type === 'details').length;
+  assert.equal(rowsOn(plain, 0) - rowsOn(v, 0), Math.ceil(80 / 16));
+  assert.equal(rowsOn(plain, 2), rowsOn(v, 2));
+  // a variant without its own definition falls back to the plain section; an empty one prints nothing
+  const f = await run(mk({ firstPageFooter: { height: 0, items: [] } }));
+  assert.equal(f[0]!.pageFooter?.section.height, 0);
+  assert.equal(f[1]!.pageFooter, undefined);
+});

@@ -197,7 +197,7 @@ function withPageNumbers(band: Band, pageNum: number, totalPages: number): Band 
   };
 }
 
-function pageHtml(page: Page, totalPages: number, contentW: number, cols: ReturnType<typeof columnSpec>): string {
+function pageHtml(page: Page, totalPages: number, contentW: number, cols: ReturnType<typeof columnSpec>, swap?: { top: number; right: number; bottom: number; left: number }): string {
   const parts: string[] = [];
   if (page.pageHeader) parts.push(bandHtml(withPageNumbers(page.pageHeader, page.pageNum ?? page.number, page.pageTotal ?? totalPages), contentW));
   const rows = pageUnits(page);
@@ -211,7 +211,9 @@ function pageHtml(page: Page, totalPages: number, contentW: number, cols: Return
   }).join('\n'));
   if (page.pageFooter) parts.push(bandHtml(withPageNumbers(page.pageFooter, page.pageNum ?? page.number, page.pageTotal ?? totalPages), contentW));
   const hasUnderlay = page.bands.some(isUnderlay) || (page.pageHeader && isUnderlay(page.pageHeader)) || (page.pageFooter && isUnderlay(page.pageFooter));
-  return `  <div class="rdn-page" data-page="${page.number}"${hasUnderlay ? ' style="isolation:isolate"' : ''}>
+  // mirrored margins: on even pages the inner and outer margins trade places
+  const style = [swap && page.number % 2 === 0 ? `padding:${swap.top}pt ${swap.left}pt ${swap.bottom}pt ${swap.right}pt` : '', hasUnderlay ? 'isolation:isolate' : ''].filter(Boolean).join(';');
+  return `  <div class="rdn-page" data-page="${page.number}"${style ? ` style="${style}"` : ''}>
 ${parts.join('\n')}
   </div>`;
 }
@@ -227,7 +229,7 @@ export function renderHtml(result: LayoutResult): string {
   const contentW = w - m.left - m.right;
 
   const { pages, totalPages } = paginate(result);
-  const pagesHtml = pages.map(p => pageHtml(p, totalPages, contentW, columnSpec(def, contentW))).join('\n');
+  const pagesHtml = pages.map(p => pageHtml(p, totalPages, contentW, columnSpec(def, contentW), ps.mirrorMargins ? m : undefined)).join('\n');
 
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8">

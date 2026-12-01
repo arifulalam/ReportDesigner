@@ -216,6 +216,22 @@ try {
     await page.getByTestId('side-props').click();
   });
 
+  await t('different first page adds editable variant bands; mirror margins is stored', async () => {
+    await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
+    await page.getByTestId('p-firstpage').check();
+    await page.getByTestId('p-mirror').check();
+    await page.getByTestId('side-json').click();
+    const j = await page.getByTestId('json-text').inputValue();
+    assert.ok(j.includes('"firstPageHeader"') && j.includes('"firstPageFooter"') && j.includes('"mirrorMargins": true'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('p-firstpage').uncheck();
+    await page.getByTestId('p-mirror').uncheck();
+    await page.getByTestId('side-json').click();
+    const k = await page.getByTestId('json-text').inputValue();
+    assert.ok(!k.includes('firstPage') && !k.includes('mirrorMargins'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('adding a group adds group sections', async () => {
     await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
     await page.getByTestId('props-report').waitFor();

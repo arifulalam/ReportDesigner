@@ -34,7 +34,7 @@ impl BandType {
 
 /// which section of the owning definition a band was built from
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SectionRef { ReportHeader, PageHeader, ReportFooter, PageFooter, Details, GroupHeader(usize), GroupFooter(usize) }
+pub enum SectionRef { ReportHeader, PageHeader, ReportFooter, PageFooter, FirstPageHeader, FirstPageFooter, EvenPageHeader, EvenPageFooter, Details, GroupHeader(usize), GroupFooter(usize) }
 
 #[derive(Clone)]
 pub struct MaterializedItem {
@@ -73,6 +73,10 @@ impl LayoutResult {
             SectionRef::PageHeader => s.page_header.as_ref(),
             SectionRef::ReportFooter => s.report_footer.as_ref(),
             SectionRef::PageFooter => s.page_footer.as_ref(),
+            SectionRef::FirstPageHeader => s.first_page_header.as_ref(),
+            SectionRef::FirstPageFooter => s.first_page_footer.as_ref(),
+            SectionRef::EvenPageHeader => s.even_page_header.as_ref(),
+            SectionRef::EvenPageFooter => s.even_page_footer.as_ref(),
             SectionRef::Details => Some(&s.details),
             SectionRef::GroupHeader(i) => self.def.groups.as_ref()?.get(i)?.header.as_ref(),
             SectionRef::GroupFooter(i) => self.def.groups.as_ref()?.get(i)?.footer.as_ref(),

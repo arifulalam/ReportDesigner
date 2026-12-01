@@ -320,10 +320,11 @@ export function renderPdf(result: LayoutResult): Uint8Array {
     doc.addPage();
     // PDF origin is bottom-left; we compute from the top downward.
     const topContent = metrics.height - metrics.margins.top;
+    const left = result.def.pageSetup?.mirrorMargins && page.number % 2 === 0 ? metrics.margins.right : metrics.margins.left;
 
     const headerH = page.pageHeader && !isUnderlay(page.pageHeader) ? page.pageHeader.section.height ?? 0 : 0;
     if (page.pageHeader) {
-      drawBand(doc, page.pageHeader, metrics.margins.left, topContent, metrics.contentWidth);
+      drawBand(doc, page.pageHeader, left, topContent, metrics.contentWidth);
     }
 
     // flow content bands downward from below header
@@ -338,8 +339,8 @@ export function renderPdf(result: LayoutResult): Uint8Array {
       row.forEach((stack, ci) => {
         let yy = y;
         for (const band of stack) {
-          if (inColumns) drawBand(doc, band, metrics.margins.left + ci * (cols.width + cols.gap), yy, cols.width);
-          else drawBand(doc, band, metrics.margins.left, yy, metrics.contentWidth);
+          if (inColumns) drawBand(doc, band, left + ci * (cols.width + cols.gap), yy, cols.width);
+          else drawBand(doc, band, left, yy, metrics.contentWidth);
           yy -= flowH(band);
         }
       });
@@ -348,7 +349,7 @@ export function renderPdf(result: LayoutResult): Uint8Array {
 
     const footerH = page.pageFooter?.section.height ?? 0;
     if (page.pageFooter) {
-      drawBand(doc, page.pageFooter, metrics.margins.left, metrics.margins.bottom + footerH, metrics.contentWidth);
+      drawBand(doc, page.pageFooter, left, metrics.margins.bottom + footerH, metrics.contentWidth);
     }
   }
 

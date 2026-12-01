@@ -321,14 +321,16 @@ pub fn render_pdf(result: &LayoutResult) -> R<Vec<u8>> { render_pdf_with_fonts(r
 /// of them or needs characters the base-14 fonts cannot show.
 pub fn render_pdf_with_fonts(result: &LayoutResult, fonts: Arc<FontRegistry>) -> R<Vec<u8>> {
     let m = page_metrics(&result.def);
+    let mirror = result.def.page_setup.as_ref().and_then(|p| p.mirror_margins) == Some(true);
     let pg = paginate(result);
     let cols = column_spec(&result.def, m.content_width);
     let mut doc = PdfDoc::with_fonts(result.def.name.as_deref().unwrap_or("Report"), fonts);
     for page in &pg.pages {
         doc.add_page();
         let top = m.height - m.margin_top;
+        let left = if mirror && page.number.is_multiple_of(2) { m.margin_right } else { m.margin_left };
         let header_h = page.page_header.as_ref().filter(|b| !is_underlay(result, b)).and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);
-        if let Some(h) = &page.page_header { draw_band(&mut doc, result, h, m.margin_left, top, m.content_width)?; }
+        if let Some(h) = &page.page_header { draw_band(&mut doc, result, h, left, top, m.content_width)?; }
         let mut y = top - header_h;
         let rows = page_units(page);
         for (k, row) in rows.iter().enumerate() {
@@ -341,15 +343,15 @@ pub fn render_pdf_with_fonts(result: &LayoutResult, fonts: Arc<FontRegistry>) ->
                 let mut yy = y;
                 for &bi in stack {
                     let band = &result.bands[bi];
-                    if in_columns { draw_band(&mut doc, result, band, m.margin_left + ci as f64 * (cols.width + cols.gap), yy, cols.width)?; }
-                    else { draw_band(&mut doc, result, band, m.margin_left, yy, m.content_width)?; }
+                    if in_columns { draw_band(&mut doc, result, band, left + ci as f64 * (cols.width + cols.gap), yy, cols.width)?; }
+                    else { draw_band(&mut doc, result, band, left, yy, m.content_width)?; }
                     yy -= flow_h(bi);
                 }
             }
             y -= h;
         }
         let footer_h = page.page_footer.as_ref().and_then(|b| result.section(b.section)).and_then(|s| s.height).unwrap_or(0.0);
-        if let Some(f) = &page.page_footer { draw_band(&mut doc, result, f, m.margin_left, m.margin_bottom + footer_h, m.content_width)?; }
+        if let Some(f) = &page.page_footer { draw_band(&mut doc, result, f, left, m.margin_bottom + footer_h, m.content_width)?; }
     }
     doc.build(m.width, m.height).map_err(EvalError)
 }

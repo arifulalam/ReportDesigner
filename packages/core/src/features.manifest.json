@@ -364,7 +364,7 @@
     "layout.page-variants": {
       "tier": "pro",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "Different first page, odd/even headers, mirrored margins, duplex"
     },
     "layout.pdf-overlay": {

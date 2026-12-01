@@ -97,6 +97,10 @@ export function featuresUsedBy(
     const s = d.sections;
     walkSection(s.reportHeader); walkSection(s.pageHeader); walkSection(s.details);
     walkSection(s.pageFooter); walkSection(s.reportFooter);
+    for (const v of [s.firstPageHeader, s.firstPageFooter, s.evenPageHeader, s.evenPageFooter]) {
+      if (v) { used.add('layout.page-variants'); walkSection(v); }
+    }
+    if (d.pageSetup?.mirrorMargins) used.add('layout.page-variants');
     if ((d.pageSetup?.columns?.count ?? 1) > 1) {
       used.add('layout.multicolumn');
       if (s.details.canGrow === false) used.add('layout.labels');

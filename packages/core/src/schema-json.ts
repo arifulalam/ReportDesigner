@@ -42,6 +42,10 @@ export const REPORT_SCHEMA_V1 = {
         pageHeader: { $ref: '#/$defs/section' },
         reportFooter: { $ref: '#/$defs/section' },
         pageFooter: { $ref: '#/$defs/section' },
+        firstPageHeader: { $ref: '#/$defs/section' },
+        firstPageFooter: { $ref: '#/$defs/section' },
+        evenPageHeader: { $ref: '#/$defs/section' },
+        evenPageFooter: { $ref: '#/$defs/section' },
         details: { $ref: '#/$defs/section' },
       },
       additionalProperties: false,
@@ -142,6 +146,7 @@ export const REPORT_SCHEMA_V1 = {
           properties: { count: { type: 'integer', minimum: 1 }, gap: { type: 'number', minimum: 0 }, direction: { enum: ['across', 'down'] } },
           additionalProperties: false,
         },
+        mirrorMargins: { type: 'boolean' },
       },
       additionalProperties: false,
     },
@@ -356,6 +361,7 @@ export function validateReport(def: unknown): ValidationError[] {
   checkSection('sections.details', (d.sections as any)?.details);
   checkSection('sections.reportFooter', (d.sections as any)?.reportFooter);
   checkSection('sections.pageFooter', (d.sections as any)?.pageFooter);
+  for (const k of ['firstPageHeader', 'firstPageFooter', 'evenPageHeader', 'evenPageFooter']) checkSection(`sections.${k}`, (d.sections as any)?.[k]);
 
   if (d.groups !== undefined) {
     if (!Array.isArray(d.groups)) err('groups', 'must be array');

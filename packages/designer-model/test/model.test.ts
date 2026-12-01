@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { ReportDef } from '@rdnext/core';
 import {
   addGroup, addItem, align, copyItems, itemsInRect, pasteItems, setConditional, canRedo, canUndo, commit, createHistory, deleteItems, distribute, duplicateItems, ensureIds, fieldsFor, findItem,
-  hitTest, inferFields, makeItem, moveItems, moveToSection, redo, removeGroup, reorder, sectionOrder, setItemRect, setSectionProps, snapRect,
+  hitTest, inferFields, makeItem, moveItems, moveToSection, redo, removeGroup, reorder, sectionOrder, setItemRect, setSectionProps, setPageVariants, snapRect,
   undo, updateItem, validate, type ItemRef,
 } from '../src/index.ts';
 
@@ -158,4 +158,12 @@ test('conditional rules can be set, changed and removed', () => {
   assert.equal(findItem(d, ref)!.conditional?.length ?? 0, 0, 'the input is not mutated');
   const b = setConditional(a, ref, []);
   assert.equal(findItem(b, ref)!.conditional, undefined);
+});
+
+test('page variants toggle on and off', () => {
+  let d = setPageVariants(sample(), 'first', true);
+  assert.ok(d.sections.firstPageHeader && d.sections.firstPageFooter);
+  assert.ok(sectionOrder(d).includes('firstPageHeader'));
+  d = setPageVariants(d, 'first', false);
+  assert.ok(!d.sections.firstPageHeader && !d.sections.firstPageFooter);
 });
