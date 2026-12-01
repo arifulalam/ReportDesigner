@@ -491,6 +491,55 @@
     "Year": 2026
    },
    "now": "2026-11-19T12:30:45.123Z"
+  },
+  "dhaka": {
+   "now": "2026-11-19T12:30:45.123Z",
+   "variables": {
+    "__culture": {
+     "locale": "bn",
+     "currency": "BDT",
+     "timeZone": "Asia/Dhaka"
+    }
+   }
+  },
+  "india": {
+   "now": "2026-11-19T12:30:45.123Z",
+   "variables": {
+    "__culture": {
+     "locale": "en-IN",
+     "currency": "INR",
+     "timeZone": "+05:30"
+    }
+   }
+  },
+  "newyork": {
+   "now": "2026-07-04T03:30:00Z",
+   "variables": {
+    "__culture": {
+     "locale": "en-US",
+     "currency": "USD",
+     "timeZone": "America/New_York"
+    }
+   }
+  },
+  "german": {
+   "now": "2026-11-19T12:30:45.123Z",
+   "variables": {
+    "__culture": {
+     "locale": "de-DE",
+     "currency": "EUR",
+     "timeZone": "Europe/Berlin"
+    }
+   }
+  },
+  "badzone": {
+   "now": "2026-11-19T12:30:45.123Z",
+   "variables": {
+    "__culture": {
+     "locale": "xx",
+     "timeZone": "Mars/Olympus"
+    }
+   }
   }
  },
  "cases": [
@@ -2970,6 +3019,2406 @@
    "expected": {
     "t": "bool",
     "v": true
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(1234567.891, \"#,##0.00\", \"en-IN\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "12,34,567.89"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(1234567.891, \"#,##0.00\", \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "১২,৩৪,৫৬৭.৮৯"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(-1234567.5, \"#,##0.00\", \"de\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "-1.234.567,50"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(1234567.5, \"#,##0.00\", \"fr\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "1 234 567,50"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(123, \"#,##0\", \"en-IN\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "123"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(1234, \"#,##0\", \"en-IN\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "1,234"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(12345, \"#,##0\", \"en-IN\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "12,345"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(100000, \"#,##0\", \"en-IN\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "1,00,000"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(12345678901, \"#,##0\", \"en-IN\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "12,34,56,78,901"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(1234567.891, \"0.00\", \"de\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "1234567,89"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(0.5, \"0.0\", \"hi\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "०.५"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(1e21, \"0.00\", \"de\")",
+   "ctx": "base",
+   "expected": {
+    "t": "error"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(\"abc\", \"0\", \"de\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "abc"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(1234.5, \"#,##0.00\", \"xx\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "1,234.50"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(1234.5, \"#,##0.00\", \"BN_bd\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "১,২৩৪.৫০"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatCurrency(1234567.5, \"#,##0.00\", \"BDT\", \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "৳১২,৩৪,৫৬৭.৫০"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatCurrency(1234567.5, \"#,##0.00\", \"EUR\", \"de\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "1.234.567,50 €"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatCurrency(99.5, \"#,##0.00\", \"INR\", \"en-IN\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "₹99.50"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatCurrency(99.5, \"#,##0.00\", \"XYZ\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "XYZ99.50"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatCurrency(99.5, \"#,##0.00\", \"kr\", \"fr\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "99,50 kr"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatCurrency(99.5)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "$99.50"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatCurrency(-99.5, \"#,##0.00\", null, \"de\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "-99,50 $"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatCurrency(99.5, \"0\", \"USD\", \"ja\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "$100"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05T14:07:09Z\", \"dddd, d MMMM yyyy\", \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "বৃহস্পতিবার, ৫ মার্চ ২০২৬"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05T14:07:09Z\", \"ddd d MMM yy h:mm tt\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "Thu 5 Mar 26 2:07 PM"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05T14:07:09Z\", \"yyyy-MM-dd 'at' HH:mm:ss\", \"hi\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "२०२६-०३-०५ at १४:०७:०९"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05T14:07:09Z\", \"dddd d MMMM yyyy\", \"fr\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "jeudi 5 mars 2026"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05T14:07:09Z\", \"dddd d MMMM yyyy\", \"de\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "Donnerstag 5 März 2026"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05T00:07:09Z\", \"hh:mm tt\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "12:07 AM"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05T12:07:09Z\", \"h:mm tt\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "12:07 PM"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"dd/MM/yyyy\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "05/03/2026"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"d/M/yyyy\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "5/3/2026"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"MMMM\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "March"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"MMMMM\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "March3"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"ddddd\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "Thursday5"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"yyy\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "26y"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"y\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "y"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"'unclosed\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "unclosed"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"''\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": ""
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"H:m:s\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "H:m:s"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-12-25\", \"dd MM yy\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "25 12 26"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-01-05\", \"MMM dd\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "Jan 05"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-01-05\", \"yyyy yyyy\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "2026 2026"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-01-05T08:09:07\", \"mm:ss\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "09:07"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"2026-03-05\", \"dddd\", \"xx\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "Thursday"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"0099-01-01\", \"yyyy-yy\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "99-"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(\"bad\", \"yyyy\", \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "bad"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(null, \"yyyy\", \"bn\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": ""
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(Now(), \"yyyy-MM-dd HH:mm\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "2026-11-19 12:30"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(Today(), \"yyyy-MM-dd\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "2026-11-19"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "Now()",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-19T12:30:45.123Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "Today()",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-19T00:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(Now(), \"dddd d MMMM yyyy, h:mm tt\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "Thursday 19 November 2026, 12:30 PM"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatCurrency(1234.5)",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "$1,234.50"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatNumber(1234.5, \"#,##0.00\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "1,234.50"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "{FormatDate(Now(), \"d MMM yyyy\")}",
+   "ctx": "base",
+   "expected": {
+    "t": "undefined"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "FormatDate(ToTimeZone(Now(), \"America/Los_Angeles\"), \"yyyy-MM-dd HH:mm\")",
+   "ctx": "base",
+   "expected": {
+    "t": "string",
+    "v": "2026-11-19 04:30"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(null, \"UTC\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"bad\", \"UTC\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-01\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-01\", null)",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-01\", \"Asia/Dhaka\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-01T06:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-01T23:30:00Z\", \"+06:00\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-02T05:30:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Asia/Dhaka\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T18:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Asia/Dhaka\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T18:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Asia/Kolkata\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T17:30:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Asia/Kolkata\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T17:30:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T07:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T08:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T06:59:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T01:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T07:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T03:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T05:59:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T01:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T06:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T01:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T00:59:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-28T20:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T01:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-28T21:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T00:59:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-24T20:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T01:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-24T21:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T15:59:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T11:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T16:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T12:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T15:59:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T11:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T16:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T12:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T13:59:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T09:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T14:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T10:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T13:59:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T09:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T14:00:00Z\", \"America/New_York\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T10:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T06:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T07:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T06:59:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T00:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T07:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T01:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T05:59:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T00:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T06:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T01:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T00:59:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-28T19:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T01:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-28T20:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T00:59:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-24T19:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T01:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-24T20:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T15:59:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T10:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T16:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T11:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T15:59:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T10:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T16:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T11:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T13:59:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T08:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T14:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T09:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T13:59:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T08:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T14:00:00Z\", \"America/Chicago\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T09:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T04:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T05:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T06:59:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-07T22:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T07:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-07T23:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T05:59:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-31T22:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T06:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-31T23:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T00:59:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-28T17:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T01:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-28T18:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T00:59:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-24T17:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T01:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-24T18:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T15:59:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T08:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T16:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T09:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T15:59:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T08:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T16:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T09:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T13:59:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T06:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T14:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T07:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T13:59:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T06:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T14:00:00Z\", \"America/Los_Angeles\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T07:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T12:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T13:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T06:59:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T06:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T07:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T07:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T05:59:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T05:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T06:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T06:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T00:59:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T00:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T01:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T02:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T00:59:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T01:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T01:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T01:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T15:59:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T16:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T16:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T17:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T15:59:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T16:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T16:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T17:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T13:59:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T14:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T14:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T15:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T13:59:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T14:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T14:00:00Z\", \"Europe/London\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T15:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T13:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T14:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T06:59:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T07:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T07:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T08:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T05:59:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T06:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T06:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T07:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T00:59:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T01:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T01:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T03:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T00:59:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T02:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T01:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T02:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T15:59:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T17:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T16:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T18:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T15:59:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T17:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T16:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T18:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T13:59:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T15:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T14:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T16:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T13:59:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T15:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T14:00:00Z\", \"Europe/Berlin\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T16:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T13:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T14:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T06:59:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T07:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T07:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T08:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T05:59:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T06:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T06:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T07:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T00:59:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T01:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T01:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T03:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T00:59:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T02:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T01:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T02:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T15:59:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T17:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T16:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T18:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T15:59:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T17:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T16:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-03T18:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T13:59:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T15:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T14:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-04T16:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T13:59:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T15:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T14:00:00Z\", \"Europe/Paris\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T16:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T23:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T22:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T06:59:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T17:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T07:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T18:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T05:59:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T16:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T06:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T17:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T00:59:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T11:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T01:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T12:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T00:59:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T11:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T01:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T12:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T15:59:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-05T02:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T16:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-05T02:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T15:59:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-04T01:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T16:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-04T03:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T13:59:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-05T00:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T14:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-05T01:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T13:59:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-26T23:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T14:00:00Z\", \"Australia/Sydney\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-27T00:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-16T01:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-16T00:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T06:59:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T19:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-08T07:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-08T20:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T05:59:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T18:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-11-01T06:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-01T19:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T00:59:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T13:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-03-29T01:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-03-29T14:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T00:59:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T13:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-25T01:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-25T14:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T15:59:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-05T03:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T16:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-05T04:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T15:59:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-04T04:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-10-03T16:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-10-04T05:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T13:59:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-05T02:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-04-04T14:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-04-05T02:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T13:59:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-27T01:59:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-09-26T14:00:00Z\", \"Pacific/Auckland\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-09-27T03:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Asia/Tokyo\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T21:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Asia/Tokyo\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T21:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"UTC\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T12:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"UTC\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T12:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"UTC+5:30\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T17:30:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"UTC+5:30\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T17:30:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"GMT-03:00\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T09:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"GMT-03:00\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T09:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"+0545\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T17:45:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"+0545\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T17:45:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"-0230\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T09:30:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"-0230\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T09:30:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"+5\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T17:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"+5\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T17:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"+12\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-16T00:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"+12\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-16T00:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"+530\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T17:30:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"+530\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T17:30:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Mars/Olympus\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Mars/Olympus\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"+25:00\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"+25:00\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "Invalid Date"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-01-15T12:00:00Z\", \"Z\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-01-15T12:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture",
+   "expr": "ToTimeZone(\"2026-07-15T12:00:00Z\", \"Z\")",
+   "ctx": "base",
+   "expected": {
+    "t": "date",
+    "v": "2026-07-15T12:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(Now(), \"yyyy-MM-dd HH:mm\")",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "string",
+    "v": "২০২৬-১১-১৯ ১৮:৩০"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(Today(), \"yyyy-MM-dd\")",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "string",
+    "v": "২০২৬-১১-১৯"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "Now()",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-19T18:30:45.123Z"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "Today()",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-19T00:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(Now(), \"dddd d MMMM yyyy, h:mm tt\")",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "string",
+    "v": "বৃহস্পতিবার ১৯ নভেম্বর ২০২৬, ৬:৩০ অপরাহ্ণ"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatNumber(1234567.891, \"#,##0.00\")",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "string",
+    "v": "১২,৩৪,৫৬৭.৮৯"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatCurrency(1234567.891)",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "string",
+    "v": "৳১২,৩৪,৫৬৭.৮৯"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatCurrency(1234567.891, \"#,##0\")",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "string",
+    "v": "৳১২,৩৪,৫৬৮"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatCurrency(5, \"0.00\", \"USD\")",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "string",
+    "v": "$৫.০০"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatCurrency(5, \"0.00\", null, \"en\")",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "string",
+    "v": "৳5.00"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(\"2026-03-05T18:30:00Z\", \"d MMM yyyy\")",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "string",
+    "v": "৫ মার্চ ২০২৬"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "{FormatDate(Now(), \"dd MMM yyyy\")} {FormatNumber(1234.5, \"#,##0.00\")}",
+   "ctx": "dhaka",
+   "expected": {
+    "t": "error"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatNumber(1234567.891, \"#,##0.00\")",
+   "ctx": "india",
+   "expected": {
+    "t": "string",
+    "v": "12,34,567.89"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatCurrency(1234567.891)",
+   "ctx": "india",
+   "expected": {
+    "t": "string",
+    "v": "₹12,34,567.89"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(Now(), \"yyyy-MM-dd HH:mm:ss\")",
+   "ctx": "india",
+   "expected": {
+    "t": "string",
+    "v": "2026-11-19 18:00:45"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "Today()",
+   "ctx": "india",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-19T00:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatNumber(-9876543.21, \"#,##0.0\")",
+   "ctx": "india",
+   "expected": {
+    "t": "string",
+    "v": "-98,76,543.2"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(Now(), \"ddd, d MMM yyyy h:mm tt\")",
+   "ctx": "newyork",
+   "expected": {
+    "t": "string",
+    "v": "Fri, 3 Jul 2026 11:30 PM"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(Today(), \"yyyy-MM-dd\")",
+   "ctx": "newyork",
+   "expected": {
+    "t": "string",
+    "v": "2026-07-03"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatCurrency(1234.5)",
+   "ctx": "newyork",
+   "expected": {
+    "t": "string",
+    "v": "$1,234.50"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(DateAdd(\"d\", 1, Now()), \"yyyy-MM-dd\")",
+   "ctx": "newyork",
+   "expected": {
+    "t": "string",
+    "v": "2026-07-04"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatNumber(1234567.891, \"#,##0.00\")",
+   "ctx": "german",
+   "expected": {
+    "t": "string",
+    "v": "1.234.567,89"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatCurrency(1234567.891)",
+   "ctx": "german",
+   "expected": {
+    "t": "string",
+    "v": "1.234.567,89 €"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(Now(), \"dddd d MMMM yyyy HH:mm\")",
+   "ctx": "german",
+   "expected": {
+    "t": "string",
+    "v": "Donnerstag 19 November 2026 13:30"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatCurrency(2, \"0.00\", \"GBP\", \"en\")",
+   "ctx": "german",
+   "expected": {
+    "t": "string",
+    "v": "£2.00"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(Now(), \"yyyy-MM-dd HH:mm\")",
+   "ctx": "badzone",
+   "expected": {
+    "t": "string",
+    "v": "2026-11-19 12:30"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatNumber(1234.5, \"#,##0.00\")",
+   "ctx": "badzone",
+   "expected": {
+    "t": "string",
+    "v": "1,234.50"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatCurrency(1234.5)",
+   "ctx": "badzone",
+   "expected": {
+    "t": "string",
+    "v": "$1,234.50"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "Today()",
+   "ctx": "badzone",
+   "expected": {
+    "t": "date",
+    "v": "2026-11-19T00:00:00.000Z"
+   }
+  },
+  {
+   "group": "culture_ctx",
+   "expr": "FormatDate(Now(), \"dddd\")",
+   "ctx": "badzone",
+   "expected": {
+    "t": "string",
+    "v": "Thursday"
    }
   },
   {
@@ -6238,7 +8687,7 @@
    "ctx": "base",
    "expected": {
     "t": "string",
-    "v": "2026 26yy"
+    "v": "2026 2026"
    }
   },
   {
@@ -6274,7 +8723,7 @@
    "ctx": "base",
    "expected": {
     "t": "string",
-    "v": "01M 05"
+    "v": "Jan 05"
    }
   },
   {
@@ -6373,7 +8822,7 @@
    "ctx": "base",
    "expected": {
     "t": "string",
-    "v": "05-dd"
+    "v": "05-05"
    }
   },
   {

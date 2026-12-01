@@ -302,6 +302,13 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - `chartType` `waterfall`, `heatmap` and `treemap` now draw real vector charts in HTML and PDF (they were placeholders). TypeScript reference and Rust engine, conformance case `charts-waterfall-heatmap-treemap`, features `chart.waterfall`, `chart.heatmap` and `chart.treemap` implemented, designer chart type list.
 
+## 0.5.17 — Locale, currency and time-zone formatting
+
+- New report-level `culture: { locale, currency, timeZone }` (Designer: Report › Culture). Locales `en`, `en-IN`, `bn`, `hi`, `de`, `fr`: separators, lakh/crore grouping, native digits, month and day names.
+- `FormatNumber`, `FormatCurrency` and `FormatDate` take an optional locale argument; `FormatCurrency` takes its symbol from `culture.currency`. New `ToTimeZone(date, zone)`; `Now()` and `Today()` follow `culture.timeZone`.
+- Built-in time-zone table with US, EU, Australian and New Zealand daylight saving, plus fixed offsets. Tables are shared (`culture.data.json`) so TypeScript and Rust print identical text.
+- Behaviour change: `FormatDate` is now a real tokenizer. Masks gain `MMM`, `MMMM`, `ddd`, `dddd`, `h`, `tt` and quoted text, and every occurrence of a token is replaced (before, only the first). Features `format.locale` and `format.timezones` are implemented.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

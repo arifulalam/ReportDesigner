@@ -4,7 +4,7 @@
  */
 
 import type { Item, Style, Border, FieldItem, TextItem } from './schema.ts';
-import { evaluate, interpolate, formatDate, formatNumber, type EvalContext } from './expression.ts';
+import { evaluate, interpolate, formatDate, formatNumber, cultureOf, type EvalContext } from './expression.ts';
 
 export function truthy(v: unknown): boolean {
   return v !== false && v != null && v !== 0 && v !== '';
@@ -30,8 +30,8 @@ export function textDisplayText(item: TextItem, ctx: EvalContext): string {
 export function fieldDisplayText(item: FieldItem, ctx: EvalContext, style?: Style): string {
   const v = evaluate(item.value, ctx);
   const fmt = style?.format;
-  if (fmt && typeof v === 'number') return formatNumber(v, fmt);
-  if (fmt) return formatDate(v, fmt);
+  if (fmt && typeof v === 'number') return formatNumber(v, fmt, '', cultureOf(ctx));
+  if (fmt) return formatDate(v, fmt, cultureOf(ctx));
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   return String(v ?? '');
 }

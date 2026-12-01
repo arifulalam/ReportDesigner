@@ -4,6 +4,7 @@ import {
   evaluate, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
   type ReportDef,
 } from '../src/index.ts';
+import { mergedStyle, fieldDisplayText } from '../src/draw.ts';
 import { loadReport, invoiceRows, reportResolver, FIXED_NOW } from './helpers.ts';
 
 // ---------- expressions ----------
@@ -349,4 +350,38 @@ test('column direction down fills each column to the page height before the next
   assert.deepEqual(paginate(await layout(def, { memoryData: mk(20) })).pages.map(p => p.units), [[[7, 7, 6]]]);
   assert.deepEqual(paginate(await layout(def, { memoryData: mk(50) })).pages.map(p => p.units), [[[7, 7, 7]], [[7, 7, 7]], [[7, 1]]]);
   assert.deepEqual(paginate(await layout(def, { memoryData: mk(3) })).pages.map(p => p.units), [[[3]]]);
+});
+
+test('culture: locale numbers and dates, currency and time zone', async () => {
+  const { evaluate } = await import('../src/index.ts');
+  const ctx = (culture: unknown, now = '2026-12-01T20:30:00Z') => ({ rows: [], variables: { __culture: culture, __now: new Date(now) } }) as any;
+  const dhaka = ctx({ locale: 'bn', currency: 'BDT', timeZone: 'Asia/Dhaka' });
+  assert.equal(evaluate('FormatCurrency(1234567.5)', dhaka), '৳১২,৩৪,৫৬৭.৫০');
+  assert.equal(evaluate('FormatDate(Now(), "yyyy-MM-dd HH:mm", "en")', dhaka), '2026-12-02 02:30');
+  assert.equal(evaluate('FormatNumber(1234567.891, "#,##0.00", "en-IN")', ctx(undefined)), '12,34,567.89');
+  assert.equal(evaluate('FormatNumber(1234567.5, "#,##0.00", "de")', ctx(undefined)), '1.234.567,50');
+  assert.equal(evaluate('FormatDate("2026-03-05", "dddd d MMMM yyyy", "fr")', ctx(undefined)), 'jeudi 5 mars 2026');
+  assert.equal(evaluate('FormatDate("2026-03-05", "dd/MM/yyyy")', ctx(undefined)), '05/03/2026');   // date-only is never shifted
+  // daylight saving edges
+  const f = (d: string, z: string) => evaluate(`FormatDate(ToTimeZone("${d}", "${z}"), "HH:mm")`, ctx(undefined));
+  assert.equal(f('2026-03-08T06:59:00Z', 'America/New_York'), '01:59');
+  assert.equal(f('2026-03-08T07:00:00Z', 'America/New_York'), '03:00');
+  assert.equal(f('2026-07-15T12:00:00Z', 'Europe/London'), '13:00');
+  assert.equal(f('2026-01-15T12:00:00Z', 'UTC+5:30'), '17:30');
+  assert.equal(f('2026-01-15T12:00:00Z', 'Nope/Zone'), 'Invalid Date');
+});
+
+test('culture on the report reaches field formats and Now()', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    culture: { locale: 'en-IN', currency: 'INR', timeZone: 'Asia/Kolkata' },
+    sections: { details: { height: 12, items: [
+      { type: 'field', value: 'N', x: 0, y: 0, width: 80, height: 12, style: { format: '#,##0.00' } },
+      { type: 'field', value: 'FormatCurrency(N)', x: 90, y: 0, width: 80, height: 12 },
+      { type: 'field', value: 'FormatDate(Now(), "HH:mm")', x: 180, y: 0, width: 40, height: 12 },
+    ] } },
+  } as unknown as ReportDef;
+  const r = await layout(def, { memoryData: { d: [{ N: 1234567.5 }] }, now: new Date(Date.UTC(2026, 10, 19, 12, 0, 0)) });
+  const texts = r.bands.filter(b => b.type === 'details')[0].items.map(mi => fieldDisplayText(mi.item as any, mi.ctx, mergedStyle(mi.item, mi.ctx)));
+  assert.deepEqual(texts, ['12,34,567.50', '₹12,34,567.50', '17:30']);
 });

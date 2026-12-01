@@ -5,7 +5,7 @@
 
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import type { Item, Style, Border, Section } from './schema.ts';
-import { evaluate, interpolate, uriEncode, formatDate, formatNumber, type EvalContext } from './expression.ts';
+import { evaluate, interpolate, uriEncode, formatDate, formatNumber, cultureOf, type EvalContext } from './expression.ts';
 import { paginate, pageUnits, columnSpec, isUnderlay, type Page } from './paginate.ts';
 import { chartSvg, crosstabHtml, sparklineSvg } from './charts.ts';
 import { qrSvg } from './qr.ts';
@@ -95,8 +95,8 @@ function itemHtmlInner(item: Item, ctx: EvalContext, mi?: MaterializedItem): str
       const v = evaluate(item.value, ctx);
       let txt: string;
       const fmt = st?.format;
-      if (fmt && typeof v === 'number') txt = formatNumber(v, fmt);
-      else if (fmt) txt = formatDate(v, fmt);
+      if (fmt && typeof v === 'number') txt = formatNumber(v, fmt, '', cultureOf(ctx));
+      else if (fmt) txt = formatDate(v, fmt, cultureOf(ctx));
       else if (v instanceof Date) txt = v.toISOString().slice(0, 10);
       else txt = String(v ?? '');
       return `<div style="${css}">${esc(txt)}</div>`;

@@ -12,6 +12,7 @@
  */
 
 import { numberToWords } from './numwords.ts';
+import { localeData, groupDigits, nativeDigits, currencySymbol, zoneOffset, type CultureSpec } from './culture.ts';
 
 export interface EvalContext {
   row?: Record<string, unknown>;           // current detail row
@@ -411,9 +412,19 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
       return Math.floor(ms / 1000);
     }
     case 'runningtotal': return ctx.running?.[str(a(0))] ?? 0;
-    case 'formatdate': return formatDate(a(0), str(a(1) ?? 'yyyy-MM-dd'));
-    case 'formatnumber': case 'format': return formatNumber(a(0), str(a(1) ?? '#,##0.##'));
-    case 'formatcurrency': return formatNumber(a(0), str(a(1) ?? '#,##0.00'), str(a(2) ?? '$'));
+    case 'formatdate': return formatDate(a(0), str(a(1) ?? 'yyyy-MM-dd'), withLocale(cultureOf(ctx), a(2)));
+    case 'formatnumber': case 'format': return formatNumber(a(0), str(a(1) ?? '#,##0.##'), '', withLocale(cultureOf(ctx), a(2)));
+    case 'formatcurrency': {
+      const cu = withLocale(cultureOf(ctx), a(3));
+      const given = a(2);
+      const sym = given !== undefined && given !== null ? currencySymbol(str(given)) : cu?.currency ? currencySymbol(cu.currency) : '$';
+      return formatNumber(a(0), str(a(1) ?? '#,##0.00'), sym, cu);
+    }
+    case 'totimezone': {
+      const d = toDate(a(0));
+      const off = isNaN(d.getTime()) ? undefined : zoneOffset(str(a(1) ?? ''), d.getTime());
+      return off === undefined ? new Date(NaN) : new Date(d.getTime() + off * 60000);
+    }
     case 'tonumber': return Number(a(0));
     case 'tostring': case 'text': {
       const v = a(0); if (v == null) return '';
@@ -483,28 +494,57 @@ export function bucketValue(v: any, iv: { unit?: string; size?: number; chars?: 
   return v;
 }
 
-export function formatDate(v: any, mask: string): string {
+export function formatDate(v: any, mask: string, culture?: CultureSpec): string {
   const d = toDate(v);
   if (isNaN(d.getTime())) return str(v ?? '');
+  const ld = culture ? localeData(culture.locale) : undefined;
+  const en = localeData('en');
+  const L = ld ?? en;
   const pad = (n: number, l = 2) => str(n).padStart(l, '0');
-  return mask
-    .replace('yyyy', str(d.getUTCFullYear()))
-    .replace('yy', str(d.getUTCFullYear()).slice(2))
-    .replace('MM', pad(d.getUTCMonth() + 1))
-    .replace('dd', pad(d.getUTCDate()))
-    .replace('HH', pad(d.getUTCHours()))
-    .replace('mm', pad(d.getUTCMinutes()))
-    .replace('ss', pad(d.getUTCSeconds()));
+  const H = d.getUTCHours();
+  let out = '';
+  for (let i = 0; i < mask.length;) {
+    const c = mask[i];
+    if (c === "'") {                       // 'quoted text' is copied as is
+      const j = mask.indexOf("'", i + 1);
+      out += j < 0 ? mask.slice(i + 1) : mask.slice(i + 1, j);
+      i = j < 0 ? mask.length : j + 1;
+      continue;
+    }
+    let n = 1;
+    while (mask[i + n] === c) n++;
+    let text: string | undefined;
+    let take = 0;
+    switch (c) {
+      case 'y': if (n >= 4) { text = str(d.getUTCFullYear()); take = 4; } else if (n >= 2) { text = str(d.getUTCFullYear()).slice(2); take = 2; } break;
+      case 'M': take = Math.min(n, 4); text = take === 4 ? L.months[d.getUTCMonth()] : take === 3 ? L.monthsShort[d.getUTCMonth()] : take === 2 ? pad(d.getUTCMonth() + 1) : str(d.getUTCMonth() + 1); break;
+      case 'd': take = Math.min(n, 4); text = take === 4 ? L.days[d.getUTCDay()] : take === 3 ? L.daysShort[d.getUTCDay()] : take === 2 ? pad(d.getUTCDate()) : str(d.getUTCDate()); break;
+      case 'H': if (n >= 2) { text = pad(H); take = 2; } break;
+      case 'h': take = Math.min(n, 2); text = take === 2 ? pad(H % 12 || 12) : str(H % 12 || 12); break;
+      case 'm': if (n >= 2) { text = pad(d.getUTCMinutes()); take = 2; } break;
+      case 's': if (n >= 2) { text = pad(d.getUTCSeconds()); take = 2; } break;
+      case 't': if (n >= 2) { text = H < 12 ? L.am : L.pm; take = 2; } break;
+    }
+    if (text === undefined) { out += c; i += 1; } else { out += text; i += take; }
+  }
+  return ld ? nativeDigits(out, ld) : out;
 }
 
-export function formatNumber(v: any, mask = '#,##0.##', currency = ''): string {
+export function formatNumber(v: any, mask = '#,##0.##', currency = '', culture?: CultureSpec): string {
   const n = Number(v);
   if (isNaN(n)) return str(v ?? '');
   const dec = (mask.split('.')[1] ?? '').length;
   const grouped = mask.includes(',');
   let [int, frac] = Math.abs(n).toFixed(dec).split('.');
-  if (grouped) int = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return (n < 0 ? '-' : '') + currency + int + (frac ? '.' + frac : '');
+  if (!culture) {
+    if (grouped) int = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (n < 0 ? '-' : '') + currency + int + (frac ? '.' + frac : '');
+  }
+  const ld = localeData(culture.locale);
+  if (grouped) int = groupDigits(int, ld);
+  const body = nativeDigits(int + (frac ? ld.decimal + frac : ''), ld);
+  const cur = ld.currencySuffix && currency ? '' : currency;
+  return (n < 0 ? '-' : '') + cur + body + (ld.currencySuffix && currency ? '\u00a0' + currency : '');
 }
 
 /**
@@ -560,7 +600,21 @@ function pow10(d: number): number {
 /** injected clock (RenderOptions.now) or the system clock */
 function clock(ctx: EvalContext): Date {
   const n = ctx.variables?.__now;
-  return n instanceof Date ? new Date(n.getTime()) : new Date();
+  const t = n instanceof Date ? new Date(n.getTime()) : new Date();
+  const zone = cultureOf(ctx)?.timeZone;
+  const off = zone ? zoneOffset(zone, t.getTime()) : undefined;
+  return off === undefined ? t : new Date(t.getTime() + off * 60000);   // a civil value in the report's zone, like every date here
+}
+
+/** the report's culture (report.culture), if it has one */
+export function cultureOf(ctx: EvalContext): CultureSpec | undefined {
+  const c = ctx.variables?.__culture;
+  return c && typeof c === 'object' ? (c as CultureSpec) : undefined;
+}
+
+/** an explicit locale argument (FormatDate(d, mask, 'bn')) overrides the report's culture for that call */
+function withLocale(c: CultureSpec | undefined, locale: unknown): CultureSpec | undefined {
+  return locale === undefined || locale === null ? c : { ...c, locale: str(locale) };
 }
 
 const cache = new Map<string, Ast>();

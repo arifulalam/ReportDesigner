@@ -3,6 +3,7 @@
 pub mod api;
 pub mod barcode;
 pub mod charts;
+pub mod culture;
 pub mod data;
 pub mod dates;
 pub mod draw;

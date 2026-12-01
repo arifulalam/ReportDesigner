@@ -73,6 +73,7 @@ export const REPORT_SCHEMA_V1 = {
       },
     },
     filter: { type: 'string' },
+    culture: { type: 'object', additionalProperties: false, properties: { locale: { type: 'string' }, currency: { type: 'string' }, timeZone: { type: 'string' } } },
     styles: { type: 'object', additionalProperties: { $ref: '#/$defs/style' } },
     scripts: {
       type: 'object',

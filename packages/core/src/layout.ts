@@ -345,7 +345,7 @@ function buildLayout(
   if (def.groups?.length) {
     const evalBase: EvalContext = {
       parameters, scopes: { report: rows },
-      variables: { __reportName: def.name ?? '', __now: opts.now }, groupValues: {},
+      variables: { __reportName: def.name ?? '', __now: opts.now, __culture: def.culture }, groupValues: {},
     };
     tree = buildGroups(rows, def.groups, evalBase);
     if (narrows(def.groups)) rows = tree.flatMap(n => n.rows);
@@ -354,7 +354,7 @@ function buildLayout(
   const baseCtx: EvalContext = {
     parameters,
     scopes: { report: rows },
-    variables: { __reportName: def.name ?? '', __now: opts.now },
+    variables: { __reportName: def.name ?? '', __now: opts.now, __culture: def.culture },
     groupValues: {},
   };
 

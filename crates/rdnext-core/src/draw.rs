@@ -1,6 +1,6 @@
 //! Shared draw helpers (port of draw.ts): conditional styles, display text, page metrics.
 use crate::dates;
-use crate::expression::{evaluate, format_date, format_number, interpolate, EvalContext, EvalError};
+use crate::expression::{culture_of, evaluate, format_date, format_number, interpolate, EvalContext, EvalError};
 use crate::schema::{Item, ReportDef, Style};
 use crate::value::Value;
 
@@ -26,8 +26,9 @@ pub fn field_display_text(value: &str, ctx: &EvalContext, style: Option<&Style>)
     let v = evaluate(value, ctx)?;
     let fmt = style.and_then(|s| s.format.as_deref()).filter(|f| !f.is_empty());
     if let Some(fmt) = fmt {
-        if let Value::Num(_) = v { return format_number(&v, fmt, ""); }
-        return Ok(format_date(&v, fmt));
+        let cu = culture_of(ctx);
+        if let Value::Num(_) = v { return format_number(&v, fmt, "", cu.as_ref()); }
+        return Ok(format_date(&v, fmt, cu.as_ref()));
     }
     match v {
         Value::Date(t) => { if t.is_nan() { return Err(EvalError("Invalid time value".into())); } Ok(dates::iso_string(t)[..10].to_string()) }

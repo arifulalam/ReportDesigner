@@ -235,6 +235,14 @@ function ReportProps({ s, dispatch, fields }: P) {
         <Row label="Data source"><Pick value={def.dataSource ?? ''} options={['', ...def.dataSources.map((d) => d.name)]} onChange={(v) => rset({ dataSource: v || undefined }, 'ds')} /></Row>
         <Row label="Filter" wide><Txt value={def.filter} onChange={(v) => rset({ filter: v || undefined }, 'filter')} placeholder="record selection, e.g. Amount > 500" /></Row>
       </Section>
+      <Section title="Culture">
+        {(['locale', 'currency', 'timeZone'] as const).map((k) => (
+          <Row key={k} label={k === 'timeZone' ? 'Time zone' : k === 'locale' ? 'Locale' : 'Currency'}>
+            <Txt testid={`r-${k === 'timeZone' ? 'tz' : k}`} value={def.culture?.[k]} placeholder={k === 'locale' ? 'en, en-IN, bn, hi, de, fr' : k === 'currency' ? 'USD, BDT, INR, EUR' : 'Asia/Dhaka, +05:30'}
+              onChange={(v) => { const c = { ...def.culture, [k]: v || undefined }; const any = c.locale || c.currency || c.timeZone; rset({ culture: any ? c : undefined }, 'culture'); }} />
+          </Row>
+        ))}
+      </Section>
       <Section title="Page">
         <Row label="Size"><Pick testid="p-pagesize" value={ps.size ?? 'A4'} options={['A4', 'A3', 'Letter', 'Legal']} onChange={(v) => pset({ size: v }, 'size')} /></Row>
         <Row label="Orientation"><Pick testid="p-orient" value={ps.orientation ?? 'portrait'} options={['portrait', 'landscape']} onChange={(v) => pset({ orientation: v }, 'or')} /></Row>

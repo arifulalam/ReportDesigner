@@ -378,6 +378,13 @@ fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String,
     let mut vars = Map::new();
     vars.insert("__reportName".into(), Value::str(def.name.as_deref().unwrap_or("")));
     if let Some(n) = opts.now { vars.insert("__now".into(), Value::Date(n)); }
+    if let Some(c) = &def.culture {
+        let mut m = Map::new();
+        if let Some(x) = &c.locale { m.insert("locale".into(), Value::str(x)); }
+        if let Some(x) = &c.currency { m.insert("currency".into(), Value::str(x)); }
+        if let Some(x) = &c.time_zone { m.insert("timeZone".into(), Value::str(x)); }
+        vars.insert("__culture".into(), Value::Object(Arc::new(m)));
+    }
     let mut report_scope: IndexMap<String, Rows> = IndexMap::new();
     report_scope.insert("report".into(), rows_arc.clone());
     let base = EvalContext {

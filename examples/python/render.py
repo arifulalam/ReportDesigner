@@ -1,4 +1,4 @@
-"""pip install -r requirements.txt && python render.py            (optional: python render.py South 1000)"""
+"""python -m pip install -r requirements.txt && python render.py            (optional: python render.py South 1000)"""
 import json
 import sys
 from pathlib import Path

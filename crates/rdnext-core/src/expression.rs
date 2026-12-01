@@ -1,5 +1,6 @@
 //! Expression evaluator — a faithful port of the TypeScript reference (packages/core/src/expression.ts).
 //! Quirks are intentional: conformance/expressions.json is generated from the reference.
+use crate::culture::{self, Culture};
 use crate::dates;
 use crate::value::{self, is_js_ws, js_trim, Map, Value};
 use indexmap::IndexMap;
@@ -466,8 +467,28 @@ pub fn bucket_value(v: &Value, iv: &crate::schema::Interval) -> Value {
 }
 
 fn clock(ctx: &EvalContext) -> f64 {
-    if let Some(Value::Object(m)) = &ctx.variables { if let Some(Value::Date(t)) = m.get("__now") { return *t; } }
-    (wall_clock_nanos() / 1_000_000) as f64
+    let t = match &ctx.variables { Some(Value::Object(m)) => match m.get("__now") { Some(Value::Date(t)) => *t, _ => (wall_clock_nanos() / 1_000_000) as f64 }, _ => (wall_clock_nanos() / 1_000_000) as f64 };
+    // a civil value in the report's time zone, like every date here
+    match culture_of(ctx).and_then(|c| c.time_zone).and_then(|z| culture::zone_offset(&z, t)) {
+        Some(off) => t + (off * 60_000) as f64,
+        None => t,
+    }
+}
+
+/// the report's culture (report.culture), if it has one
+pub fn culture_of(ctx: &EvalContext) -> Option<Culture> {
+    let Some(Value::Object(m)) = &ctx.variables else { return None };
+    let Some(Value::Object(c)) = m.get("__culture") else { return None };
+    let get = |k: &str| match c.get(k) { Some(Value::Str(s)) => Some(s.to_string()), _ => None };
+    Some(Culture { locale: get("locale"), currency: get("currency"), time_zone: get("timeZone") })
+}
+
+/// an explicit locale argument (FormatDate(d, mask, 'bn')) overrides the report's culture for that call
+fn with_locale(c: Option<Culture>, locale: &Value) -> Option<Culture> {
+    if locale.is_nullish() { return c; }
+    let mut c = c.unwrap_or_default();
+    c.locale = Some(locale.to_js_string());
+    Some(c)
 }
 
 static ENTROPY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -562,15 +583,29 @@ fn call(name: &str, args: &[Ast], ctx: &EvalContext) -> R<Value> {
             let v = a(0)?;
             let m = a(1)?;
             let mask = if m.is_nullish() { "yyyy-MM-dd".to_string() } else { m.to_js_string() };
-            Value::str(&format_date(&v, &mask))
+            let cu = with_locale(culture_of(ctx), &a(2)?);
+            Value::str(&format_date(&v, &mask, cu.as_ref()))
+        }
+        "totimezone" => {
+            let t = to_date(&a(0)?);
+            let zone = a(1)?;
+            let zone = if zone.is_nullish() { String::new() } else { zone.to_js_string() };
+            if t.is_nan() { return Ok(Value::Date(f64::NAN)); }
+            match culture::zone_offset(&zone, t) { Some(off) => Value::Date(t + (off * 60_000) as f64), None => Value::Date(f64::NAN) }
         }
         "formatnumber" | "format" | "formatcurrency" => {
             let v = a(0)?;
             let m = a(1)?;
             let default = if low == "formatcurrency" { "#,##0.00" } else { "#,##0.##" };
             let mask = if m.is_nullish() { default.to_string() } else { m.to_js_string() };
-            let cur = if low == "formatcurrency" { let c = a(2)?; if c.is_nullish() { "$".to_string() } else { c.to_js_string() } } else { String::new() };
-            Value::str(&format_number(&v, &mask, &cur)?)
+            let cu = if low == "formatcurrency" { with_locale(culture_of(ctx), &a(3)?) } else { with_locale(culture_of(ctx), &a(2)?) };
+            let cur = if low == "formatcurrency" {
+                let c = a(2)?;
+                if !c.is_nullish() { culture::currency_symbol(&c.to_js_string()) }
+                else if let Some(code) = cu.as_ref().and_then(|c| c.currency.as_deref()) { culture::currency_symbol(code) }
+                else { "$".to_string() }
+            } else { String::new() };
+            Value::str(&format_number(&v, &mask, &cur, cu.as_ref())?)
         }
         "tonumber" => Value::Num(a(0)?.to_number()),
         "tostring" | "text" => {
@@ -700,16 +735,47 @@ fn aggregate(low: &str, args: &[Ast], ctx: &EvalContext) -> R<Value> {
     })
 }
 
-pub fn format_date(v: &Value, mask: &str) -> String {
+pub fn format_date(v: &Value, mask: &str, culture: Option<&Culture>) -> String {
     let t = to_date(v);
     let Some(p) = dates::parts(t) else { return if v.is_nullish() { String::new() } else { v.to_js_string() } };
-    let ys = p.year.to_string();
+    let ld = culture.map(|c| culture::locale_data(c.locale.as_deref()));
+    let l = ld.unwrap_or_else(|| culture::locale_data(None));
+    let weekday = ((t / 86_400_000.0).floor() as i64 + 4).rem_euclid(7) as usize;
+    let mo = (p.month - 1) as usize;
     let pad = |n: i64| format!("{:02}", n);
-    let ys2: String = ys.chars().skip(2).collect();
-    mask.replacen("yyyy", &ys, 1).replacen("yy", &ys2, 1).replacen("MM", &pad(p.month), 1).replacen("dd", &pad(p.day), 1).replacen("HH", &pad(p.hour), 1).replacen("mm", &pad(p.minute), 1).replacen("ss", &pad(p.second), 1)
+    let ys = p.year.to_string();
+    let h12 = if p.hour % 12 == 0 { 12 } else { p.hour % 12 };
+    let c: Vec<char> = mask.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < c.len() {
+        let ch = c[i];
+        if ch == '\'' {
+            match c[i + 1..].iter().position(|x| *x == '\'') {
+                Some(k) => { out.extend(&c[i + 1..i + 1 + k]); i += k + 2; }
+                None => { out.extend(&c[i + 1..]); i = c.len(); }
+            }
+            continue;
+        }
+        let mut n = 1;
+        while i + n < c.len() && c[i + n] == ch { n += 1; }
+        let (text, take): (Option<String>, usize) = match ch {
+            'y' => if n >= 4 { (Some(ys.clone()), 4) } else if n >= 2 { (Some(ys.chars().skip(2).collect()), 2) } else { (None, 0) },
+            'M' => { let k = n.min(4); (Some(match k { 4 => l.months[mo].clone(), 3 => l.months_short[mo].clone(), 2 => pad(p.month), _ => p.month.to_string() }), k) }
+            'd' => { let k = n.min(4); (Some(match k { 4 => l.days[weekday].clone(), 3 => l.days_short[weekday].clone(), 2 => pad(p.day), _ => p.day.to_string() }), k) }
+            'H' => if n >= 2 { (Some(pad(p.hour)), 2) } else { (None, 0) },
+            'h' => { let k = n.min(2); (Some(if k == 2 { pad(h12) } else { h12.to_string() }), k) }
+            'm' => if n >= 2 { (Some(pad(p.minute)), 2) } else { (None, 0) },
+            's' => if n >= 2 { (Some(pad(p.second)), 2) } else { (None, 0) },
+            't' => if n >= 2 { (Some(if p.hour < 12 { l.am.clone() } else { l.pm.clone() }), 2) } else { (None, 0) },
+            _ => (None, 0),
+        };
+        match text { Some(tx) => { out.push_str(&tx); i += take; } None => { out.push(ch); i += 1; } }
+    }
+    match ld { Some(ld) => culture::native_digits(&out, ld), None => out }
 }
 
-pub fn format_number(v: &Value, mask: &str, currency: &str) -> R<String> {
+pub fn format_number(v: &Value, mask: &str, currency: &str, culture: Option<&Culture>) -> R<String> {
     let n = v.to_number();
     if n.is_nan() { return Ok(if v.is_nullish() { String::new() } else { v.to_js_string() }); }
     let dec = mask.split('.').nth(1).map_or(0, |s| s.encode_utf16().count());
@@ -718,6 +784,13 @@ pub fn format_number(v: &Value, mask: &str, currency: &str) -> R<String> {
     let a = n.abs();
     let s = if a >= 1e21 || a.is_infinite() { value::number_to_string(a) } else { value::to_fixed(a, dec) };
     let (int, frac) = match s.split_once('.') { Some((i, f)) => (i.to_string(), Some(f.to_string())), None => (s.clone(), None) };
+    if let Some(cu) = culture {
+        let ld = culture::locale_data(cu.locale.as_deref());
+        let int = if grouped { culture::group_digits(&int, ld) } else { int };
+        let body = culture::native_digits(&format!("{}{}", int, match &frac { Some(f) if !f.is_empty() => format!("{}{}", ld.decimal, f), _ => String::new() }), ld);
+        let suffix = ld.currency_suffix && !currency.is_empty();
+        return Ok(format!("{}{}{}{}", if n < 0.0 { "-" } else { "" }, if suffix { "" } else { currency }, body, if suffix { format!("\u{a0}{}", currency) } else { String::new() }));
+    }
     let int = if grouped && int.bytes().all(|b| b.is_ascii_digit()) {
         let b = int.as_bytes();
         let mut o = String::new();

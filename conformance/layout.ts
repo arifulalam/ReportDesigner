@@ -363,6 +363,22 @@ cases.push({
   memoryData: { d: [...Array.from({ length: 60 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 30 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i }))] },
 });
 cases.push({
+  name: 'culture',
+  report: {
+    version: '1.0', name: 'Culture', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    culture: { locale: 'bn', currency: 'BDT', timeZone: 'Asia/Dhaka' },
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      reportHeader: { height: 20, items: [t('Printed {FormatDate(Now(), "dddd d MMMM yyyy, h:mm tt")}')] },
+      details: { height: 16, items: [
+        f('FormatCurrency(N * 1000.5)'), f('N', 140, { style: { format: '#,##0.00' } }), f('D', 220, { style: { format: 'd MMM yyyy' } }),
+        f('FormatDate(ToTimeZone(Now(), "America/New_York"), "yyyy-MM-dd HH:mm", "en")', 300),
+      ] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: [{ N: 1234567, D: '2026-03-05' }, { N: 12, D: '2026-12-25T10:00:00Z' }, { N: 987654.321, D: null }] },
+});
+cases.push({
   name: 'columns-grouped',
   report: {
     version: '1.0', name: 'ColGroups', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

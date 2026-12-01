@@ -1,0 +1,556 @@
+{
+ "locales": {
+  "en": {
+   "group": ",",
+   "decimal": ".",
+   "indian": false,
+   "digits": "",
+   "currencySuffix": false,
+   "months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+   ],
+   "monthsShort": [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+   ],
+   "days": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+   ],
+   "daysShort": [
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat"
+   ],
+   "am": "AM",
+   "pm": "PM"
+  },
+  "en-in": {
+   "group": ",",
+   "decimal": ".",
+   "indian": true,
+   "digits": "",
+   "currencySuffix": false,
+   "months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+   ],
+   "monthsShort": [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+   ],
+   "days": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+   ],
+   "daysShort": [
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat"
+   ],
+   "am": "AM",
+   "pm": "PM"
+  },
+  "bn": {
+   "group": ",",
+   "decimal": ".",
+   "indian": true,
+   "digits": "০১২৩৪৫৬৭৮৯",
+   "currencySuffix": false,
+   "months": [
+    "জানুয়ারি",
+    "ফেব্রুয়ারি",
+    "মার্চ",
+    "এপ্রিল",
+    "মে",
+    "জুন",
+    "জুলাই",
+    "আগস্ট",
+    "সেপ্টেম্বর",
+    "অক্টোবর",
+    "নভেম্বর",
+    "ডিসেম্বর"
+   ],
+   "monthsShort": [
+    "জানুয়ারি",
+    "ফেব্রুয়ারি",
+    "মার্চ",
+    "এপ্রিল",
+    "মে",
+    "জুন",
+    "জুলাই",
+    "আগস্ট",
+    "সেপ্টেম্বর",
+    "অক্টোবর",
+    "নভেম্বর",
+    "ডিসেম্বর"
+   ],
+   "days": [
+    "রবিবার",
+    "সোমবার",
+    "মঙ্গলবার",
+    "বুধবার",
+    "বৃহস্পতিবার",
+    "শুক্রবার",
+    "শনিবার"
+   ],
+   "daysShort": [
+    "রবি",
+    "সোম",
+    "মঙ্গল",
+    "বুধ",
+    "বৃহস্পতি",
+    "শুক্র",
+    "শনি"
+   ],
+   "am": "পূর্বাহ্ণ",
+   "pm": "অপরাহ্ণ"
+  },
+  "hi": {
+   "group": ",",
+   "decimal": ".",
+   "indian": true,
+   "digits": "०१२३४५६७८९",
+   "currencySuffix": false,
+   "months": [
+    "जनवरी",
+    "फ़रवरी",
+    "मार्च",
+    "अप्रैल",
+    "मई",
+    "जून",
+    "जुलाई",
+    "अगस्त",
+    "सितंबर",
+    "अक्तूबर",
+    "नवंबर",
+    "दिसंबर"
+   ],
+   "monthsShort": [
+    "जनवरी",
+    "फ़रवरी",
+    "मार्च",
+    "अप्रैल",
+    "मई",
+    "जून",
+    "जुलाई",
+    "अगस्त",
+    "सितंबर",
+    "अक्तूबर",
+    "नवंबर",
+    "दिसंबर"
+   ],
+   "days": [
+    "रविवार",
+    "सोमवार",
+    "मंगलवार",
+    "बुधवार",
+    "गुरुवार",
+    "शुक्रवार",
+    "शनिवार"
+   ],
+   "daysShort": [
+    "रवि",
+    "सोम",
+    "मंगल",
+    "बुध",
+    "गुरु",
+    "शुक्र",
+    "शनि"
+   ],
+   "am": "पूर्वाह्न",
+   "pm": "अपराह्न"
+  },
+  "de": {
+   "group": ".",
+   "decimal": ",",
+   "indian": false,
+   "digits": "",
+   "currencySuffix": true,
+   "months": [
+    "Januar",
+    "Februar",
+    "März",
+    "April",
+    "Mai",
+    "Juni",
+    "Juli",
+    "August",
+    "September",
+    "Oktober",
+    "November",
+    "Dezember"
+   ],
+   "monthsShort": [
+    "Jan",
+    "Feb",
+    "Mär",
+    "Apr",
+    "Mai",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Okt",
+    "Nov",
+    "Dez"
+   ],
+   "days": [
+    "Sonntag",
+    "Montag",
+    "Dienstag",
+    "Mittwoch",
+    "Donnerstag",
+    "Freitag",
+    "Samstag"
+   ],
+   "daysShort": [
+    "So",
+    "Mo",
+    "Di",
+    "Mi",
+    "Do",
+    "Fr",
+    "Sa"
+   ],
+   "am": "AM",
+   "pm": "PM"
+  },
+  "fr": {
+   "group": " ",
+   "decimal": ",",
+   "indian": false,
+   "digits": "",
+   "currencySuffix": true,
+   "months": [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre"
+   ],
+   "monthsShort": [
+    "janv.",
+    "févr.",
+    "mars",
+    "avr.",
+    "mai",
+    "juin",
+    "juil.",
+    "août",
+    "sept.",
+    "oct.",
+    "nov.",
+    "déc."
+   ],
+   "days": [
+    "dimanche",
+    "lundi",
+    "mardi",
+    "mercredi",
+    "jeudi",
+    "vendredi",
+    "samedi"
+   ],
+   "daysShort": [
+    "dim.",
+    "lun.",
+    "mar.",
+    "mer.",
+    "jeu.",
+    "ven.",
+    "sam."
+   ],
+   "am": "AM",
+   "pm": "PM"
+  }
+ },
+ "currencies": {
+  "USD": "$",
+  "EUR": "€",
+  "GBP": "£",
+  "JPY": "¥",
+  "CNY": "¥",
+  "INR": "₹",
+  "BDT": "৳",
+  "PKR": "₨",
+  "LKR": "Rs",
+  "NPR": "रु",
+  "AED": "د.إ",
+  "SAR": "﷼",
+  "SGD": "S$",
+  "MYR": "RM",
+  "THB": "฿",
+  "KRW": "₩",
+  "AUD": "A$",
+  "CAD": "C$",
+  "NZD": "NZ$",
+  "CHF": "CHF",
+  "RUB": "₽",
+  "TRY": "₺",
+  "BRL": "R$",
+  "ZAR": "R",
+  "NGN": "₦",
+  "KES": "KSh"
+ },
+ "zones": {
+  "UTC": {
+   "offset": 0,
+   "rule": ""
+  },
+  "Asia/Dhaka": {
+   "offset": 360,
+   "rule": ""
+  },
+  "Asia/Kolkata": {
+   "offset": 330,
+   "rule": ""
+  },
+  "Asia/Calcutta": {
+   "offset": 330,
+   "rule": ""
+  },
+  "Asia/Karachi": {
+   "offset": 300,
+   "rule": ""
+  },
+  "Asia/Kathmandu": {
+   "offset": 345,
+   "rule": ""
+  },
+  "Asia/Colombo": {
+   "offset": 330,
+   "rule": ""
+  },
+  "Asia/Dubai": {
+   "offset": 240,
+   "rule": ""
+  },
+  "Asia/Riyadh": {
+   "offset": 180,
+   "rule": ""
+  },
+  "Asia/Singapore": {
+   "offset": 480,
+   "rule": ""
+  },
+  "Asia/Kuala_Lumpur": {
+   "offset": 480,
+   "rule": ""
+  },
+  "Asia/Bangkok": {
+   "offset": 420,
+   "rule": ""
+  },
+  "Asia/Jakarta": {
+   "offset": 420,
+   "rule": ""
+  },
+  "Asia/Hong_Kong": {
+   "offset": 480,
+   "rule": ""
+  },
+  "Asia/Shanghai": {
+   "offset": 480,
+   "rule": ""
+  },
+  "Asia/Tokyo": {
+   "offset": 540,
+   "rule": ""
+  },
+  "Asia/Seoul": {
+   "offset": 540,
+   "rule": ""
+  },
+  "Asia/Manila": {
+   "offset": 480,
+   "rule": ""
+  },
+  "Australia/Sydney": {
+   "offset": 600,
+   "rule": "au"
+  },
+  "Australia/Melbourne": {
+   "offset": 600,
+   "rule": "au"
+  },
+  "Australia/Brisbane": {
+   "offset": 600,
+   "rule": ""
+  },
+  "Australia/Perth": {
+   "offset": 480,
+   "rule": ""
+  },
+  "Pacific/Auckland": {
+   "offset": 720,
+   "rule": "nz"
+  },
+  "Europe/London": {
+   "offset": 0,
+   "rule": "eu"
+  },
+  "Europe/Dublin": {
+   "offset": 0,
+   "rule": "eu"
+  },
+  "Europe/Lisbon": {
+   "offset": 0,
+   "rule": "eu"
+  },
+  "Europe/Paris": {
+   "offset": 60,
+   "rule": "eu"
+  },
+  "Europe/Berlin": {
+   "offset": 60,
+   "rule": "eu"
+  },
+  "Europe/Madrid": {
+   "offset": 60,
+   "rule": "eu"
+  },
+  "Europe/Rome": {
+   "offset": 60,
+   "rule": "eu"
+  },
+  "Europe/Amsterdam": {
+   "offset": 60,
+   "rule": "eu"
+  },
+  "Europe/Zurich": {
+   "offset": 60,
+   "rule": "eu"
+  },
+  "Europe/Athens": {
+   "offset": 120,
+   "rule": "eu"
+  },
+  "Europe/Helsinki": {
+   "offset": 120,
+   "rule": "eu"
+  },
+  "Europe/Istanbul": {
+   "offset": 180,
+   "rule": ""
+  },
+  "Europe/Moscow": {
+   "offset": 180,
+   "rule": ""
+  },
+  "Africa/Lagos": {
+   "offset": 60,
+   "rule": ""
+  },
+  "Africa/Nairobi": {
+   "offset": 180,
+   "rule": ""
+  },
+  "Africa/Johannesburg": {
+   "offset": 120,
+   "rule": ""
+  },
+  "America/New_York": {
+   "offset": -300,
+   "rule": "us"
+  },
+  "America/Toronto": {
+   "offset": -300,
+   "rule": "us"
+  },
+  "America/Chicago": {
+   "offset": -360,
+   "rule": "us"
+  },
+  "America/Denver": {
+   "offset": -420,
+   "rule": "us"
+  },
+  "America/Los_Angeles": {
+   "offset": -480,
+   "rule": "us"
+  },
+  "America/Phoenix": {
+   "offset": -420,
+   "rule": ""
+  },
+  "America/Sao_Paulo": {
+   "offset": -180,
+   "rule": ""
+  },
+  "America/Mexico_City": {
+   "offset": -360,
+   "rule": ""
+  },
+  "America/Argentina/Buenos_Aires": {
+   "offset": -180,
+   "rule": ""
+  }
+ }
+}

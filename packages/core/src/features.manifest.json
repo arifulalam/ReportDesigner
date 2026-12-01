@@ -406,13 +406,13 @@
     "format.locale": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Locale-aware currency, digit grouping, native digits, calendars"
     },
     "format.timezones": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Time zones and report-level culture"
     },
     "nav.hyperlinks": {

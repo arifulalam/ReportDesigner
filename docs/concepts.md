@@ -210,6 +210,27 @@ Pass values in `parameters`; anything you omit takes the report's default. Dates
 `Today()` and `Now()` use the request's `now`; if you leave it out the SDK fills in the current UTC time. Pass a fixed
 `now` in tests and for reproducible archives: the same report, data and `now` give byte-identical HTML and PDF.
 
+## Locale, currency and time zone
+
+A report can carry a `culture`; without one every format function keeps its plain output (`1,234.50`, `yyyy-MM-dd`, UTC).
+
+```json
+"culture": { "locale": "bn", "currency": "BDT", "timeZone": "Asia/Dhaka" }
+```
+
+- **locale**: `en` (default), `en-IN`, `bn`, `hi`, `de`, `fr` (`bn-BD`, `de_DE` fall back to their language). Sets the group and decimal separators,
+  lakh/crore grouping (`12,34,567.89`) for the Indian locales, native digits (`১২,৩৪,৫৬৭`), and month and day names. An unknown locale is English.
+- **currency**: the code `FormatCurrency` uses when you pass no symbol (`BDT` prints `৳`; unknown codes print as given). A symbol or code in the call wins.
+- **timeZone**: an IANA name from the built-in table (for example `Asia/Dhaka`, `Asia/Kolkata`, `America/New_York`, `Europe/London`, `Australia/Sydney`; the US, EU,
+  Australian and New Zealand daylight-saving rules are built in) or a fixed offset (`+06:00`, `UTC+5:30`, `-0230`). `Now()` and `Today()` are shifted into this zone.
+  Date-only values and values with no time are never shifted. An unknown zone leaves the clock in UTC.
+
+Calls can override the report: `FormatDate(d, "dddd d MMMM yyyy", "fr")`, `FormatNumber(n, "#,##0.00", "de")`, `FormatCurrency(n, "#,##0.00", "EUR", "de")`.
+`ToTimeZone(d, "America/New_York")` converts an instant to that zone's wall-clock time (an unknown zone gives an invalid date).
+
+Date masks: `yyyy` `yy`, `MMMM` `MMM` `MM` `M`, `dddd` `ddd` `dd` `d`, `HH`, `hh` `h`, `mm`, `ss`, `tt` (AM/PM); text in single quotes is copied as is (`"d MMM yyyy 'at' HH:mm"`).
+The tables are in `culture.data.json`, shared by every engine, so the output does not depend on the machine's ICU or time-zone database.
+
 ## Fonts
 
 Without registering fonts, reports use the PDF base-14 fonts (Helvetica, Times, Courier), which cover Latin text. For

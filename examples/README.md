@@ -12,7 +12,7 @@ panel), the grand total written in words (`NumberToWords`, English and lakh/cror
 | Folder | Needs | Run |
 |---|---|---|
 | `node` | Node 18+ | `npm install` then `npm start` |
-| `python` | Python 3.8+ | `pip install -r requirements.txt` then `python render.py` |
+| `python` | Python 3.8+ | `python -m pip install -r requirements.txt` then `python render.py` |
 | `php` | PHP 8.0+ with `ext-ffi`, Composer | `composer install` then `php -d ffi.enable=1 render.php` |
 | `java` | JDK 11+, Maven | `mvn compile exec:java` |
 | `dotnet` (C#) | .NET SDK 8 or newer | `dotnet run` |

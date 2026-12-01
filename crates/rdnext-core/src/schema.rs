@@ -298,6 +298,15 @@ pub struct Scripts {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub on_detail_format: Option<String>,
 }
 
+/// report-level locale, currency and time zone (see culture.rs)
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CultureDef {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub locale: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub currency: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub time_zone: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReportDef {
@@ -312,6 +321,7 @@ pub struct ReportDef {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub groups: Option<Vec<GroupDef>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub sort: Option<Vec<SortDef>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub filter: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub culture: Option<CultureDef>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub styles: Option<IndexMap<String, Style>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub scripts: Option<Scripts>,
 }

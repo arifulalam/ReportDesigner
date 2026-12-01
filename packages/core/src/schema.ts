@@ -274,6 +274,8 @@ export interface ReportDef {
   sort?: SortDef[];
 
   /** record selection — expression evaluated per row, false drops the row */
+  /** locale-aware numbers/dates, currency and time zone (see docs/concepts.md); absent = plain, locale-free output */
+  culture?: { locale?: string; currency?: string; timeZone?: string };
   filter?: string;
 
   /** named style library */
