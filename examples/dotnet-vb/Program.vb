@@ -6,9 +6,9 @@ Imports ReportDesigner
 
 Module Program
     Sub Main(args As String())
-        Dim shared As String = Path.Combine("..", "shared")
-        Dim report As String = File.ReadAllText(Path.Combine(shared, "sales.report.json"))
-        Dim rows As String = File.ReadAllText(Path.Combine(shared, "sales.data.json"))
+        Dim sharedDir As String = Path.Combine("..", "shared")
+        Dim report As String = File.ReadAllText(Path.Combine(sharedDir, "sales.report.json"))
+        Dim rows As String = File.ReadAllText(Path.Combine(sharedDir, "sales.data.json"))
         Dim region As String = If(args.Length > 0, args(0), "")
         Dim min As Double = If(args.Length > 1, Double.Parse(args(1), CultureInfo.InvariantCulture), 500)
 
