@@ -28,6 +28,9 @@ mvn compile exec:java -Dexec.args="South 1000"      dotnet run -- South 1000    
 
 Run each program from inside its own folder (the programs look for `../shared`).
 
+**Maven in PowerShell** splits `-Dexec.args=...` at the dot ("Unknown lifecycle phase .args=..."). Quote the whole option instead:
+`mvn compile exec:java "-Dexec.args=South 1000"` (in `cmd.exe` and Linux/macOS shells the form above works as written).
+
 ## What to check
 
 - The PDF is **byte-identical** from every language when the arguments are the same (the programs fix `now`, so the date does not

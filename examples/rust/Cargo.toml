@@ -5,3 +5,6 @@ edition = "2021"
 
 [dependencies]
 reportdesigner = "0.6"
+
+# keep this example out of the repository's own Cargo workspace
+[workspace]

@@ -2,6 +2,13 @@
   "name": "reportdesigner-node-example",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node render.mjs" },
-  "dependencies": { "@syncmachine/reportdesigner": "0.6.0" }
+  "scripts": {
+    "start": "node render.mjs"
+  },
+  "dependencies": {
+    "@syncmachine/reportdesigner": "0.6.0"
+  },
+  "allowScripts": {
+    "koffi@2.16.4": true
+  }
 }
