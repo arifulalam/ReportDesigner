@@ -480,6 +480,23 @@ cases.push({
   memoryData: { d: sales },
 });
 cases.push({
+  name: 'charts-scatter-histogram',
+  report: {
+    version: '1.0', name: 'Charts 3', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', orientation: 'landscape', margins: { top: 20, right: 20, bottom: 20, left: 20 } },
+    sections: {
+      reportHeader: { height: 290, items: [
+        chart('scatter', { categoryField: 'X', valueExpression: 'Sum(Y)' }), { ...chart('scatter', { categoryField: 'X', seriesField: 'G', valueExpression: 'Sum(Y)' }), x: 230 },
+        { ...chart('scatter', { categoryField: 'Name', valueExpression: 'Sum(Y)' }), x: 460 }, { ...chart('scatter', { categoryField: 'X', valueExpression: 'Sum(Missing)', title: undefined }), x: 690 },
+        { ...chart('histogram', { categoryField: 'Name', valueExpression: 'Sum(Y)' }), y: 140 }, { ...chart('histogram', { categoryField: 'X', valueExpression: 'Sum(Z)' }), x: 230, y: 140 },
+        { ...chart('histogram', { categoryField: 'G', valueExpression: 'Sum(Y)', title: undefined }), x: 460, y: 140 }, { ...chart('histogram', { categoryField: 'Name', valueExpression: 'Sum(Missing)' }), x: 690, y: 140 },
+      ] },
+      details: { height: 16, items: [f('Name'), f('Y', 100)] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: Array.from({ length: 23 }, (_, i) => ({ Name: 'n' + i, X: i * 2.5 - 10, Y: ((i * 37) % 19) * 13.7 - 40, Z: 5, G: i % 3 === 0 ? 'a' : 'b' })) },
+});
+cases.push({
   name: 'all-item-types-html',
   report: {
     version: '1.0', name: 'All <items> & "quotes"', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

@@ -385,3 +385,15 @@ test('culture on the report reaches field formats and Now()', async () => {
   const texts = r.bands.filter(b => b.type === 'details')[0].items.map(mi => fieldDisplayText(mi.item as any, mi.ctx, mergedStyle(mi.item, mi.ctx)));
   assert.deepEqual(texts, ['12,34,567.50', '₹12,34,567.50', '17:30']);
 });
+
+test('scatter and histogram charts draw data instead of a placeholder', async () => {
+  const { chartSvg } = await import('../src/index.ts');
+  const rows = Array.from({ length: 10 }, (_, i) => ({ X: i, Y: i * i }));
+  const ctx = { rows } as any;
+  const base = { type: 'chart', x: 0, y: 0, width: 200, height: 120, categoryField: 'X', valueExpression: 'Sum(Y)' } as any;
+  const sc = chartSvg({ ...base, chartType: 'scatter' }, ctx, { width: 200, height: 120 });
+  assert.equal((sc.match(/<circle/g) ?? []).length, 10);
+  const hi = chartSvg({ ...base, chartType: 'histogram' }, ctx, { width: 200, height: 120 });
+  assert.equal((hi.match(/<rect/g) ?? []).length, 5);          // 10 values -> 1 + ceil(log2 10) = 5 bins
+  assert.ok(!sc.includes('roadmap') && !hi.includes('roadmap'));
+});

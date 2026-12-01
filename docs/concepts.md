@@ -81,7 +81,12 @@ Three more chart types:
 - **treemap** fills the chart with one rectangle per category, its area proportional to the value of the first series (zero and negative
   values are left out; negatives count by their absolute value), largest first.
 
-All of them are drawn as vector graphics in HTML and PDF. Scatter, Gantt, histogram and Sankey still show a placeholder.
+Two more:
+- **scatter** plots one dot per category: x is the category read as a number (its position when it is not a number), y is the value. Each series gets its own colour and the axes are scaled to the data.
+- **histogram** shows how the values are distributed: the first series' values (one per category, e.g. the total per customer) fall into equal-width bins,
+  with the number of bins from Sturges' rule (1 + log2 of the count, rounded up), and each bar counts the values in its bin.
+
+All of them are drawn as vector graphics in HTML and PDF. Gantt and Sankey still show a placeholder.
 
 ## CSV export
 

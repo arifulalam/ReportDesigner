@@ -83,7 +83,9 @@ pub fn chart_svg(item: &Item, ctx: &EvalContext, w: f64, h: f64) -> R<String> {
         "waterfall" => waterfall_svg(&data, w, h, &title),
         "heatmap" => heatmap_svg(&data, w, h, &title),
         "treemap" => treemap_svg(&data, w, h, &title),
-        "scatter" | "gantt" | "histogram" | "sankey" => placeholder_svg(w, h, &format!("{} chart (roadmap)", chart_type), &title),
+        "scatter" => scatter_svg(&data, w, h, &title),
+        "histogram" => histogram_svg(&data, w, h, &title),
+        "gantt" | "sankey" => placeholder_svg(w, h, &format!("{} chart (roadmap)", chart_type), &title),
         _ => bar_svg(&data, w, h, &title),
     })
 }
@@ -395,6 +397,71 @@ fn treemap_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
     let mut g = header(title, w);
     let top = if title.is_empty() { 10.0 } else { 24.0 };
     if !items.is_empty() { treemap_place(&items, 10.0, top, (w - 20.0).max(10.0), (h - top - 10.0).max(10.0), &data.categories, &mut g); }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+fn scatter_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
+    let top = if title.is_empty() { 10.0 } else { 24.0 };
+    let (ml, mr, mb) = (46.0, 12.0, 34.0);
+    let iw = (w - ml - mr).max(10.0);
+    let ih = (h - top - mb).max(10.0);
+    let pts: Vec<Vec<(f64, f64)>> = data.series.iter().map(|(_, vs)| vs.iter().enumerate().map(|(i, &v)| {
+        let x = crate::value::str_to_number(&data.categories[i]);
+        (if x.is_nan() { i as f64 } else { x }, v)
+    }).collect()).collect();
+    let (mut xlo, mut xhi, mut ylo, mut yhi) = (f64::INFINITY, f64::NEG_INFINITY, 0.0f64, 0.0f64);
+    for s in &pts { for &(x, y) in s { xlo = xlo.min(x); xhi = xhi.max(x); ylo = ylo.min(y); yhi = yhi.max(y); } }
+    if xlo == f64::INFINITY { xlo = 0.0; xhi = 1.0; }
+    let xs = (xhi - xlo).max(1e-9);
+    let ys = (yhi - ylo).max(1e-9);
+    let px = |x: f64| ml + ((x - xlo) / xs) * iw;
+    let py = |y: f64| top + ih - ((y - ylo) / ys) * ih;
+    let mut g = header(title, w);
+    for t in 0..=4 {
+        let v = ylo + (ys / 4.0) * t as f64;
+        let u = xlo + (xs / 4.0) * t as f64;
+        g.push_str(&format!("<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#e5e5e5\"/>", n(ml), n(q(py(v))), n(ml + iw), n(q(py(v)))));
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"end\" font-size=\"8\" fill=\"#666\">{}</text>", n(ml - 4.0), n(q(py(v) + 3.0)), fmt_tick(v)));
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#444\">{}</text>", n(q(px(u))), n(top + ih + 12.0), fmt_tick(u)));
+    }
+    for (si, s) in pts.iter().enumerate() {
+        for &(x, y) in s { g.push_str(&format!("<circle cx=\"{}\" cy=\"{}\" r=\"3\" fill=\"{}\" fill-opacity=\"0.8\"/>", n(q(px(x))), n(q(py(y))), pal(si))); }
+    }
+    if data.series.len() > 1 { g.push_str(&legend(&data.series.iter().map(|s| s.0.clone()).collect::<Vec<_>>(), ml, top + ih + 24.0)); }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+fn histogram_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
+    let empty = vec![];
+    let vals = data.series.first().map_or(&empty, |s| &s.1);
+    let top = if title.is_empty() { 10.0 } else { 24.0 };
+    let (ml, mr, mb) = (46.0, 12.0, 34.0);
+    let iw = (w - ml - mr).max(10.0);
+    let ih = (h - top - mb).max(10.0);
+    let mut g = header(title, w);
+    if vals.is_empty() { return format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g); }
+    let mut bins = 1usize;
+    let mut c = 1usize;
+    while c < vals.len() { bins += 1; c *= 2; }
+    let lo = vals.iter().cloned().fold(f64::INFINITY, f64::min);
+    let hi = vals.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+    let width = (hi - lo) / bins as f64;
+    let mut counts = vec![0usize; bins];
+    for &v in vals { let i = if width > 0.0 { (((v - lo) / width).floor().max(0.0) as usize).min(bins - 1) } else { 0 }; counts[i] += 1; }
+    let tallest = *counts.iter().max().unwrap() as f64;
+    let slot = iw / bins as f64;
+    let py = |c: f64| top + ih - (c / tallest) * ih;
+    for t in 0..=4 {
+        let c = (tallest / 4.0) * t as f64;
+        g.push_str(&format!("<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"#e5e5e5\"/>", n(ml), n(q(py(c))), n(ml + iw), n(q(py(c)))));
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"end\" font-size=\"8\" fill=\"#666\">{}</text>", n(ml - 4.0), n(q(py(c) + 3.0)), fmt_tick(c)));
+    }
+    for (i, &cnt) in counts.iter().enumerate() {
+        g.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", n(q(ml + i as f64 * slot)), n(q(py(cnt as f64))), n(q(slot - 1.0)), n(q((top + ih - py(cnt as f64)).max(0.0))), pal(0)));
+    }
+    for i in 0..bins {
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#444\">{}</text>", n(q(ml + i as f64 * slot)), n(top + ih + 12.0), fmt_tick(lo + i as f64 * width)));
+    }
     format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
 }
 

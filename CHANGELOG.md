@@ -309,6 +309,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Built-in time-zone table with US, EU, Australian and New Zealand daylight saving, plus fixed offsets. Tables are shared (`culture.data.json`) so TypeScript and Rust print identical text.
 - Behaviour change: `FormatDate` is now a real tokenizer. Masks gain `MMM`, `MMMM`, `ddd`, `dddd`, `h`, `tt` and quoted text, and every occurrence of a token is replaced (before, only the first). Features `format.locale` and `format.timezones` are implemented.
 
+## 0.5.18 — Scatter and histogram charts
+
+- `chartType: "scatter"` and `"histogram"` are drawn (HTML and PDF, identical in the Rust engine); Designer chart-type list updated. Gantt and Sankey remain placeholders.
+- Rust: JSON numbers are now parsed exactly (`serde_json` `float_roundtrip`), so a value such as `192.89999999999998` in request data prints as in JavaScript instead of `192.9`.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

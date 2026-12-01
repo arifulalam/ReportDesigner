@@ -148,7 +148,7 @@
     "chart.histogram": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Histogram"
     },
     "chart.heatmap": {

@@ -97,8 +97,9 @@ export function chartSvg(item: ChartItem, ctx: EvalContext, opts: SvgOpts): stri
     case 'waterfall': return waterfallSvg(data, W, H, title);
     case 'heatmap': return heatmapSvg(data, W, H, title);
     case 'treemap': return treemapSvg(data, W, H, title);
-    case 'scatter': case 'gantt':
-    case 'histogram': case 'sankey':
+    case 'scatter': return scatterSvg(data, W, H, title);
+    case 'histogram': return histogramSvg(data, W, H, title);
+    case 'gantt': case 'sankey':
       return placeholderSvg(W, H, `${item.chartType} chart (roadmap)`, title);
     default: return barSvg(data, W, H, title);
   }
@@ -364,6 +365,55 @@ function treemapSvg(data: ChartData, W: number, H: number, title: string): strin
     }
   };
   if (items.length) place(items, 10, top, Math.max(10, W - 20), Math.max(10, H - top - 10));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
+/** x = the category read as a number (its position when it is not one), y = the value; one dot colour per series */
+function scatterSvg(data: ChartData, W: number, H: number, title: string): string {
+  const m = { top: title ? 24 : 10, right: 12, bottom: 34, left: 46 };
+  const iw = Math.max(10, W - m.left - m.right), ih = Math.max(10, H - m.top - m.bottom);
+  const pts = data.series.map(s => s.values.map((v, i) => { const x = Number(data.categories[i]); return [isNaN(x) ? i : x, v] as [number, number]; }));
+  let xlo = Infinity, xhi = -Infinity, ylo = 0, yhi = 0;
+  for (const s of pts) for (const [x, y] of s) { xlo = Math.min(xlo, x); xhi = Math.max(xhi, x); ylo = Math.min(ylo, y); yhi = Math.max(yhi, y); }
+  if (xlo === Infinity) { xlo = 0; xhi = 1; }
+  const xs = Math.max(xhi - xlo, 1e-9), ys = Math.max(yhi - ylo, 1e-9);
+  const px = (x: number) => m.left + ((x - xlo) / xs) * iw, py = (y: number) => m.top + ih - ((y - ylo) / ys) * ih;
+  let g = header(title, W);
+  for (let t = 0; t <= 4; t++) {
+    const v = ylo + (ys / 4) * t, u = xlo + (xs / 4) * t;
+    g += `<line x1="${m.left}" y1="${q(py(v))}" x2="${m.left + iw}" y2="${q(py(v))}" stroke="#e5e5e5"/>`;
+    g += `<text x="${m.left - 4}" y="${q(py(v) + 3)}" text-anchor="end" font-size="8" fill="#666">${fmtTick(v)}</text>`;
+    g += `<text x="${q(px(u))}" y="${m.top + ih + 12}" text-anchor="middle" font-size="8" fill="#444">${fmtTick(u)}</text>`;
+  }
+  pts.forEach((s, si) => s.forEach(([x, y]) => { g += `<circle cx="${q(px(x))}" cy="${q(py(y))}" r="3" fill="${PALETTE[si % PALETTE.length]}" fill-opacity="0.8"/>`; }));
+  if (data.series.length > 1) g += legendSvg(data.series.map(s => s.name), m.left, m.top + ih + 24);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
+/** how the values (one per category) are distributed: equal-width bins, Sturges' count (1 + ceil(log2 n)) */
+function histogramSvg(data: ChartData, W: number, H: number, title: string): string {
+  const vals = data.series[0]?.values ?? [];
+  const m = { top: title ? 24 : 10, right: 12, bottom: 34, left: 46 };
+  const iw = Math.max(10, W - m.left - m.right), ih = Math.max(10, H - m.top - m.bottom);
+  let g = header(title, W);
+  if (!vals.length) return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+  let bins = 1;
+  for (let c = 1; c < vals.length; c *= 2) bins++;
+  const lo = Math.min(...vals), hi = Math.max(...vals), width = (hi - lo) / bins;
+  const counts = new Array<number>(bins).fill(0);
+  for (const v of vals) counts[width > 0 ? Math.min(bins - 1, Math.floor((v - lo) / width)) : 0]++;
+  const top = Math.max(...counts), slot = iw / bins;
+  const py = (c: number) => m.top + ih - (c / top) * ih;
+  for (let t = 0; t <= 4; t++) {
+    const c = (top / 4) * t;
+    g += `<line x1="${m.left}" y1="${q(py(c))}" x2="${m.left + iw}" y2="${q(py(c))}" stroke="#e5e5e5"/>`;
+    g += `<text x="${m.left - 4}" y="${q(py(c) + 3)}" text-anchor="end" font-size="8" fill="#666">${fmtTick(c)}</text>`;
+  }
+  counts.forEach((c, i) => { g += `<rect x="${q(m.left + i * slot)}" y="${q(py(c))}" width="${q(slot - 1)}" height="${q(Math.max(0, m.top + ih - py(c)))}" fill="${PALETTE[0]}"/>`; });
+  for (let i = 0; i < bins; i++) {
+    const x = q(m.left + i * slot);
+    g += `<text x="${x}" y="${m.top + ih + 12}" text-anchor="middle" font-size="8" fill="#444">${fmtTick(lo + i * width)}</text>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
 }
 
