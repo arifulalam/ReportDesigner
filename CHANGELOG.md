@@ -337,6 +337,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - New item property `drill: { report, parameters, base }`: the item becomes a link to another report. `base` is the URL template of your viewer (default `?report={report}`, `{report}` is replaced by the URL-encoded name), and `parameters` (name -> value template such as `{Customer}`) are appended as a sorted, percent-encoded query string. An item's `link` wins when both are set. The result goes through the same link allowlist as `link`, in HTML and PDF.
 - Designer: "Drill-through" section in the item properties. Feature `nav.drill-through` is implemented.
 
+## 0.5.23 — Toggle visibility
+
+- New item property `toggle: { target, startHidden }`: the item becomes a switch for another item of the same section (the target's `id`). In the HTML output, clicking the switch shows or hides the target (CSS only, no scripts; uses `:has`). The PDF draws the initial state: a target that starts hidden (the default) is left out. Other formats are unchanged. To hide items by parameter use `suppressIf`.
+- Designer: "Toggle visibility" section with the item id, the switch target and the start state. Feature `nav.toggle-visibility` is implemented.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

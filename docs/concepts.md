@@ -337,3 +337,7 @@ Reports and data are untrusted input, so both engines enforce the same limits:
 ## Drill-through
 
 An item can open another report: `"drill": { "report": "orders", "parameters": { "Customer": "{Customer}" }, "base": "/viewer/{report}" }`. The engine only builds the link (`/viewer/orders?Customer=Acme%20%26%20Sons`); your viewer decides how to render the target report with those parameters. Without `base` the link is `?report=orders&Customer=...`. Parameters are sorted by name and percent-encoded, and the finished URL passes the same allowlist as `link` (see Security and limits). If an item has both, `link` wins.
+
+## Toggle visibility
+
+Give the item to show or hide an `id`, and point a switch item at it: `{ "type": "text", "text": "Details", "toggle": { "target": "details" } }`. Both items must be in the same section. In the HTML output a click on the switch shows or hides the target, per row, without any script. The target starts hidden unless `"startHidden": false`. The PDF prints the initial state (a hidden target is not drawn); the other formats ignore `toggle`. To show or hide an item from a parameter, use `suppressIf` instead (for example `"suppressIf": "?HideNotes"`).

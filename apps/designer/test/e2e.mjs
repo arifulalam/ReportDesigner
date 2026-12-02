@@ -308,6 +308,24 @@ try {
     await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
   });
 
+  await t('an item can be a switch for another item', async () => {
+    await page.locator(`${details} .item`).first().click({ position: { x: 2, y: 2 } });
+    if (!(await page.getByTestId('p-toggle-target').isVisible())) await page.getByText('Toggle visibility', { exact: true }).click();
+    await page.getByTestId('p-toggle-target').fill('note');
+    await page.getByTestId('p-toggle-target').blur();
+    await page.getByTestId('p-toggle-open').check();
+    await page.getByTestId('side-json').click();
+    const json = await page.getByTestId('json-text').inputValue();
+    assert.ok(json.includes('"toggle"') && json.includes('"target": "note"') && json.includes('"startHidden": false'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('p-toggle-target').fill('');
+    await page.getByTestId('p-toggle-target').blur();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('"toggle"'));
+    await page.getByTestId('side-props').click();
+    await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
+  });
+
   await t('running totals can be added, edited and removed', async () => {
     await page.getByTestId('add-rt').click();
     await page.getByTestId('rt-op-0').selectOption('count');

@@ -140,6 +140,11 @@ function ItemProps({ item, refItem, s, dispatch, fields }: P & { item: Item; ref
         {item.drill && <Row label="Parameters" wide><Txt testid="p-drill-params" value={Object.entries(item.drill.parameters ?? {}).map(([k, v]) => `${k}=${v}`).join('; ')} onChange={(v) => { const parameters = Object.fromEntries(v.split(';').map((x) => x.trim()).filter((x) => x.includes('=')).map((x) => [x.slice(0, x.indexOf('=')).trim(), x.slice(x.indexOf('=') + 1).trim()] as [string, string]).filter(([k]) => k)); set({ drill: { ...item.drill!, parameters: Object.keys(parameters).length ? parameters : undefined } }, 'drillp'); }} placeholder="Customer={Customer}; Year=2026" /></Row>}
         {item.drill && <Row label="Viewer URL" wide><Txt testid="p-drill-base" value={item.drill.base} onChange={(v) => set({ drill: { ...item.drill!, base: v || undefined } }, 'drillb')} placeholder="/viewer/{report} (default ?report={report})" /></Row>}
       </Section>
+      <Section title="Toggle visibility" open={!!item.toggle || !!item.id}>
+        <Row label="Item id" wide><Txt testid="p-item-id" value={item.id} onChange={(v) => set({ id: v || undefined }, 'iid')} placeholder="name other items can toggle, e.g. details" /></Row>
+        <Row label="Switch for" wide><Txt testid="p-toggle-target" value={item.toggle?.target} onChange={(v) => set({ toggle: v ? { ...item.toggle, target: v } : undefined }, 'tg')} placeholder="id of the item this one shows/hides" /></Row>
+        {item.toggle && <Row label="Starts" wide><label className="chk"><input type="checkbox" data-testid="p-toggle-open" checked={item.toggle.startHidden === false} onChange={(e) => set({ toggle: { ...item.toggle!, startHidden: e.target.checked ? false : undefined } }, 'tgo')} />Target starts visible</label></Row>}
+      </Section>
       <Section title="Conditional formatting" open={!!item.conditional?.length}>
         <Rules rules={item.conditional ?? []} onChange={(r, k) => edit(dispatch, (d) => setConditional(d, refItem, r), key(k))} />
       </Section>

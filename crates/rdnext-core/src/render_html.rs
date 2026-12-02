@@ -6,6 +6,7 @@ use crate::expression::{evaluate, EvalError};
 use crate::layout::{Band, BandType, LayoutResult, MaterializedItem};
 use crate::paginate::{column_spec, is_underlay, page_units, paginate, ColumnSpec, Page};
 use crate::schema::{Border, BorderDef, FontWeight, Item, Padding, Style};
+use crate::draw::ToggleRole;
 use crate::value::number_to_string as n;
 use crate::value::Value;
 
@@ -79,8 +80,19 @@ fn style_css(s: Option<&Style>) -> String {
 const BOOKMARK_ID: &str = "rdn-bm-";
 
 /// hyperlinks wrap the item in an anchor that generates no box of its own, so the item keeps its absolute position
-fn item_html(item: &Item, mi: &MaterializedItem) -> R<String> {
+fn item_html(item: &Item, mi: &MaterializedItem, tg: Option<ToggleRole>) -> R<String> {
     let inner = item_html_inner(item, mi)?;
+    // a switch is a label around a hidden checkbox; its target is hidden by CSS while the box is unchecked (see the :has rules in render_html)
+    if let Some(t) = &tg {
+        if t.control {
+            return Ok(format!("<label class=\"rdn-tgl\" style=\"display:contents;cursor:pointer\"><input type=\"checkbox\" class=\"rdn-tgc\" data-i=\"{}\"{} style=\"display:none\">{inner}</label>", t.key, if t.hidden { "" } else { " checked" }));
+        }
+    }
+    let linked = item_html_linked(item, mi, inner)?;
+    Ok(match &tg { Some(t) => format!("<span class=\"rdn-tgt\" data-i=\"{}\" style=\"display:contents\">{linked}</span>", t.key), None => linked })
+}
+
+fn item_html_linked(item: &Item, mi: &MaterializedItem, inner: String) -> R<String> {
     let url = crate::expression::item_link(item.base(), &mi.ctx)?;
     // "#name" points at a bookmark
     let href = match url.strip_prefix('#') { Some(name) => format!("#{BOOKMARK_ID}{}", crate::expression::uri_encode(name)), None => url.clone() };
@@ -162,7 +174,7 @@ fn band_html_x(result: &LayoutResult, band: &Band, page_width: f64, no_shrink: b
     let mut parts = vec![];
     for mi in &band.items {
         let Some(it) = section.items.get(mi.index) else { continue };
-        parts.push(item_html(it, mi)?);
+        parts.push(item_html(it, mi, crate::draw::toggle_of(section, mi.index))?);
     }
     let body = parts.join("\n      ");
     let g_attr = match band.group_name.as_deref().filter(|g| !g.is_empty()) {
@@ -212,6 +224,13 @@ pub fn render_html(result: &LayoutResult) -> R<String> {
     let cols = column_spec(&result.def, m.content_width);
     let pages = pg.pages.iter().map(|p| page_html(result, p, m.content_width, &cols, if result.def.page_setup.as_ref().and_then(|p| p.mirror_margins) == Some(true) { Some(&m) } else { None })).collect::<R<Vec<_>>>()?.join("\n");
     let title = esc(result.def.name.as_deref().unwrap_or("Report"));
+    let mut keys: Vec<usize> = vec![];
+    for part in pages.split("class=\"rdn-tgt\" data-i=\"").skip(1) {
+        if let Some(k) = part.split('"').next().and_then(|d| d.parse::<usize>().ok()) { keys.push(k); }
+    }
+    keys.sort_unstable();
+    keys.dedup();
+    let toggle_css: String = keys.iter().map(|k| format!("\n  .rdn-band:has(>label>.rdn-tgc[data-i=\"{k}\"]:not(:checked))>.rdn-tgt[data-i=\"{k}\"] {{ display:none !important; }}")).collect();
     Ok(format!("<!DOCTYPE html>
 <html><head><meta charset=\"utf-8\">
 <title>{title}</title>
@@ -223,9 +242,9 @@ pub fn render_html(result: &LayoutResult) -> R<String> {
               display:flex; flex-direction:column; overflow:hidden; }}
   .rdn-band {{ overflow:hidden; page-break-inside:avoid; }}
   .rdn-details {{ border-bottom:0.25pt solid #eee; }}
-  .rdn-page-footer {{ margin-top:auto; }}
+  .rdn-page-footer {{ margin-top:auto; }}{toggle_css}
   @media print {{ body {{ background:#fff; padding:0; }} .rdn-page {{ box-shadow:none; margin:0; page-break-after:always; }} }}
 </style></head><body>
 {pages}
-</body></html>", w = n(m.width), h = n(m.height), mt = n(m.margin_top), mr = n(m.margin_right), mb = n(m.margin_bottom), ml = n(m.margin_left)))
+</body></html>", toggle_css = toggle_css, w = n(m.width), h = n(m.height), mt = n(m.margin_top), mr = n(m.margin_right), mb = n(m.margin_bottom), ml = n(m.margin_left)))
 }

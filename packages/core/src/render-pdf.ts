@@ -3,12 +3,12 @@
  * output that matches the HTML renderer's data resolution (shared draw.ts).
  */
 
-import type { Item, Style } from './schema.ts';
+import type { Item, Section, Style } from './schema.ts';
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import { paginate, pageUnits, columnSpec, isUnderlay, subreportHeight } from './paginate.ts';
 import { PdfDoc, resolveFont, textWidth, type PdfFontName } from './pdf.ts';
 import {
-  mergedStyle, textDisplayText, fieldDisplayText, hexToRgb, borderSides, pageMetrics, truthy,
+  mergedStyle, textDisplayText, fieldDisplayText, hexToRgb, borderSides, pageMetrics, truthy, toggleOf,
 } from './draw.ts';
 import { evaluate, interpolate, safeLink, itemLink, type EvalContext } from './expression.ts';
 import { code128Rects } from './barcode.ts';
@@ -126,7 +126,9 @@ function drawCrosstab(doc: PdfDoc, item: Parameters<typeof crosstabData>[0], ctx
 }
 
 /** draw one materialized item; yTop = band top in PDF coords */
-function drawItem(doc: PdfDoc, mi: MaterializedItem, x0: number, yTop: number): void {
+function drawItem(doc: PdfDoc, mi: MaterializedItem, x0: number, yTop: number, section?: Section): void {
+  const tg = section ? toggleOf(section, mi.item) : undefined;
+  if (tg && !tg.control && tg.hidden) return; // collapsed by its switch
   drawItemInner(doc, mi, x0, yTop);
   const item = mi.item;
   const url = itemLink(item, mi.ctx);
@@ -296,7 +298,7 @@ function drawBand(doc: PdfDoc, band: Band, x0: number, yTop: number, width: numb
     const name = interpolate(band.section.bookmark, band.ctx).trim();
     if (name) doc.bookmark(name, band.type === 'groupHeader' || band.type === 'groupFooter' ? band.groupLevel ?? 1 : 0, yTop);
   }
-  for (const mi of band.items) drawItem(doc, mi, x0, yTop);
+  for (const mi of band.items) drawItem(doc, mi, x0, yTop, band.section);
   if (st?.border) drawBorders(doc, x0, yTop, width, band.section.height ?? 0, st);
 }
 
@@ -307,7 +309,7 @@ function drawSubBand(doc: PdfDoc, band: Band, x0: number, yTop: number, width: n
     const h = Math.max(0.5, bandHeight(band));
     doc.rect(x0, yTop - h, width, h, { fill: rgb(st.backgroundColor) });
   }
-  for (const mi of band.items) drawItem(doc, mi, x0, yTop);
+  for (const mi of band.items) drawItem(doc, mi, x0, yTop, band.section);
 }
 
 export function renderPdf(result: LayoutResult): Uint8Array {

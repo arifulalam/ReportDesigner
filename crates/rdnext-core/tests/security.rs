@@ -74,3 +74,20 @@ fn drill_through_links_are_encoded_and_checked() {
     let Output::Html(h) = render(&r.to_string(), Arc::new(FontRegistry::new())).unwrap() else { panic!() };
     assert!(!h.contains("<a href"));
 }
+
+#[test]
+fn toggle_switch_collapses_target_in_html_and_pdf() {
+    let mut r: serde_json::Value = serde_json::from_str(&req("html", serde_json::json!({}))).unwrap();
+    r["report"]["sections"]["details"]["items"] = serde_json::json!([
+        { "type": "text", "text": "SWITCH", "x": 0, "y": 0, "width": 50, "height": 12, "toggle": { "target": "n" } },
+        { "type": "text", "text": "SECRET", "x": 60, "y": 0, "width": 50, "height": 12, "id": "n" },
+        { "type": "text", "text": "SHOWN", "x": 120, "y": 0, "width": 50, "height": 12 }
+    ]);
+    let Output::Html(h) = render(&r.to_string(), Arc::new(FontRegistry::new())).unwrap() else { panic!() };
+    assert!(h.contains("class=\"rdn-tgc\" data-i=\"0\" style=\"display:none\""));
+    assert!(h.contains(".rdn-tgc[data-i=\"0\"]:not(:checked)"));
+    r["format"] = serde_json::json!("pdf");
+    let Output::Pdf(p) = render(&r.to_string(), Arc::new(FontRegistry::new())).unwrap() else { panic!() };
+    let s = String::from_utf8_lossy(&p);
+    assert!(s.contains("SWITCH") && s.contains("SHOWN") && !s.contains("SECRET"));
+}

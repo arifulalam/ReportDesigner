@@ -10,7 +10,7 @@ import { paginate, pageUnits, columnSpec, isUnderlay, type Page } from './pagina
 import { chartSvg, crosstabHtml, sparklineSvg } from './charts.ts';
 import { qrSvg } from './qr.ts';
 import { code128Svg } from './barcode.ts';
-import { pageMetrics } from './draw.ts';
+import { pageMetrics, toggleOf } from './draw.ts';
 
 function esc(s: unknown): string {
   return String(s ?? '')
@@ -83,8 +83,15 @@ function mergedStyle(item: Item, ctx: EvalContext): Style | undefined {
 /** hyperlinks wrap the item in an anchor that generates no box of its own, so the item keeps its absolute position */
 const BOOKMARK_ID = 'rdn-bm-';
 
-function itemHtml(item: Item, ctx: EvalContext, mi?: MaterializedItem): string {
+function itemHtml(item: Item, ctx: EvalContext, mi?: MaterializedItem, tg?: { key: number; control: boolean; hidden: boolean }): string {
   const inner = itemHtmlInner(item, ctx, mi);
+  // a switch is a label around a hidden checkbox; its target is hidden by CSS while the box is unchecked (see the :has rules in renderHtml)
+  if (tg?.control) return `<label class="rdn-tgl" style="display:contents;cursor:pointer"><input type="checkbox" class="rdn-tgc" data-i="${tg.key}"${tg.hidden ? '' : ' checked'} style="display:none">${inner}</label>`;
+  if (tg) return `<span class="rdn-tgt" data-i="${tg.key}" style="display:contents">${itemHtmlLinked(item, ctx, inner)}</span>`;
+  return itemHtmlLinked(item, ctx, inner);
+}
+
+function itemHtmlLinked(item: Item, ctx: EvalContext, inner: string): string {
   const url = itemLink(item, ctx);
   // "#name" points at a bookmark
   const href = url.startsWith('#') ? '#' + BOOKMARK_ID + uriEncode(url.slice(1)) : url;
@@ -180,7 +187,7 @@ function bandHtml(band: Band, pageWidth: number, noShrink = false): string {
     if (bottom > h) h = bottom;
   }
   const sectionCss = `position:relative;${noShrink ? 'flex:none;' : ''}width:${pageWidth}pt;min-height:${h}pt;` + styleCss(band.section.style);
-  const body = band.items.map(mi => itemHtml(mi.item, mi.ctx, mi)).join('\n      ');
+  const body = band.items.map(mi => itemHtml(mi.item, mi.ctx, mi, toggleOf(band.section, mi.item))).join('\n      ');
   const gAttr = band.groupName ? ` data-group="${esc(band.groupName)}" data-value="${esc(band.groupValue instanceof Date ? (Number.isNaN(band.groupValue.getTime()) ? 'Invalid Date' : band.groupValue.toISOString()) : band.groupValue)}"` : '';
   const bm = band.section.bookmark ? interpolate(band.section.bookmark, band.ctx).trim() : '';
   const idAttr = bm ? ` id="${esc(BOOKMARK_ID + uriEncode(bm))}"` : '';
@@ -244,6 +251,9 @@ export function renderHtml(result: LayoutResult): string {
   const { pages, totalPages } = paginate(result);
   const pagesHtml = pages.map(p => pageHtml(p, totalPages, contentW, columnSpec(def, contentW), ps.mirrorMargins ? m : undefined)).join('\n');
 
+  const toggleKeys = [...new Set([...pagesHtml.matchAll(/class="rdn-tgt" data-i="(\d+)"/g)].map((x) => Number(x[1])))].sort((a, b) => a - b);
+  const toggleCss = toggleKeys.map((k) => `\n  .rdn-band:has(>label>.rdn-tgc[data-i="${k}"]:not(:checked))>.rdn-tgt[data-i="${k}"] { display:none !important; }`).join('');
+
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <title>${esc(def.name ?? 'Report')}</title>
@@ -255,7 +265,7 @@ export function renderHtml(result: LayoutResult): string {
               display:flex; flex-direction:column; overflow:hidden; }
   .rdn-band { overflow:hidden; page-break-inside:avoid; }
   .rdn-details { border-bottom:0.25pt solid #eee; }
-  .rdn-page-footer { margin-top:auto; }
+  .rdn-page-footer { margin-top:auto; }${toggleCss}
   @media print { body { background:#fff; padding:0; } .rdn-page { box-shadow:none; margin:0; page-break-after:always; } }
 </style></head><body>
 ${pagesHtml}

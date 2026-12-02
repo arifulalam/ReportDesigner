@@ -153,6 +153,9 @@ fn draw_crosstab(doc: &mut PdfDoc, item: &Item, ctx: &crate::expression::EvalCon
 }
 
 fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &MaterializedItem, x0: f64, y_top: f64) -> R<()> {
+    if let Some(section) = result.section(band.section) {
+        if crate::draw::toggle_of(section, mi.index).is_some_and(|t| !t.control && t.hidden) { return Ok(()); } // collapsed by its switch
+    }
     draw_item_inner(doc, result, band, mi, x0, y_top)?;
     let Some(item) = result.item(band, mi) else { return Ok(()) };
     let base = item.base();

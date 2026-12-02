@@ -3,7 +3,7 @@
  * resolution, conditional styles, and formatting are identical across outputs.
  */
 
-import type { Item, Style, Border, FieldItem, TextItem } from './schema.ts';
+import type { Item, Section, Style, Border, FieldItem, TextItem } from './schema.ts';
 import { evaluate, interpolate, formatDate, formatNumber, cultureOf, type EvalContext } from './expression.ts';
 
 export function truthy(v: unknown): boolean {
@@ -70,4 +70,13 @@ export function pageMetrics(def: import('./schema.ts').ReportDef): PageMetrics {
   if (ps.orientation === 'landscape') [w, h] = [h, w];
   const m = ps.margins ?? { top: 36, right: 36, bottom: 36, left: 36 };
   return { width: w, height: h, margins: m, contentWidth: w - m.left - m.right, contentHeight: h - m.top - m.bottom };
+}
+
+/** the toggle role of an item inside its section: a switch (`control`) or the item a switch shows/hides; `key` is the switch's position in the section */
+export function toggleOf(section: Section, item: Item): { key: number; control: boolean; hidden: boolean } | undefined {
+  const items = section.items ?? [];
+  if (item.toggle) return { key: items.indexOf(item), control: true, hidden: item.toggle.startHidden !== false };
+  if (!item.id) return undefined;
+  const j = items.findIndex((o) => o.toggle?.target === item.id);
+  return j < 0 ? undefined : { key: j, control: false, hidden: items[j]!.toggle!.startHidden !== false };
 }

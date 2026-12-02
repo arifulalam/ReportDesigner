@@ -35854,6 +35854,176 @@
    "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica 5 0 R >> >> /Contents 4 0 R /Annots [<< /Type /Annot /Subtype /Link /Rect [30.00 800.00 110.00 812.00] /Border [0 0 0] /A << /S /URI /URI (?report=orders&Customer=Acme%20%26%20Sons&Year=2026) >> >> << /Type /Annot /Subtype /Link /Rect [190.00 800.00 270.00 812.00] /Border [0 0 0] /A << /S /URI /URI (/viewer/Order%20Detail.html?lang=bn&Id=7) >> >> << /Type /Annot /Subtype /Link /Rect [470.00 800.00 550.00 812.00] /Border [0 0 0] /A << /S /URI /URI (https://x.test/7) >> >> << /Type /Annot /Subtype /Link /Rect [30.00 784.00 110.00 796.00] /Border [0 0 0] /A << /S /URI /URI (?report=orders&Customer=%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE&Year=2026) >> >> << /Type /Annot /Subtype /Link /Rect [190.00 784.00 270.00 796.00] /Border [0 0 0] /A << /S /URI /URI (/viewer/Order%20Detail.html?lang=bn&Id=8) >> >> << /Type /Annot /Subtype /Link /Rect [470.00 784.00 550.00 796.00] /Border [0 0 0] /A << /S /URI /URI (https://x.test/8) >> >>] >>\nendobj\n4 0 obj\n<< /Length 565 >>\nstream\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 30.00 802.00 Tm (Acme & Sons) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 190.00 802.00 Tm (Acme & Sons) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 350.00 802.00 Tm (Acme & Sons) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 470.00 802.00 Tm (Acme & Sons) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 30.00 786.00 Tm (?????) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 190.00 786.00 Tm (?????) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 350.00 786.00 Tm (?????) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 470.00 786.00 Tm (?????) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000125 00000 n \n0000001174 00000 n \n0000001790 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R /Info << /Title (Drill) /Producer (rdnext) >> >>\nstartxref\n1887\n%%EOF"
   },
   {
+   "name": "toggle-visibility",
+   "report": {
+    "version": "1.0",
+    "name": "Toggle",
+    "dataSource": "d",
+    "dataSources": [
+     {
+      "name": "d",
+      "type": "memory"
+     }
+    ],
+    "pageSetup": {
+     "size": "A4",
+     "margins": {
+      "top": 30,
+      "right": 30,
+      "bottom": 30,
+      "left": 30
+     }
+    },
+    "sections": {
+     "details": {
+      "height": 30,
+      "items": [
+       {
+        "type": "field",
+        "value": "Customer",
+        "x": 0,
+        "y": 0,
+        "width": 80,
+        "height": 12,
+        "toggle": {
+         "target": "note"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Note",
+        "x": 160,
+        "y": 0,
+        "width": 80,
+        "height": 12,
+        "id": "note"
+       },
+       {
+        "type": "field",
+        "value": "Customer",
+        "x": 300,
+        "y": 0,
+        "width": 80,
+        "height": 12,
+        "toggle": {
+         "target": "open",
+         "startHidden": false
+        }
+       },
+       {
+        "type": "field",
+        "value": "Note",
+        "x": 440,
+        "y": 0,
+        "width": 80,
+        "height": 12,
+        "id": "open"
+       }
+      ]
+     }
+    }
+   },
+   "reports": {},
+   "memoryData": {
+    "d": [
+     {
+      "Customer": "Acme",
+      "Note": "late payer"
+     },
+     {
+      "Customer": "Globex",
+      "Note": "VIP"
+     }
+    ]
+   },
+   "parameters": {},
+   "now": "2026-11-19T12:00:00.000Z",
+   "expected": {
+    "rowCount": 2,
+    "parameters": {},
+    "bands": [
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 0,
+      "height": "30",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "Acme"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "late payer"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": null,
+        "text": "Acme"
+       },
+       {
+        "index": 3,
+        "type": "field",
+        "style": null,
+        "text": "late payer"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 1,
+      "height": "30",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "Globex"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": null,
+        "text": "VIP"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": null,
+        "text": "Globex"
+       },
+       {
+        "index": 3,
+        "type": "field",
+        "style": null,
+        "text": "VIP"
+       }
+      ]
+     }
+    ],
+    "totalPages": 1,
+    "pages": [
+     {
+      "number": 1,
+      "bands": [
+       0,
+       1
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     }
+    ]
+   },
+   "html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\n<title>Toggle</title>\n<style>\n  body { background:#eee; margin:0; padding:16pt; font-family:'Segoe UI',Arial,sans-serif; }\n  .rdn-page { background:#fff; margin:0 auto 16pt; box-shadow:0 1pt 4pt rgba(0,0,0,.3);\n              width:595pt; height:842pt; box-sizing:border-box;\n              padding:30pt 30pt 30pt 30pt;\n              display:flex; flex-direction:column; overflow:hidden; }\n  .rdn-band { overflow:hidden; page-break-inside:avoid; }\n  .rdn-details { border-bottom:0.25pt solid #eee; }\n  .rdn-page-footer { margin-top:auto; }\n  .rdn-band:has(>label>.rdn-tgc[data-i=\"0\"]:not(:checked))>.rdn-tgt[data-i=\"0\"] { display:none !important; }\n  .rdn-band:has(>label>.rdn-tgc[data-i=\"2\"]:not(:checked))>.rdn-tgt[data-i=\"2\"] { display:none !important; }\n  @media print { body { background:#fff; padding:0; } .rdn-page { box-shadow:none; margin:0; page-break-after:always; } }\n</style></head><body>\n  <div class=\"rdn-page\" data-page=\"1\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:535pt;min-height:30pt;\">\n      <label class=\"rdn-tgl\" style=\"display:contents;cursor:pointer\"><input type=\"checkbox\" class=\"rdn-tgc\" data-i=\"0\" style=\"display:none\"><div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">Acme</div></label>\n      <span class=\"rdn-tgt\" data-i=\"0\" style=\"display:contents\"><div style=\"position:absolute;left:160pt;top:0pt;width:80pt;min-height:12pt;\">late payer</div></span>\n      <label class=\"rdn-tgl\" style=\"display:contents;cursor:pointer\"><input type=\"checkbox\" class=\"rdn-tgc\" data-i=\"2\" checked style=\"display:none\"><div style=\"position:absolute;left:300pt;top:0pt;width:80pt;min-height:12pt;\">Acme</div></label>\n      <span class=\"rdn-tgt\" data-i=\"2\" style=\"display:contents\"><div style=\"position:absolute;left:440pt;top:0pt;width:80pt;min-height:12pt;\">late payer</div></span>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:535pt;min-height:30pt;\">\n      <label class=\"rdn-tgl\" style=\"display:contents;cursor:pointer\"><input type=\"checkbox\" class=\"rdn-tgc\" data-i=\"0\" style=\"display:none\"><div style=\"position:absolute;left:0pt;top:0pt;width:80pt;min-height:12pt;\">Globex</div></label>\n      <span class=\"rdn-tgt\" data-i=\"0\" style=\"display:contents\"><div style=\"position:absolute;left:160pt;top:0pt;width:80pt;min-height:12pt;\">VIP</div></span>\n      <label class=\"rdn-tgl\" style=\"display:contents;cursor:pointer\"><input type=\"checkbox\" class=\"rdn-tgc\" data-i=\"2\" checked style=\"display:none\"><div style=\"position:absolute;left:300pt;top:0pt;width:80pt;min-height:12pt;\">Globex</div></label>\n      <span class=\"rdn-tgt\" data-i=\"2\" style=\"display:contents\"><div style=\"position:absolute;left:440pt;top:0pt;width:80pt;min-height:12pt;\">VIP</div></span>\n    </div>\n  </div>\n</body></html>",
+   "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica 5 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 408 >>\nstream\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 30.00 802.00 Tm (Acme) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 330.00 802.00 Tm (Acme) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 470.00 802.00 Tm (late payer) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 30.00 772.00 Tm (Globex) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 330.00 772.00 Tm (Globex) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 470.00 772.00 Tm (VIP) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000125 00000 n \n0000000258 00000 n \n0000000717 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R /Info << /Title (Toggle) /Producer (rdnext) >> >>\nstartxref\n814\n%%EOF"
+  },
+  {
    "name": "culture",
    "report": {
     "version": "1.0",

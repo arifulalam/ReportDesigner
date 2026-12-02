@@ -1,7 +1,7 @@
 //! Shared draw helpers (port of draw.ts): conditional styles, display text, page metrics.
 use crate::dates;
 use crate::expression::{culture_of, evaluate, format_date, format_number, interpolate, EvalContext, EvalError};
-use crate::schema::{Item, ReportDef, Style};
+use crate::schema::{Item, ReportDef, Section, Style};
 use crate::value::Value;
 
 type R<T> = Result<T, EvalError>;
@@ -49,4 +49,16 @@ pub fn page_metrics(def: &ReportDef) -> PageMetrics {
     if ps.orientation.as_deref() == Some("landscape") { std::mem::swap(&mut w, &mut h); }
     let m = ps.margins.unwrap_or(crate::schema::Margins { top: 36.0, right: 36.0, bottom: 36.0, left: 36.0 });
     PageMetrics { width: w, height: h, margin_top: m.top, margin_right: m.right, margin_bottom: m.bottom, margin_left: m.left, content_width: w - m.left - m.right, content_height: h - m.top - m.bottom }
+}
+
+/// the toggle role of an item inside its section: a switch (`control`) or the item a switch shows/hides; `key` is the switch's position in the section
+pub struct ToggleRole { pub key: usize, pub control: bool, pub hidden: bool }
+
+pub fn toggle_of(section: &Section, index: usize) -> Option<ToggleRole> {
+    let item = section.items.get(index)?;
+    let base = item.base();
+    if let Some(t) = &base.toggle { return Some(ToggleRole { key: index, control: true, hidden: t.start_hidden != Some(false) }); }
+    let id = base.id.as_deref().filter(|i| !i.is_empty())?;
+    let (j, t) = section.items.iter().enumerate().find_map(|(j, o)| o.base().toggle.as_ref().filter(|t| t.target == id).map(|t| (j, t)))?;
+    Some(ToggleRole { key: j, control: false, hidden: t.start_hidden != Some(false) })
 }

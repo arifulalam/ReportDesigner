@@ -410,6 +410,22 @@ cases.push({
   memoryData: { d: [{ Customer: 'Acme & Sons', Id: 7 }, { Customer: 'বাংলা', Id: 8 }] },
 });
 cases.push({
+  name: 'toggle-visibility',
+  report: {
+    version: '1.0', name: 'Toggle', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      details: { height: 30, items: [
+        f('Customer', 0, { toggle: { target: 'note' } }),
+        f('Note', 160, { id: 'note' }),
+        f('Customer', 300, { toggle: { target: 'open', startHidden: false } }),
+        f('Note', 440, { id: 'open' }),
+      ] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: [{ Customer: 'Acme', Note: 'late payer' }, { Customer: 'Globex', Note: 'VIP' }] },
+});
+cases.push({
   name: 'culture',
   report: {
     version: '1.0', name: 'Culture', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

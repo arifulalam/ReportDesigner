@@ -480,3 +480,24 @@ test('drill-through builds an encoded, sorted query link and link wins over dril
   assert.equal(itemLink({ drill: { report: 'x', base: 'javascript:alert(1)' } }, ctx), '');
   assert.equal(itemLink({ link: 'https://a.test', drill: { report: 'x' } }, ctx), 'https://a.test');
 });
+
+// ---------- toggle visibility (step 65) ----------
+
+test('a switch item collapses its target: CSS toggle in HTML, initial state in PDF', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 20, items: [
+      { type: 'text', text: 'SWITCH', x: 0, y: 0, width: 50, height: 12, toggle: { target: 'n' } },
+      { type: 'text', text: 'SECRET', x: 60, y: 0, width: 50, height: 12, id: 'n' },
+      { type: 'text', text: 'SHOWN', x: 120, y: 0, width: 50, height: 12 },
+    ] } },
+  } as unknown as ReportDef;
+  const res = await layout(def, { memoryData: { d: [{ N: 1 }] } });
+  const html = renderHtml(res);
+  assert.ok(html.includes('class="rdn-tgc" data-i="0" style="display:none"'));
+  assert.ok(html.includes('.rdn-tgc[data-i="0"]:not(:checked)'));
+  const pdf = Buffer.from(renderPdf(res)).toString('latin1');
+  assert.ok(pdf.includes('SWITCH') && pdf.includes('SHOWN') && !pdf.includes('SECRET'));
+  const open = renderHtml(await layout({ ...def, sections: { details: { height: 20, items: [{ ...def.sections.details!.items[0]!, toggle: { target: 'n', startHidden: false } }, def.sections.details!.items[1]!] } } } as unknown as ReportDef, { memoryData: { d: [{ N: 1 }] } }));
+  assert.ok(open.includes('data-i="0" checked'));
+});

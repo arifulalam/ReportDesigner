@@ -275,6 +275,10 @@ export const REPORT_SCHEMA_V1 = {
         suppressIf: { type: 'string' },
         suppressIfDuplicated: { type: 'boolean' },
         link: { type: 'string' },
+        toggle: {
+          type: 'object', required: ['target'], additionalProperties: false,
+          properties: { target: { type: 'string' }, startHidden: { type: 'boolean' } },
+        },
         drill: {
           type: 'object', required: ['report'], additionalProperties: false,
           properties: { report: { type: 'string' }, parameters: { type: 'object', additionalProperties: { type: 'string' } }, base: { type: 'string' } },

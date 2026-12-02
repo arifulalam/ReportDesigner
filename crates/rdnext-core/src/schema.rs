@@ -118,6 +118,15 @@ pub struct ItemBase {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub link: Option<String>,
     /// drill-through to another report (ignored when `link` is set)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub drill: Option<DrillDef>,
+    /// switch for another item of the same section (its `id`)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub toggle: Option<ToggleDef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ToggleDef {
+    pub target: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub start_hidden: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

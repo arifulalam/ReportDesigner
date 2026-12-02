@@ -436,7 +436,7 @@
     "nav.toggle-visibility": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Toggle visibility by item or parameter"
     },
     "text.complex-scripts": {

@@ -103,6 +103,8 @@ interface ItemBase {
   link?: string;
   /** drill-through to another report: becomes a link to `base` (default "?report={report}") with the parameters appended as a query string; ignored when `link` is set */
   drill?: DrillDef;
+  /** make this item a switch for another item of the same section (its `id`): clicking it in the HTML output shows or hides the target; the PDF shows the initial state */
+  toggle?: { target: string; /** default true: the target starts collapsed */ startHidden?: boolean };
 }
 
 export interface DrillDef {

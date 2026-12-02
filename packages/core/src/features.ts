@@ -109,6 +109,7 @@ export function featuresUsedBy(
     const nav = JSON.stringify([d.sections, d.groups]);
     if (nav.includes('"link"')) used.add('nav.hyperlinks');
     if (nav.includes('"drill"')) used.add('nav.drill-through');
+    if (nav.includes('"toggle"')) used.add('nav.toggle-visibility');
     if (nav.includes('"bookmark"')) used.add('nav.bookmarks');
     if (d.runningTotals?.length) used.add('calc.running-totals');
     if (d.groups?.length) used.add('layout.groups');
