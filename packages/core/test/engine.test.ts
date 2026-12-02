@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  evaluate, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
+  evaluate, safeLink, MAX_EXPRESSION_LENGTH, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
   type ReportDef,
 } from '../src/index.ts';
 import { mergedStyle, fieldDisplayText } from '../src/draw.ts';
@@ -418,4 +418,54 @@ test('page variants: first and even headers/footers reserve their own room', asy
   const f = await run(mk({ firstPageFooter: { height: 0, items: [] } }));
   assert.equal(f[0]!.pageFooter?.section.height, 0);
   assert.equal(f[1]!.pageFooter, undefined);
+});
+
+// ---------- security hardening (step 63) ----------
+
+test('hostile expressions fail cleanly instead of overflowing the stack', () => {
+  assert.equal(evaluate('('.repeat(90) + '1' + ')'.repeat(90), {}), 1);
+  assert.throws(() => evaluate('('.repeat(150) + '1' + ')'.repeat(150), {}));
+  assert.throws(() => evaluate('-'.repeat(250) + '1', {}));
+  assert.throws(() => evaluate(Array(600).fill('1').join('+'), {}));
+  assert.equal(evaluate(Array(400).fill('1').join('+'), {}), 400);
+  assert.throws(() => evaluate('1'.repeat(MAX_EXPRESSION_LENGTH + 1), {}));
+});
+
+test('Replace cannot be used to exhaust memory', () => {
+  let e = '"a"';
+  for (let i = 0; i < 8; i++) e = `Replace(${e},"a","aaaaaaaaaa")`;
+  assert.throws(() => evaluate(`Len(${e})`, {}));
+  assert.equal(evaluate('Replace("a-b-c","-","+")', {}), 'a+b+c');
+});
+
+test('link allowlist drops script-capable URLs and keeps safe ones', () => {
+  for (const bad of ['javascript:alert(1)', ' JaVa\tScRiPt:alert(1)', 'java\nscript:x', 'data:text/html,<b>', 'vbscript:x', 'file:///etc/passwd'])
+    assert.equal(safeLink(bad), '', bad);
+  for (const ok of ['https://x.test/a', 'http://x.test', 'mailto:a@b.c', 'tel:+8801', '#East', 'page.html', '/rel/path'])
+    assert.equal(safeLink(ok), ok);
+});
+
+test('hostile link and style values never reach the output', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 20, items: [{ type: 'text', text: 'x', x: 0, y: 0, width: 80, height: 14,
+      link: 'javascript:alert(1)',
+      style: { color: 'red;background:url(http://evil/x)', fontFamily: 'a"};</style><script>alert(1)</script>' } }] } },
+  } as unknown as ReportDef;
+  const html = renderHtml(await layout(def, { memoryData: { d: [{ N: 1 }] } }));
+  assert.ok(!/javascript:/i.test(html));
+  assert.ok(!html.includes('url('));
+  assert.ok(!html.includes('<script'));
+  const pdf = Buffer.from(renderPdf(await layout(def, { memoryData: { d: [{ N: 1 }] } }))).toString('latin1');
+  assert.ok(!/javascript:/i.test(pdf));
+});
+
+test('maxRows limits the data source size', async () => {
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    sections: { details: { height: 10, items: [] } },
+  } as unknown as ReportDef;
+  const rows = [{ N: 1 }, { N: 2 }, { N: 3 }];
+  await assert.rejects(layout(def, { memoryData: { d: rows }, maxRows: 2 }), /limit is 2/);
+  await layout(def, { memoryData: { d: rows }, maxRows: 3 });
 });

@@ -11,28 +11,46 @@ use crate::value::Value;
 
 type R<T> = Result<T, EvalError>;
 
+/// CSS values come from the report definition, which may be user supplied: only plain colours, keywords and font names are written
+fn css_word(v: &str) -> &str { if !v.is_empty() && v.chars().count() <= 30 && v.chars().all(|c| c.is_ascii_alphabetic() || c == '-') { v } else { "" } }
+fn css_color(v: &str) -> &str {
+    let c = v.trim();
+    if let Some(h) = c.strip_prefix('#') { return if (3..=8).contains(&h.len()) && h.chars().all(|x| x.is_ascii_hexdigit()) { c } else { "" }; }
+    if !c.is_empty() && c.chars().count() <= 30 && c.chars().all(|x| x.is_ascii_alphabetic()) { return c; }
+    if let (Some(i), true) = (c.find('('), c.ends_with(')')) {
+        let name = c[..i].to_ascii_lowercase();
+        let inner = &c[i + 1..c.len() - 1];
+        if ["rgb", "rgba", "hsl", "hsla"].contains(&name.as_str()) && !inner.is_empty() && inner.chars().all(|x| x.is_ascii_digit() || ".,%/-".contains(x) || x.is_whitespace()) { return c; }
+    }
+    ""
+}
+fn css_font(v: &str) -> &str { if v.chars().count() <= 200 && !v.chars().any(|c| ";{}()<>\\:/@!".contains(c) || c.is_control()) { v } else { "" } }
+
 fn border_css(b: Option<&Border>, side: Option<&str>) -> String {
     let Some(b) = b else { return String::new() };
     if b.style.as_deref() == Some("none") { return String::new(); }
     let target = side.map_or("border".to_string(), |s| format!("border-{s}"));
-    format!("{target}:{}pt {} {};", n(b.width.unwrap_or(1.0)), b.style.as_deref().unwrap_or("solid"), b.color.as_deref().unwrap_or("#000"))
+    let width = b.width.filter(|w| w.is_finite()).unwrap_or(1.0);
+    let style = Some(css_word(b.style.as_deref().unwrap_or("solid"))).filter(|v| !v.is_empty()).unwrap_or("solid");
+    let color = Some(css_color(b.color.as_deref().unwrap_or("#000"))).filter(|v| !v.is_empty()).unwrap_or("#000");
+    format!("{target}:{}pt {style} {color};", n(width))
 }
 
 fn style_css(s: Option<&Style>) -> String {
     let Some(s) = s else { return String::new() };
     let mut css = String::new();
-    if let Some(v) = s.font_family.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("font-family:{v};")); }
+    if let Some(v) = s.font_family.as_deref().map(css_font).filter(|v| !v.is_empty()) { css.push_str(&format!("font-family:{v};")); }
     if let Some(v) = s.font_size.filter(|v| *v != 0.0) { css.push_str(&format!("font-size:{}pt;", n(v))); }
     match &s.font_weight {
-        Some(FontWeight::Keyword(k)) if !k.is_empty() => css.push_str(&format!("font-weight:{k};")),
+        Some(FontWeight::Keyword(k)) if !css_word(k).is_empty() => css.push_str(&format!("font-weight:{};", css_word(k))),
         Some(FontWeight::Number(w)) if *w != 0.0 => css.push_str(&format!("font-weight:{};", n(*w))),
         _ => {}
     }
-    if let Some(v) = s.font_style.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("font-style:{v};")); }
-    if let Some(v) = s.text_decoration.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("text-decoration:{v};")); }
-    if let Some(v) = s.color.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("color:{v};")); }
-    if let Some(v) = s.background_color.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("background-color:{v};")); }
-    if let Some(v) = s.horizontal_align.as_deref().filter(|v| !v.is_empty()) { css.push_str(&format!("text-align:{v};")); }
+    if let Some(v) = s.font_style.as_deref().map(css_word).filter(|v| !v.is_empty()) { css.push_str(&format!("font-style:{v};")); }
+    if let Some(v) = s.text_decoration.as_deref().map(css_word).filter(|v| !v.is_empty()) { css.push_str(&format!("text-decoration:{v};")); }
+    if let Some(v) = s.color.as_deref().map(css_color).filter(|v| !v.is_empty()) { css.push_str(&format!("color:{v};")); }
+    if let Some(v) = s.background_color.as_deref().map(css_color).filter(|v| !v.is_empty()) { css.push_str(&format!("background-color:{v};")); }
+    if let Some(v) = s.horizontal_align.as_deref().map(css_word).filter(|v| !v.is_empty()) { css.push_str(&format!("text-align:{v};")); }
     if let Some(v) = s.vertical_align.as_deref().filter(|v| !v.is_empty()) {
         let j = match v { "middle" => "center", "bottom" => "flex-end", _ => "flex-start" };
         css.push_str(&format!("display:flex;flex-direction:column;justify-content:{j};"));
@@ -63,7 +81,7 @@ const BOOKMARK_ID: &str = "rdn-bm-";
 /// hyperlinks wrap the item in an anchor that generates no box of its own, so the item keeps its absolute position
 fn item_html(item: &Item, mi: &MaterializedItem) -> R<String> {
     let inner = item_html_inner(item, mi)?;
-    let url = match &item.base().link { Some(l) => crate::expression::interpolate(l, &mi.ctx)?.trim().to_string(), None => String::new() };
+    let url = match &item.base().link { Some(l) => crate::expression::safe_link(&crate::expression::interpolate(l, &mi.ctx)?), None => String::new() };
     // "#name" points at a bookmark
     let href = match url.strip_prefix('#') { Some(name) => format!("#{BOOKMARK_ID}{}", crate::expression::uri_encode(name)), None => url.clone() };
     Ok(if url.is_empty() { inner } else { format!("<a href=\"{}\" style=\"display:contents\">{inner}</a>", esc(&href)) })

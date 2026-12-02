@@ -324,6 +324,14 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - New output `"format": "escpos"` and `pos: { columns, cut, drawer }`: the report is flattened to a character grid and sent as ESC/POS commands (code page 858, bold, underline, double size, rules, cut, cash drawer). Native format code 5; `renderEscpos` / `render_escpos` / `RenderEscpos` in the Node, Python, Java, .NET, PHP, Rust and WASM SDKs. Sample: `packages/sample/receipt.report.json`. Feature `export.pos-escpos` is implemented.
 - Not yet: pictures, QR codes and barcodes, and Bangla or other complex scripts on the printer.
 
+## 0.5.21 — Security hardening
+
+- Expressions: source length (10,000), parser nesting (200) and AST depth (512) limits; a hostile expression now fails with an error instead of overflowing the stack (the native library used to crash). `Replace` results are capped at 10 MB.
+- Links: only `http`, `https`, `mailto`, `tel`, `#bookmark` and relative URLs are emitted (HTML and PDF); `javascript:`, `data:` and obfuscated variants are dropped.
+- CSS: colors, font names and border values are checked against allowlists, so a style value can no longer inject extra CSS or markup.
+- Data: row limit (default 1,000,000), per request via `limits.maxRows` (TS option `maxRows`).
+- TS and Rust agree on every limit (conformance group `limits`).
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

@@ -10,7 +10,7 @@ import { PdfDoc, resolveFont, textWidth, type PdfFontName } from './pdf.ts';
 import {
   mergedStyle, textDisplayText, fieldDisplayText, hexToRgb, borderSides, pageMetrics, truthy,
 } from './draw.ts';
-import { evaluate, interpolate, type EvalContext } from './expression.ts';
+import { evaluate, interpolate, safeLink, type EvalContext } from './expression.ts';
 import { code128Rects } from './barcode.ts';
 import { chartSvg, crosstabData, sparklineSvg, type CrosstabTable } from './charts.ts';
 import { qrMatrix, qrRuns, QR_QUIET } from './qr.ts';
@@ -129,7 +129,7 @@ function drawCrosstab(doc: PdfDoc, item: Parameters<typeof crosstabData>[0], ctx
 function drawItem(doc: PdfDoc, mi: MaterializedItem, x0: number, yTop: number): void {
   drawItemInner(doc, mi, x0, yTop);
   const item = mi.item;
-  const url = item.link ? interpolate(item.link, mi.ctx).trim() : '';
+  const url = item.link ? safeLink(interpolate(item.link, mi.ctx)) : '';
   if (url) {
     const size = sizeFor(mergedStyle(item, mi.ctx));
     const w = item.width ?? 100;

@@ -37,7 +37,14 @@ struct Request {
     tier: Option<Tier>,
     #[serde(default)]
     grants: Vec<String>,
+    /// render limits for untrusted reports and data; see [`Limits`]
+    limits: Option<Limits>,
 }
+
+/// Request-level render limits (all optional): the most rows one report or subreport may lay out (default 1,000,000)
+#[derive(Deserialize, Default, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub struct Limits { max_rows: Option<usize> }
 
 pub enum Output { Html(String), Pdf(Vec<u8>), Xlsx(Vec<u8>), Docx(Vec<u8>), Csv(String), Escpos(Vec<u8>) }
 
@@ -74,7 +81,7 @@ pub fn value_to_json(v: &Value) -> serde_json::Value {
 }
 
 fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<HostData>) -> Result<Output, String> {
-    let Request { report, parameters, data, subreports, now, tier, grants } = req;
+    let Request { report, parameters, data, subreports, now, tier, grants, limits } = req;
     let subs: HashMap<String, Arc<ReportDef>> = subreports.into_iter().map(|(k, v)| (k, Arc::new(v))).collect();
     let resolver = |r: &str| subs.get(r).cloned();
     let ent = tier.map(|t| Entitlements::new(t, grants, default_manifest()));
@@ -85,6 +92,7 @@ fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<Host
         parameters: parameters.iter().map(|(k, v)| (k.clone(), Value::from_json(v))).collect(),
         memory_data,
         resolver: Some(&resolver), now: now_ms, entitlements: ent.as_ref(), provider: composite.as_ref().map(|c| c as &dyn DataProvider),
+        max_rows: limits.and_then(|l| l.max_rows),
     };
     let result = layout(Arc::new(report), &opts).map_err(|e| e.to_string())?;
     match format {

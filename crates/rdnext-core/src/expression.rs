@@ -111,8 +111,38 @@ pub enum Ast {
     Tern(Box<Ast>, Box<Ast>, Box<Ast>),
 }
 
-struct Parser { t: Vec<Tok>, p: usize }
+// Limits that keep a hostile or generated expression from exhausting the stack or memory (the TypeScript engine uses the same numbers)
+pub const MAX_EXPRESSION_LENGTH: usize = 10_000;   // characters
+const MAX_NESTING: usize = 200;                    // parentheses, call arguments, chained unary operators and ?: levels
+const MAX_AST_DEPTH: usize = 512;                  // levels of the finished tree, long a+b+c… chains included
+pub const MAX_STRING_LENGTH: usize = 10_000_000;   // characters a function may build
+
+fn ast_depth(root: &Ast) -> usize {
+    let mut max = 0;
+    let mut stack: Vec<(&Ast, usize)> = vec![(root, 1)];
+    while let Some((a, d)) = stack.pop() {
+        max = max.max(d);
+        match a {
+            Ast::Member(o, _) => stack.push((o, d + 1)),
+            Ast::Call(_, args) => stack.extend(args.iter().map(|x| (x, d + 1))),
+            Ast::Unary(_, x) => stack.push((x, d + 1)),
+            Ast::Bin(_, l, r) => { stack.push((l, d + 1)); stack.push((r, d + 1)); }
+            Ast::Tern(c, x, y) => { stack.push((c, d + 1)); stack.push((x, d + 1)); stack.push((y, d + 1)); }
+            _ => {}
+        }
+    }
+    max
+}
+
+struct Parser { t: Vec<Tok>, p: usize, depth: usize }
 impl Parser {
+    fn nested(&mut self, f: fn(&mut Parser) -> R<Ast>) -> R<Ast> {
+        self.depth += 1;
+        if self.depth > MAX_NESTING { return err(format!("Expression is nested too deeply (limit {MAX_NESTING})")); }
+        let r = f(self);
+        self.depth -= 1;
+        r
+    }
     fn peek(&self) -> Option<&Tok> { self.t.get(self.p) }
     fn next(&mut self) -> Option<Tok> { let x = self.t.get(self.p).cloned(); self.p += 1; x }
     fn is_op(&self, ops: &[&str]) -> Option<&'static str> {
@@ -125,7 +155,8 @@ impl Parser {
         if x.as_ref().map(std::mem::discriminant) != Some(std::mem::discriminant(&t)) { return err(format!("Expected {:?}, got {:?}", t, x)); }
         Ok(())
     }
-    fn ternary(&mut self) -> R<Ast> {
+    fn ternary(&mut self) -> R<Ast> { self.nested(Parser::ternary_inner) }
+    fn ternary_inner(&mut self) -> R<Ast> {
         let c = self.or()?;
         if matches!(self.peek(), Some(Tok::Q)) {
             self.next();
@@ -168,7 +199,8 @@ impl Parser {
         while let Some(op) = self.is_op(&["*", "/", "%"]) { self.next(); let r = self.unary()?; l = Ast::Bin(op, Box::new(l), Box::new(r)); }
         Ok(l)
     }
-    fn unary(&mut self) -> R<Ast> {
+    fn unary(&mut self) -> R<Ast> { self.nested(Parser::unary_inner) }
+    fn unary_inner(&mut self) -> R<Ast> {
         if let Some(op) = self.is_op(&["-", "!"]) { self.next(); let a = self.unary()?; return Ok(Ast::Unary(op.chars().next().unwrap(), Box::new(a))); }
         if self.is_word("not") { self.next(); let a = self.unary()?; return Ok(Ast::Unary('!', Box::new(a))); }
         self.member()
@@ -213,9 +245,11 @@ impl Parser {
 }
 
 pub fn parse(src: &str) -> R<Ast> {
-    let mut p = Parser { t: tokenize(src)?, p: 0 };
+    if src.chars().count() > MAX_EXPRESSION_LENGTH { return err(format!("Expression is too long (limit {MAX_EXPRESSION_LENGTH} characters)")); }
+    let mut p = Parser { t: tokenize(src)?, p: 0, depth: 0 };
     let r = p.ternary()?;
     if p.p < p.t.len() { return err("Trailing tokens in expression"); }
+    if ast_depth(&r) > MAX_AST_DEPTH { return err(format!("Expression is too complex (limit {MAX_AST_DEPTH} levels)")); }
     Ok(r)
 }
 
@@ -530,6 +564,10 @@ fn call(name: &str, args: &[Ast], ctx: &EvalContext) -> R<Value> {
             let s = sarg(args, 0, ctx)?;
             let from = a(1)?.to_js_string();
             let to = a(2)?.to_js_string();
+            let (n_s, n_to) = (s.chars().count(), to.chars().count());
+            // the result is at most this long; refuse before building it
+            let total = if from.is_empty() { n_s + n_s.saturating_sub(1) * n_to } else { n_s - s.matches(&from).count() * from.chars().count() + s.matches(&from).count() * n_to };
+            if total > MAX_STRING_LENGTH { return err(format!("String result is too long (limit {MAX_STRING_LENGTH} characters)")); }
             if from.is_empty() {
                 let parts: Vec<String> = s.chars().map(|c| c.to_string()).collect();
                 Value::str(&parts.join(&to))
@@ -806,6 +844,21 @@ pub fn evaluate(src: &str, ctx: &EvalContext) -> R<Value> {
 }
 
 /// Replace `{Expr}` occurrences in a text literal.
+/// A link target a report may emit: http, https, mailto and tel, or a relative / `#bookmark` target. Anything else (javascript:, data:,
+/// vbscript:, file: …) is dropped, so a data value or report definition cannot plant a script URL in the HTML or PDF.
+/// Control characters and spaces are ignored when the scheme is read, as browsers do ("java\tscript:").
+pub fn safe_link(url: &str) -> String {
+    let u = url.trim();
+    let probe: String = u.chars().filter(|&c| { let c = c as u32; c > 0x20 && c != 0x7f && !(0x200b..=0x200f).contains(&c) && c != 0xfeff }).collect();
+    if let Some(i) = probe.find(':') {
+        let scheme = &probe[..i];
+        let mut cs = scheme.chars();
+        let is_scheme = cs.next().is_some_and(|c| c.is_ascii_alphabetic()) && cs.all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c));
+        if is_scheme && !["http", "https", "mailto", "tel"].contains(&scheme.to_ascii_lowercase().as_str()) { return String::new(); }
+    }
+    u.to_string()
+}
+
 /// make a link target safe for a PDF URI string: spaces, control and non-ASCII characters become %XX (UTF-8)
 pub fn uri_encode(s: &str) -> String {
     let mut out = String::new();

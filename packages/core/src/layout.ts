@@ -45,7 +45,11 @@ export interface RenderOptions {
   now?: Date;
   /** when set, layout refuses reports that use features outside these entitlements */
   entitlements?: Entitlements;
+  /** most rows one report or subreport may lay out (default 1,000,000) */
+  maxRows?: number;
 }
+
+export const DEFAULT_MAX_ROWS = 1_000_000;
 
 export interface LayoutResult {
   bands: Band[];
@@ -320,6 +324,8 @@ function buildLayout(
   opts: RenderOptions,
   depth: number,
 ): LayoutResult {
+  const maxRows = opts.maxRows ?? DEFAULT_MAX_ROWS;
+  if (rowsIn.length > maxRows) throw new Error(`The data source returned ${rowsIn.length} rows; the limit is ${maxRows} (request limits.maxRows)`);
   // record selection filter
   let rows = rowsIn;
   if (def.filter) {

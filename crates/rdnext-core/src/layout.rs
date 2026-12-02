@@ -100,7 +100,11 @@ pub struct RenderOptions<'a> {
     /// host data provider for `sql`/`rest`/… sources (inline and memory sources are always handled by the core
     /// when no provider is given; a provider receives every source and may delegate to `DefaultDataProvider`)
     pub provider: Option<&'a dyn DataProvider>,
+    /// most rows one report or subreport may lay out; the default is [`DEFAULT_MAX_ROWS`]
+    pub max_rows: Option<usize>,
 }
+
+pub const DEFAULT_MAX_ROWS: usize = 1_000_000;
 
 type GroupInfo = (Option<String>, Option<Value>, Option<usize>);
 type EmitFn<'a> = dyn FnMut(&mut Vec<Band>, BandType, SectionRef, Option<&Section>, &EvalContext, GroupInfo, Option<usize>) -> R<()> + 'a;
@@ -171,7 +175,7 @@ fn resolve_subreport(item: &Item, ctx: &EvalContext, opts: &RenderOptions, depth
     };
     let mut sub_params: IndexMap<String, Value> = IndexMap::new();
     for l in links.iter().flatten() { sub_params.insert(l.parameter.clone(), evaluate(&l.expression, ctx)?); }
-    let sub_opts = RenderOptions { parameters: sub_params, memory_data: opts.memory_data.clone(), resolver: opts.resolver, now: opts.now, entitlements: None, provider: opts.provider };
+    let sub_opts = RenderOptions { parameters: sub_params, memory_data: opts.memory_data.clone(), resolver: opts.resolver, now: opts.now, entitlements: None, provider: opts.provider, max_rows: opts.max_rows };
     layout_sync(sub_def, &sub_opts, depth + 1)
 }
 
@@ -356,6 +360,8 @@ pub fn layout(def: Arc<ReportDef>, opts: &RenderOptions) -> R<LayoutResult> {
 }
 
 fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String, Value>, opts: &RenderOptions, depth: usize) -> R<LayoutResult> {
+    let max_rows = opts.max_rows.unwrap_or(DEFAULT_MAX_ROWS);
+    if rows_in.len() > max_rows { return Err(LayoutError(format!("The data source returned {} rows; the limit is {max_rows} (request limits.maxRows)", rows_in.len()))); }
     let params_value = obj(parameters.clone().into_iter().collect());
     let mut rows: Vec<Value> = rows_in.to_vec();
 

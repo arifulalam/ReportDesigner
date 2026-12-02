@@ -23,7 +23,7 @@ fn render() -> rdnext_core::layout::LayoutResult {
     let resolver = |r: &str| reports.get(r).cloned();
     let opts = RenderOptions {
         parameters: [("MinAmount".to_string(), Value::Num(500.0)), ("Region".to_string(), Value::str(""))].into_iter().collect(),
-        memory_data, resolver: Some(&resolver), now: Some(dates::parse_iso("2026-11-19T12:00:00Z")), entitlements: None, provider: None,
+        memory_data, resolver: Some(&resolver), now: Some(dates::parse_iso("2026-11-19T12:00:00Z")), entitlements: None, provider: None, max_rows: None,
     };
     layout(Arc::new(load("invoice.report.json")), &opts).unwrap()
 }

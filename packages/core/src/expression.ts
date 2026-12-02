@@ -81,6 +81,12 @@ function tokenize(src: string): Token[] {
   return out;
 }
 
+// Limits that keep a hostile or generated expression from exhausting the stack or memory (the Rust engine uses the same numbers)
+export const MAX_EXPRESSION_LENGTH = 10_000;   // characters
+const MAX_NESTING = 200;                       // parentheses, call arguments, chained unary operators and ?: levels
+const MAX_AST_DEPTH = 512;                     // levels of the finished tree, long a+b+c… chains included
+export const MAX_STRING_LENGTH = 10_000_000;   // characters a function may build
+
 // Recursive descent parser → AST
 type Ast =
   | { k: 'num' | 'str'; v: any }
@@ -95,12 +101,18 @@ type Ast =
 
 function parse(toks: Token[]): Ast {
   let p = 0;
+  let depth = 0;
   const peek = () => toks[p];
   const next = () => toks[p++];
+  const nested = <T>(f: () => T): T => {
+    if (++depth > MAX_NESTING) throw new Error(`Expression is nested too deeply (limit ${MAX_NESTING})`);
+    try { return f(); } finally { depth--; }
+  };
 
   function expr(): Ast { return ternary(); }
 
-  function ternary(): Ast {
+  function ternary(): Ast { return nested(ternaryInner); }
+  function ternaryInner(): Ast {
     const c = or();
     if (peek()?.t === 'q') { next(); const a = ternary(); expect('colon'); const b = ternary(); return { k: 'tern', c, a, b }; }
     return c;
@@ -146,7 +158,8 @@ function parse(toks: Token[]): Ast {
     }
     return l;
   }
-  function unary(): Ast {
+  function unary(): Ast { return nested(unaryInner); }
+  function unaryInner(): Ast {
     const pk = peek();
     if (pk?.t === 'op' && (pk.v === '-' || pk.v === '!')) { next(); return { k: 'unary', op: pk.v, a: unary() }; }
     if (pk?.t === 'ident' && pk.v.toLowerCase() === 'not') { next(); return { k: 'unary', op: '!', a: unary() }; }
@@ -195,7 +208,25 @@ function parse(toks: Token[]): Ast {
 
   const result = expr();
   if (p < toks.length) throw new Error(`Trailing tokens in expression`);
+  if (astDepth(result) > MAX_AST_DEPTH) throw new Error(`Expression is too complex (limit ${MAX_AST_DEPTH} levels)`);
   return result;
+}
+
+function astDepth(root: Ast): number {
+  let max = 0;
+  const stack: [Ast, number][] = [[root, 1]];
+  while (stack.length) {
+    const [a, d] = stack.pop()!;
+    if (d > max) max = d;
+    switch (a.k) {
+      case 'member': stack.push([a.obj, d + 1]); break;
+      case 'call': for (const x of a.args) stack.push([x, d + 1]); break;
+      case 'unary': stack.push([a.a, d + 1]); break;
+      case 'bin': stack.push([a.l, d + 1], [a.r, d + 1]); break;
+      case 'tern': stack.push([a.c, d + 1], [a.a, d + 1], [a.b, d + 1]); break;
+    }
+  }
+  return max;
 }
 
 // ---------- runtime ----------
@@ -379,7 +410,13 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
       return args.length > 2 ? s.substring(st, st + Number(a(2))) : s.substring(st); // Mid(s, start) = rest of s
     }
     case 'concat': return args.map(x => str(evalAst(x, ctx) ?? '')).join('');
-    case 'replace': return str(a(0) ?? '').split(str(a(1))).join(str(a(2)));
+    case 'replace': {
+      const parts = str(a(0) ?? '').split(str(a(1)));
+      const to = str(a(2));
+      const total = parts.reduce((n, x) => n + x.length, 0) + (parts.length - 1) * to.length;
+      if (total > MAX_STRING_LENGTH) throw new Error(`String result is too long (limit ${MAX_STRING_LENGTH} characters)`);
+      return parts.join(to);
+    }
     case 'round': { const d = Math.trunc(Number(a(1) ?? 0)); const x = Number(a(0)); if (d < 0) { const p = pow10(-d); return Math.round(x / p) * p; } const m = pow10(d); return Math.round(x * m) / m; }
     case 'numbertowords': return numberToWords(Number(a(0)), args.length > 1 ? str(a(1) ?? 'en') : undefined, args.length > 2 && a(2) != null ? str(a(2)) : undefined, args.length > 3 && a(3) != null ? str(a(3)) : undefined);
     case 'floor': return Math.floor(Number(a(0)));
@@ -623,6 +660,7 @@ export function evaluate(src: string, ctx: EvalContext): any {
   if (src == null || src === '') return undefined;
   let ast = cache.get(src);
   if (!ast) {
+    if (src.length > MAX_EXPRESSION_LENGTH) throw new Error(`Expression is too long (limit ${MAX_EXPRESSION_LENGTH} characters)`);
     ast = parse(tokenize(src));
     cache.set(src, ast);
   }
@@ -630,6 +668,20 @@ export function evaluate(src: string, ctx: EvalContext): any {
 }
 
 /** interpolate {Expr} inside a text literal */
+/**
+ * A link target a report may emit: http, https, mailto and tel, or a relative / `#bookmark` target. Anything else (javascript:, data:,
+ * vbscript:, file: …) is dropped, so a data value or report definition cannot plant a script URL in the HTML or PDF.
+ * Control characters and spaces are ignored when the scheme is read, as browsers do ("java\tscript:").
+ */
+export function safeLink(url: string): string {
+  const u = url.trim();
+  let probe = '';
+  for (const ch of u) { const c = ch.codePointAt(0)!; if (c > 0x20 && c !== 0x7f && !(c >= 0x200b && c <= 0x200f) && c !== 0xfeff) probe += ch; }
+  const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(probe);
+  if (m && !['http', 'https', 'mailto', 'tel'].includes(m[1]!.toLowerCase())) return '';
+  return u;
+}
+
 /** make a link target safe for a PDF URI string: spaces, control and non-ASCII characters become %XX (UTF-8) */
 export function uriEncode(s: string): string {
   let out = '';

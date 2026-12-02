@@ -5,7 +5,7 @@
 
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import type { Item, Style, Border, Section } from './schema.ts';
-import { evaluate, interpolate, uriEncode, formatDate, formatNumber, cultureOf, type EvalContext } from './expression.ts';
+import { evaluate, interpolate, uriEncode, safeLink, formatDate, formatNumber, cultureOf, type EvalContext } from './expression.ts';
 import { paginate, pageUnits, columnSpec, isUnderlay, type Page } from './paginate.ts';
 import { chartSvg, crosstabHtml, sparklineSvg } from './charts.ts';
 import { qrSvg } from './qr.ts';
@@ -21,20 +21,33 @@ function esc(s: unknown): string {
 function borderCss(b: Border | undefined, side?: string): string {
   if (!b || b.style === 'none') return '';
   const target = side ? `border-${side}` : 'border';
-  return `${target}:${b.width ?? 1}pt ${b.style ?? 'solid'} ${b.color ?? '#000'};`;
+  return `${target}:${Number.isFinite(Number(b.width ?? 1)) ? Number(b.width ?? 1) : 1}pt ${cssWord(b.style ?? 'solid') || 'solid'} ${cssColor(b.color ?? '#000') || '#000'};`;
+}
+
+/** CSS values come from the report definition, which may be user supplied: only plain colours, keywords and font names are written */
+const cssWord = (v: unknown): string => (typeof v === 'string' && /^[A-Za-z-]{1,30}$/.test(v) ? v : '');
+function cssColor(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const c = v.trim();
+  if (/^#[0-9a-fA-F]{3,8}$/.test(c) || /^[A-Za-z]{1,30}$/.test(c)) return c;
+  if (/^(rgb|rgba|hsl|hsla)\([0-9.,%/\s-]+\)$/i.test(c)) return c;
+  return '';
+}
+function cssFont(v: unknown): string {
+  return typeof v === 'string' && v.length <= 200 && !/[;{}()<>\\:/@!\u0000-\u001f\u007f-\u009f]/.test(v) ? v : '';
 }
 
 function styleCss(s: Style | undefined): string {
   if (!s) return '';
   let css = '';
-  if (s.fontFamily) css += `font-family:${s.fontFamily};`;
+  if (cssFont(s.fontFamily)) css += `font-family:${cssFont(s.fontFamily)};`;
   if (s.fontSize) css += `font-size:${s.fontSize}pt;`;
-  if (s.fontWeight) css += `font-weight:${s.fontWeight};`;
-  if (s.fontStyle) css += `font-style:${s.fontStyle};`;
-  if (s.textDecoration) css += `text-decoration:${s.textDecoration};`;
-  if (s.color) css += `color:${s.color};`;
-  if (s.backgroundColor) css += `background-color:${s.backgroundColor};`;
-  if (s.horizontalAlign) css += `text-align:${s.horizontalAlign};`;
+  if (typeof s.fontWeight === 'number' ? Number.isFinite(s.fontWeight) && s.fontWeight : cssWord(s.fontWeight)) css += `font-weight:${typeof s.fontWeight === 'number' ? s.fontWeight : cssWord(s.fontWeight)};`;
+  if (cssWord(s.fontStyle)) css += `font-style:${cssWord(s.fontStyle)};`;
+  if (cssWord(s.textDecoration)) css += `text-decoration:${cssWord(s.textDecoration)};`;
+  if (cssColor(s.color)) css += `color:${cssColor(s.color)};`;
+  if (cssColor(s.backgroundColor)) css += `background-color:${cssColor(s.backgroundColor)};`;
+  if (cssWord(s.horizontalAlign)) css += `text-align:${cssWord(s.horizontalAlign)};`;
   if (s.verticalAlign) {
     css += `display:flex;flex-direction:column;justify-content:${
       s.verticalAlign === 'middle' ? 'center' : s.verticalAlign === 'bottom' ? 'flex-end' : 'flex-start'};`;
@@ -72,7 +85,7 @@ const BOOKMARK_ID = 'rdn-bm-';
 
 function itemHtml(item: Item, ctx: EvalContext, mi?: MaterializedItem): string {
   const inner = itemHtmlInner(item, ctx, mi);
-  const url = item.link ? interpolate(item.link, ctx).trim() : '';
+  const url = item.link ? safeLink(interpolate(item.link, ctx)) : '';
   // "#name" points at a bookmark
   const href = url.startsWith('#') ? '#' + BOOKMARK_ID + uriEncode(url.slice(1)) : url;
   return url ? `<a href="${esc(href)}" style="display:contents">${inner}</a>` : inner;

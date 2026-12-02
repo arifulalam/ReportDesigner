@@ -1,0 +1,62 @@
+use rdnext_core::api::{render, Output};
+use rdnext_core::expression::safe_link;
+use rdnext_core::fonts::FontRegistry;
+use std::sync::Arc;
+
+fn req(format: &str, extra: serde_json::Value) -> String {
+    let mut r = serde_json::json!({
+        "report": {
+            "version": "1.0", "dataSource": "d", "dataSources": [{ "name": "d", "type": "memory" }],
+            "sections": { "details": { "height": 20, "items": [{
+                "type": "text", "text": "x", "x": 0, "y": 0, "width": 80, "height": 14,
+                "link": "javascript:alert(1)",
+                "style": { "color": "red;background:url(http://evil/x)", "fontFamily": "a\"};</style><script>alert(1)</script>" }
+            }] } }
+        },
+        "format": format, "data": { "d": [{ "N": 1 }, { "N": 2 }, { "N": 3 }] }, "now": "2026-11-19T12:00:00Z"
+    });
+    for (k, v) in extra.as_object().unwrap() { r[k] = v.clone(); }
+    r.to_string()
+}
+
+fn run(format: &str, extra: serde_json::Value) -> Result<Output, String> {
+    render(&req(format, extra), Arc::new(FontRegistry::new()))
+}
+
+#[test]
+fn hostile_links_and_styles_never_reach_html_or_pdf() {
+    let Output::Html(h) = run("html", serde_json::json!({})).unwrap() else { panic!() };
+    assert!(!h.to_lowercase().contains("javascript:"));
+    assert!(!h.contains("url("));
+    assert!(!h.contains("<script"));
+    let Output::Pdf(p) = run("pdf", serde_json::json!({})).unwrap() else { panic!() };
+    assert!(!String::from_utf8_lossy(&p).to_lowercase().contains("javascript:"));
+}
+
+#[test]
+fn link_allowlist() {
+    for bad in ["javascript:alert(1)", " JaVa\tScRiPt:alert(1)", "java\nscript:x", "data:text/html,<b>", "vbscript:x", "file:///etc/passwd"] {
+        assert_eq!(safe_link(bad), "", "{bad}");
+    }
+    for ok in ["https://x.test/a", "http://x.test", "mailto:a@b.c", "tel:+8801", "#East", "page.html", "/rel/path"] {
+        assert_eq!(safe_link(ok), ok);
+    }
+}
+
+#[test]
+fn row_limit_comes_from_request_limits() {
+    let e = run("html", serde_json::json!({ "limits": { "maxRows": 2 } })).err().unwrap();
+    assert!(e.contains("limit is 2"), "{e}");
+    assert!(run("html", serde_json::json!({ "limits": { "maxRows": 3 } })).is_ok());
+}
+
+#[test]
+fn deep_expressions_return_errors_not_crashes() {
+    let deep = format!("{}1{}", "(".repeat(100_000), ")".repeat(100_000));
+    let mut r: serde_json::Value = serde_json::from_str(&req("html", serde_json::json!({}))).unwrap();
+    r["report"]["sections"]["details"]["items"][0]["text"] = serde_json::json!("{=" .to_string() + &deep + "}");
+    r["report"]["sections"]["details"]["items"][0]["type"] = serde_json::json!("field");
+    r["report"]["sections"]["details"]["items"][0]["value"] = serde_json::json!(deep);
+    // must return (Ok with an error cell, or Err) — the point is that it does not overflow the stack
+    let _ = render(&r.to_string(), Arc::new(FontRegistry::new()));
+}

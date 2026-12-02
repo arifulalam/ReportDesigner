@@ -562,7 +562,7 @@
     "security.hardening": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "SSRF/path-traversal guards, render limits, script sandbox"
     },
     "templates.gallery": {

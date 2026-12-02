@@ -324,3 +324,12 @@ names the item or expression at fault. Errors from your data-source callback rea
 | "connection ... is not registered" | the report's `connection` name must match what you registered; empty means the first registered |
 | Dates differ between runs | pass a fixed `now` |
 | Output differs between SDKs | it should not for HTML/PDF; report it with the request JSON |
+
+## Security and limits
+
+Reports and data are untrusted input, so both engines enforce the same limits:
+
+- **Expressions**: at most 10,000 characters, 200 levels of nesting, an AST depth of 512, and 10 MB per string result (`Replace` included). Exceeding a limit is an ordinary expression error, never a crash.
+- **Links**: `link` values are emitted only for `http`, `https`, `mailto`, `tel`, `#bookmark` and relative URLs. Anything else (`javascript:`, `data:`, `file:` and whitespace-obfuscated forms) is dropped.
+- **Styles**: colors, font names and border styles are checked against an allowlist before they reach CSS.
+- **Rows**: a data source may return at most 1,000,000 rows. Lower or raise it per request with `"limits": { "maxRows": 50000 }` (TypeScript: `maxRows`).

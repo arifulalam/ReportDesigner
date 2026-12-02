@@ -295,6 +295,7 @@ Still open:
 - [x] Step 47 — Newspaper column order (`columns.direction: "down"`); page-control list complete
 - [x] Step 48 — Group on date intervals, numeric ranges and first letters (`group.interval`); fixed duplicate `layout.page-number-reset` manifest key
 - [x] Step 62 — ESC/POS thermal receipt output (`format: "escpos"`, `pos`)
+- [x] Step 63 — Security hardening (expression/AST limits, link and CSS allowlists, row limit)
 - [x] Step 61 — Page variants: first/even headers and footers, mirrored margins
 - [x] Step 60 — Scatter and histogram charts; exact JSON float parsing in Rust
 - [x] Step 59 — Locale, currency and time-zone formatting (`culture`, `ToTimeZone`)
