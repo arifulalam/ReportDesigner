@@ -232,6 +232,18 @@ try {
     await page.getByTestId('side-props').click();
   });
 
+  await t('receipt printer options are stored and cleared', async () => {
+    await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
+    await page.getByTestId('r-pos-drawer').check();
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"drawer": true'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('r-pos-drawer').uncheck();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('"pos"'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('adding a group adds group sections', async () => {
     await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
     await page.getByTestId('props-report').waitFor();

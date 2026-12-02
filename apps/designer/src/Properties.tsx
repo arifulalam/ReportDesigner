@@ -9,6 +9,13 @@ import { Area, Check, Num, Pick, Row, Section, Toggle, Txt } from './ui.tsx';
 
 interface P { s: DocState; dispatch: Dispatch<Action>; fields: FieldInfo[] }
 
+/** report.pos with some fields changed; undefined values are dropped and an empty object becomes no `pos` at all */
+function posWith(def: ReportDef, patch: Partial<NonNullable<ReportDef['pos']>>): ReportDef['pos'] {
+  const merged = { ...def.pos, ...patch };
+  for (const k of Object.keys(merged) as (keyof typeof merged)[]) if (merged[k] === undefined) delete merged[k];
+  return Object.keys(merged).length ? merged : undefined;
+}
+
 export function Properties({ s, dispatch, fields }: P) {
   const def = s.h.present;
   if (s.sel.length === 1) { const it = findItem(def, s.sel[0]!); if (it) return <ItemProps item={it} refItem={s.sel[0]!} {...{ s, dispatch, fields }} />; }
@@ -242,6 +249,11 @@ function ReportProps({ s, dispatch, fields }: P) {
               onChange={(v) => { const c = { ...def.culture, [k]: v || undefined }; const any = c.locale || c.currency || c.timeZone; rset({ culture: any ? c : undefined }, 'culture'); }} />
           </Row>
         ))}
+      </Section>
+      <Section title="Receipt printer (ESC/POS)">
+        <Row label="Columns"><Num testid="r-pos-cols" value={def.pos?.columns} min={16} onChange={(v) => rset({ pos: posWith(def, { columns: v }) }, 'pos-columns')} /></Row>
+        <Row label="Cut paper"><Check testid="r-pos-cut" value={def.pos?.cut ?? true} onChange={(v) => rset({ pos: posWith(def, { cut: v ? undefined : false }) }, 'pos-cut')} /></Row>
+        <Row label="Open cash drawer"><Check testid="r-pos-drawer" value={def.pos?.drawer ?? false} onChange={(v) => rset({ pos: posWith(def, { drawer: v || undefined }) }, 'pos-drawer')} /></Row>
       </Section>
       <Section title="Page">
         <Row label="Size"><Pick testid="p-pagesize" value={ps.size ?? 'A4'} options={['A4', 'A3', 'Letter', 'Legal']} onChange={(v) => pset({ size: v }, 'size')} /></Row>

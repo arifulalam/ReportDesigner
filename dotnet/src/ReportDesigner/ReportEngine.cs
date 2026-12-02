@@ -47,6 +47,8 @@ namespace ReportDesigner
         public byte[] RenderXlsx(ReportRequest request) => RenderXlsx(request.ToJson());
         /// <summary>Word document (.docx) bytes.</summary>
         public byte[] RenderDocx(ReportRequest request) => RenderDocx(request.ToJson());
+        /// <summary>ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged).</summary>
+        public byte[] RenderEscpos(ReportRequest request) => RenderEscpos(request.ToJson());
         /// <summary>CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601).</summary>
         public string RenderCsv(ReportRequest request) => RenderCsv(request.ToJson());
 
@@ -55,6 +57,7 @@ namespace ReportDesigner
         public byte[] RenderPdf(string requestJson) => Render(requestJson, 1);
         public byte[] RenderXlsx(string requestJson) => Render(requestJson, 2);
         public byte[] RenderDocx(string requestJson) => Render(requestJson, 3);
+        public byte[] RenderEscpos(string requestJson) => Render(requestJson, 5);
         public string RenderCsv(string requestJson) => Encoding.UTF8.GetString(Render(requestJson, 4));
 
         /// <summary>JSON: which features a report uses and which need a higher tier than <paramref name="tier"/> ("community" by default).</summary>

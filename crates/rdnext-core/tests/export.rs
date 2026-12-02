@@ -165,3 +165,54 @@ fn csv_numbers_drop_float_noise() {
     let Output::Csv(s) = render(req, Arc::new(FontRegistry::new())).expect("render") else { panic!("not csv") };
     assert_eq!(s.trim_start_matches('\u{feff}'), "43279.24\r\n0\r\n100\r\n0.1\r\n");
 }
+
+const RECEIPT: &str = r##"{"report":{"version":"1.0","name":"R","dataSource":"d","dataSources":[{"name":"d","type":"memory"}],
+ "pageSetup":{"width":204,"height":800,"margins":{"top":0,"right":0,"bottom":0,"left":0}},
+ "pos":{"cut":true},
+ "sections":{
+  "reportHeader":{"height":30,"items":[{"type":"text","x":0,"y":0,"width":204,"height":28,"text":"CAFÉ","style":{"fontSize":20,"fontWeight":"bold","horizontalAlign":"center"}}]},
+  "details":{"height":14,"items":[
+    {"type":"field","x":0,"y":0,"width":130,"height":12,"value":"{Item}"},
+    {"type":"field","x":136,"y":0,"width":68,"height":12,"value":"{Price}","style":{"horizontalAlign":"right","format":"#,##0.00"}}]},
+  "reportFooter":{"height":20,"items":[{"type":"line","x1":0,"y1":2,"x2":204,"y2":2},{"type":"text","x":0,"y":6,"width":204,"height":12,"text":"Total ৳ €","style":{"textDecoration":"underline"}}]}}},
+ "data":{"d":[{"Item":"Tea","Price":1234.5},{"Item":"A very long item name that must wrap onto lines","Price":7}]},"format":"escpos"}"##;
+
+#[test]
+fn escpos_prints_a_receipt_grid() {
+    let Output::Escpos(b) = render(RECEIPT, Arc::new(FontRegistry::new())).expect("render") else { panic!("not escpos") };
+    assert_eq!(&b[..5], [0x1b, b'@', 0x1b, b't', 19], "init + code page 858");
+    assert_eq!(&b[b.len() - 7..], [0x1b, b'd', 3, 0x1d, b'V', 66, 0], "feed and cut");
+    let text: String = b.iter().map(|&c| c as char).collect();      // one char per byte
+    // 204 pt = 48 columns; the right-aligned price ends in the last column
+    assert!(text.contains(&format!("Tea{}1,234.50\n", " ".repeat(48 - 3 - 8))), "{text:?}");
+    assert!(text.contains(&format!("A very long item name that must{}7.00\n", " ".repeat(48 - 31 - 4))), "{text:?}");
+    assert!(text.contains("\nwrap onto lines\n"), "wrapped continuation: {text:?}");
+    assert!(text.contains(&format!("\n{}\n", "-".repeat(48))), "rule");
+    // title: double size and bold, centred on the 24-column grid; É is 0x90 in code page 858
+    assert!(text.contains("\u{1d}!\u{11}          \u{1b}E\u{1}CAF\u{90}"), "{text:?}");
+    // currency signs the printer cannot draw, underline on
+    assert!(text.contains("\u{1b}-\u{1}Total Tk "), "{text:?}");
+    assert!(b.contains(&0xD5), "euro sign is 0xD5");
+}
+
+#[test]
+fn escpos_options_control_columns_cut_and_drawer() {
+    let req = RECEIPT.replace(r#""pos":{"cut":true}"#, r#""pos":{"columns":32,"cut":false,"drawer":true}"#);
+    let Output::Escpos(b) = render(&req, Arc::new(FontRegistry::new())).expect("render") else { panic!("not escpos") };
+    assert_eq!(&b[5..10], [0x1b, b'p', 0, 25, 250], "drawer kick right after init");
+    assert_eq!(&b[b.len() - 3..], [0x1b, b'd', 3], "no cut");
+    let text: String = b.iter().map(|&c| c as char).collect();
+    assert!(text.contains(&format!("\n{}\n", "-".repeat(32))));
+}
+
+#[test]
+fn the_sample_receipt_renders() {
+    let report = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages/sample/receipt.report.json")).expect("sample receipt");
+    let req = format!(r##"{{"report":{report},"data":{{"sale":[{{"Item":"Cappuccino","Qty":2,"Amount":360}},{{"Item":"Chocolate croissant with almond cream","Qty":1,"Amount":240.5}}]}},"format":"escpos"}}"##);
+    let Output::Escpos(b) = render(&req, Arc::new(FontRegistry::new())).expect("render") else { panic!("not escpos") };
+    let text: String = b.iter().map(|&c| c as char).collect();
+    assert!(text.contains("2 x Cappuccino") && text.contains("360.00"), "{text:?}");
+    assert!(text.contains("1 x Chocolate croissant with") && text.contains("almond cream"), "wrapped: {text:?}");
+    assert!(text.contains("TOTAL") && text.contains("600.50"), "{text:?}");
+    assert_eq!(text.matches("Item").count(), 1, "page header once: {text:?}");
+}

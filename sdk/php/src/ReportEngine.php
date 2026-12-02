@@ -117,6 +117,12 @@ H;
         return $this->render($request, 3);
     }
 
+    /** @param string|array $request  @return string ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged) */
+    public function renderEscpos($request): string
+    {
+        return $this->render($request, 5);
+    }
+
     /** @param string|array $request  @return string CSV text (UTF-8, starts with a byte-order mark) */
     public function renderCsv($request): string
     {

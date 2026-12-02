@@ -319,6 +319,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - New sections `firstPageHeader`, `firstPageFooter`, `evenPageHeader`, `evenPageFooter` and `pageSetup.mirrorMargins`; each page reserves only the room its own header and footer need (TypeScript and Rust, HTML and PDF identical). Feature `layout.page-variants` is implemented.
 - Designer: *Page → Different first page / Different even pages / Mirror margins*; the variant bands appear next to the plain ones and can be edited or removed.
 
+## 0.5.20 — ESC/POS thermal receipts
+
+- New output `"format": "escpos"` and `pos: { columns, cut, drawer }`: the report is flattened to a character grid and sent as ESC/POS commands (code page 858, bold, underline, double size, rules, cut, cash drawer). Native format code 5; `renderEscpos` / `render_escpos` / `RenderEscpos` in the Node, Python, Java, .NET, PHP, Rust and WASM SDKs. Sample: `packages/sample/receipt.report.json`. Feature `export.pos-escpos` is implemented.
+- Not yet: pictures, QR codes and barcodes, and Bangla or other complex scripts on the printer.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

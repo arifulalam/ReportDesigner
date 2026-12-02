@@ -8,6 +8,7 @@ pub mod data;
 pub mod dates;
 pub mod draw;
 pub mod export_csv;
+pub mod export_escpos;
 pub mod export_docx;
 pub mod export_xlsx;
 pub mod expression;

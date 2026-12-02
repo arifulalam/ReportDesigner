@@ -67,6 +67,15 @@ test('CSV export is text with a byte-order mark', () => {
   e.close();
 });
 
+test('ESC/POS export starts with init and ends with a cut', () => {
+  const e = new ReportEngine();
+  const b = e.renderEscpos(invoice);
+  assert.ok(Buffer.isBuffer(b));
+  assert.deepEqual([...b.subarray(0, 5)], [0x1b, 0x40, 0x1b, 0x74, 19]);
+  assert.deepEqual([...b.subarray(b.length - 4)], [0x1d, 0x56, 66, 0]);
+  e.close();
+});
+
 test('many renders do not leak or crash', () => {
   const e = new ReportEngine();
   for (let i = 0; i < 200; i++) e.renderHtml(invoice);

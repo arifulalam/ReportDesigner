@@ -490,7 +490,7 @@
     "export.pos-escpos": {
       "tier": "pro",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "ESC/POS thermal receipt output"
     },
     "export.label-printers": {

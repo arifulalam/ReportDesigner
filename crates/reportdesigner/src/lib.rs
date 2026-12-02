@@ -187,6 +187,11 @@ impl Engine {
     pub fn render_xlsx(&self, request: &Request) -> Result<Vec<u8>, Error> {
         match self.run(request, "xlsx")? { Output::Xlsx(b) => Ok(b), _ => Err("engine returned the wrong format".into()) }
     }
+    /// ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer as they are).
+    pub fn render_escpos(&self, request: &Request) -> Result<Vec<u8>, Error> {
+        match self.run(request, "escpos")? { Output::Escpos(b) => Ok(b), _ => Err("engine returned the wrong format".into()) }
+    }
+
     /// CSV text (UTF-8 with a byte-order mark), numbers raw and dates ISO-8601.
     pub fn render_csv(&self, request: &Request) -> Result<String, Error> {
         match self.run(request, "csv")? { Output::Csv(s) => Ok(s), _ => Err("engine returned the wrong format".into()) }

@@ -101,6 +101,7 @@ export function featuresUsedBy(
       if (v) { used.add('layout.page-variants'); walkSection(v); }
     }
     if (d.pageSetup?.mirrorMargins) used.add('layout.page-variants');
+    if (d.pos) used.add('export.pos-escpos');
     if ((d.pageSetup?.columns?.count ?? 1) > 1) {
       used.add('layout.multicolumn');
       if (s.details.canGrow === false) used.add('layout.labels');

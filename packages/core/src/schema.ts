@@ -282,6 +282,8 @@ export interface ReportDef {
 
   /** record selection — expression evaluated per row, false drops the row */
   /** locale-aware numbers/dates, currency and time zone (see docs/concepts.md); absent = plain, locale-free output */
+  /** thermal receipt output (format "escpos"): characters per line (default from the page width), cut after the last line (default true), open the cash drawer first */
+  pos?: { columns?: number; cut?: boolean; drawer?: boolean };
   culture?: { locale?: string; currency?: string; timeZone?: string };
   filter?: string;
 

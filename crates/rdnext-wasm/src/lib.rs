@@ -52,6 +52,13 @@ impl Engine {
         match api::render(&req, self.fonts.clone()) { Ok(Output::Docx(p)) => Ok(p), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
     }
 
+    /// Render a request document to ESC/POS bytes for a thermal receipt printer.
+    #[wasm_bindgen(js_name = renderEscpos)]
+    pub fn render_escpos(&self, request: &str) -> Result<Vec<u8>, JsError> {
+        let req = with_format(request, "escpos")?;
+        match api::render(&req, self.fonts.clone()) { Ok(Output::Escpos(b)) => Ok(b), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
+    }
+
     /// Render a request document to CSV text (UTF-8 with a byte-order mark).
     #[wasm_bindgen(js_name = renderCsv)]
     pub fn render_csv(&self, request: &str) -> Result<String, JsError> {

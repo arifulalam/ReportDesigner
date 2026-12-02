@@ -33,6 +33,7 @@ public final class ReportEngine implements AutoCloseable {
     public static final int FORMAT_XLSX = 2;
     public static final int FORMAT_DOCX = 3;
     public static final int FORMAT_CSV = 4;
+    public static final int FORMAT_ESCPOS = 5;
 
     // held in a field for the engine's whole life: JNA callbacks must not be garbage collected while native code may call them
     private final Rd.DataCallback callback;
@@ -75,6 +76,9 @@ public final class ReportEngine implements AutoCloseable {
 
     /** Word document (.docx) bytes. */
     public byte[] renderDocx(String requestJson) { return render(requestJson, FORMAT_DOCX); }
+
+    /** ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged). */
+    public byte[] renderEscpos(String requestJson) { return render(requestJson, FORMAT_ESCPOS); }
 
     /** CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601). */
     public String renderCsv(String requestJson) { return new String(render(requestJson, FORMAT_CSV), java.nio.charset.StandardCharsets.UTF_8); }

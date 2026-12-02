@@ -88,6 +88,24 @@ Two more:
 
 All of them are drawn as vector graphics in HTML and PDF. Gantt and Sankey still show a placeholder.
 
+## Thermal receipt printers (ESC/POS)
+
+`"format": "escpos"` (Node `renderEscpos`, Python `render_escpos`, Java `renderEscpos`, .NET `RenderEscpos`, PHP `renderEscpos`, Rust `render_escpos`,
+WASM `renderEscpos`) returns the bytes to send to a receipt printer unchanged (a raw print queue, a TCP socket to port 9100, a serial or USB
+device, or WebUSB / Web Serial in a browser). It works with Epson TM and the many compatible printers (Star in ESC/POS mode, Xprinter, …).
+`packages/sample/receipt.report.json` is a ready-made 80 mm receipt.
+
+- **Paper width**: one column is one printer dot-pitch of 12 dots (4.256 pt), so a page whose usable width is 204 pt prints 48 columns (80 mm paper)
+  and 136 pt prints 32 columns (58 mm paper). Set the page width and zero margins to match your paper, or force the count with
+  `"pos": { "columns": 42 }` (16–96).
+- **Layout**: texts that share a vertical position form a line and start at the column under their left edge; right and centre alignment work
+  inside the item's box; text wraps inside its box (numbers and dates are cut to it). A horizontal line at least 40 % of the width prints as a row of
+  `-` (`=` when it is 2 pt or thicker). Bold and underline are kept, and a line whose text is 18 pt or larger prints in double width and height
+  (so keep a line's items within half the columns). The page header prints once, the page footer once at the end, and pages run together as one receipt.
+- **Options** (`pos`): `cut` (default true) feeds and cuts after the last line; `drawer` (default false) opens the cash drawer first.
+- **Characters**: code page 858 (Western European and the euro sign). `৳` prints as `Tk`, `₹` as `Rs`, and anything else the printer lacks as `?`.
+  Bangla and other complex scripts, pictures, charts and barcodes are not printed (a raster mode is planned).
+
 ## CSV export
 
 `"format": "csv"` (Node `renderCsv`, Python `render_csv`, Java `renderCsv`, .NET `RenderCsv`, PHP `renderCsv`, Rust `render_csv`, WASM `renderCsv`)

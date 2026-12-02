@@ -304,6 +304,14 @@ pub struct Scripts {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub on_detail_format: Option<String>,
 }
 
+/// thermal-printer output (`format: "escpos"`): characters per line (default from the page width), cut after the last line (default true), open the cash drawer first
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PosDef {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub columns: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub cut: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub drawer: Option<bool>,
+}
+
 /// report-level locale, currency and time zone (see culture.rs)
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -328,6 +336,7 @@ pub struct ReportDef {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub sort: Option<Vec<SortDef>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub filter: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub culture: Option<CultureDef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub pos: Option<PosDef>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub styles: Option<IndexMap<String, Style>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub scripts: Option<Scripts>,
 }
