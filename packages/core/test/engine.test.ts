@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  evaluate, safeLink, MAX_EXPRESSION_LENGTH, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
+  evaluate, safeLink, drillHref, itemLink, MAX_EXPRESSION_LENGTH, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
   type ReportDef,
 } from '../src/index.ts';
 import { mergedStyle, fieldDisplayText } from '../src/draw.ts';
@@ -468,4 +468,15 @@ test('maxRows limits the data source size', async () => {
   const rows = [{ N: 1 }, { N: 2 }, { N: 3 }];
   await assert.rejects(layout(def, { memoryData: { d: rows }, maxRows: 2 }), /limit is 2/);
   await layout(def, { memoryData: { d: rows }, maxRows: 3 });
+});
+
+// ---------- drill-through (step 64) ----------
+
+test('drill-through builds an encoded, sorted query link and link wins over drill', () => {
+  const ctx = { row: { C: 'A & B', Id: 7 } };
+  assert.equal(drillHref({ report: 'orders', parameters: { Year: '2026', C: '{C}' } }, ctx), '?report=orders&C=A%20%26%20B&Year=2026');
+  assert.equal(drillHref({ report: 'Order Detail', base: '/v/{report}?x=1', parameters: { Id: '{Id}' } }, ctx), '/v/Order%20Detail?x=1&Id=7');
+  assert.equal(drillHref({ report: 'r', base: '/v/{report}' }, ctx), '/v/r');
+  assert.equal(itemLink({ drill: { report: 'x', base: 'javascript:alert(1)' } }, ctx), '');
+  assert.equal(itemLink({ link: 'https://a.test', drill: { report: 'x' } }, ctx), 'https://a.test');
 });

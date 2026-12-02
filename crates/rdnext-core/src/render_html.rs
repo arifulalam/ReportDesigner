@@ -81,7 +81,7 @@ const BOOKMARK_ID: &str = "rdn-bm-";
 /// hyperlinks wrap the item in an anchor that generates no box of its own, so the item keeps its absolute position
 fn item_html(item: &Item, mi: &MaterializedItem) -> R<String> {
     let inner = item_html_inner(item, mi)?;
-    let url = match &item.base().link { Some(l) => crate::expression::safe_link(&crate::expression::interpolate(l, &mi.ctx)?), None => String::new() };
+    let url = crate::expression::item_link(item.base(), &mi.ctx)?;
     // "#name" points at a bookmark
     let href = match url.strip_prefix('#') { Some(name) => format!("#{BOOKMARK_ID}{}", crate::expression::uri_encode(name)), None => url.clone() };
     Ok(if url.is_empty() { inner } else { format!("<a href=\"{}\" style=\"display:contents\">{inner}</a>", esc(&href)) })

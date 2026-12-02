@@ -289,6 +289,25 @@ try {
     await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
   });
 
+  await t('an item can drill through to another report', async () => {
+    await page.locator(`${details} .item`).first().click({ position: { x: 2, y: 2 } });
+    if (!(await page.getByTestId('p-drill-report').isVisible())) await page.getByText('Drill-through', { exact: true }).click();
+    await page.getByTestId('p-drill-report').fill('orders');
+    await page.getByTestId('p-drill-report').blur();
+    await page.getByTestId('p-drill-params').fill('Id={Id}; Year=2026');
+    await page.getByTestId('p-drill-params').blur();
+    await page.getByTestId('side-json').click();
+    const json = await page.getByTestId('json-text').inputValue();
+    assert.ok(json.includes('"drill"') && json.includes('"report": "orders"') && json.includes('"Year": "2026"'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('p-drill-report').fill('');
+    await page.getByTestId('p-drill-report').blur();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('"drill"'));
+    await page.getByTestId('side-props').click();
+    await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
+  });
+
   await t('running totals can be added, edited and removed', async () => {
     await page.getByTestId('add-rt').click();
     await page.getByTestId('rt-op-0').selectOption('count');

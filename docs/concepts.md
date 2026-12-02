@@ -333,3 +333,7 @@ Reports and data are untrusted input, so both engines enforce the same limits:
 - **Links**: `link` values are emitted only for `http`, `https`, `mailto`, `tel`, `#bookmark` and relative URLs. Anything else (`javascript:`, `data:`, `file:` and whitespace-obfuscated forms) is dropped.
 - **Styles**: colors, font names and border styles are checked against an allowlist before they reach CSS.
 - **Rows**: a data source may return at most 1,000,000 rows. Lower or raise it per request with `"limits": { "maxRows": 50000 }` (TypeScript: `maxRows`).
+
+## Drill-through
+
+An item can open another report: `"drill": { "report": "orders", "parameters": { "Customer": "{Customer}" }, "base": "/viewer/{report}" }`. The engine only builds the link (`/viewer/orders?Customer=Acme%20%26%20Sons`); your viewer decides how to render the target report with those parameters. Without `base` the link is `?report=orders&Customer=...`. Parameters are sorted by name and percent-encoded, and the finished URL passes the same allowlist as `link` (see Security and limits). If an item has both, `link` wins.

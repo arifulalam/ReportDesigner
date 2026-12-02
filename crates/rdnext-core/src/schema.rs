@@ -116,6 +116,16 @@ pub struct ItemBase {
     /// field items only: hide the value when it equals the previous row's value in the same section
     #[serde(default, skip_serializing_if = "Option::is_none")] pub suppress_if_duplicated: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub link: Option<String>,
+    /// drill-through to another report (ignored when `link` is set)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub drill: Option<DrillDef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DrillDef {
+    pub report: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub parameters: Option<std::collections::BTreeMap<String, String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub base: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

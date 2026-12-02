@@ -394,6 +394,22 @@ cases.push({
   memoryData: { d: [...Array.from({ length: 60 }, (_, i) => ({ Region: 'East', N: i, Name: 'e' + i })), ...Array.from({ length: 30 }, (_, i) => ({ Region: 'West', N: i, Name: 'w' + i }))] },
 });
 cases.push({
+  name: 'drill-through',
+  report: {
+    version: '1.0', name: 'Drill', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', margins: { top: 30, right: 30, bottom: 30, left: 30 } },
+    sections: {
+      details: { height: 16, items: [
+        f('Customer', 0, { drill: { report: 'orders', parameters: { Customer: '{Customer}', Year: '2026' } } }),
+        f('Customer', 160, { drill: { report: 'Order Detail', base: '/viewer/{report}.html?lang=bn', parameters: { Id: '{Id}' } } }),
+        f('Customer', 320, { drill: { report: 'x', base: 'javascript:alert(1)' } }),
+        f('Customer', 440, { link: 'https://x.test/{Id}', drill: { report: 'ignored' } }),
+      ] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: [{ Customer: 'Acme & Sons', Id: 7 }, { Customer: 'বাংলা', Id: 8 }] },
+});
+cases.push({
   name: 'culture',
   report: {
     version: '1.0', name: 'Culture', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],

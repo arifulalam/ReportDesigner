@@ -135,6 +135,11 @@ function ItemProps({ item, refItem, s, dispatch, fields }: P & { item: Item; ref
       <Section title="Hyperlink" open={!!item.link}>
         <Row label="Link to" wide><Txt testid="p-link" value={item.link} onChange={(v) => set({ link: v || undefined }, 'link')} placeholder="https://example.com/orders/{OrderId} or mailto:{Email}" /></Row>
       </Section>
+      <Section title="Drill-through" open={!!item.drill}>
+        <Row label="Report" wide><Txt testid="p-drill-report" value={item.drill?.report} onChange={(v) => set({ drill: v ? { ...item.drill, report: v } : undefined }, 'drill')} placeholder="target report name, e.g. orders" /></Row>
+        {item.drill && <Row label="Parameters" wide><Txt testid="p-drill-params" value={Object.entries(item.drill.parameters ?? {}).map(([k, v]) => `${k}=${v}`).join('; ')} onChange={(v) => { const parameters = Object.fromEntries(v.split(';').map((x) => x.trim()).filter((x) => x.includes('=')).map((x) => [x.slice(0, x.indexOf('=')).trim(), x.slice(x.indexOf('=') + 1).trim()] as [string, string]).filter(([k]) => k)); set({ drill: { ...item.drill!, parameters: Object.keys(parameters).length ? parameters : undefined } }, 'drillp'); }} placeholder="Customer={Customer}; Year=2026" /></Row>}
+        {item.drill && <Row label="Viewer URL" wide><Txt testid="p-drill-base" value={item.drill.base} onChange={(v) => set({ drill: { ...item.drill!, base: v || undefined } }, 'drillb')} placeholder="/viewer/{report} (default ?report={report})" /></Row>}
+      </Section>
       <Section title="Conditional formatting" open={!!item.conditional?.length}>
         <Rules rules={item.conditional ?? []} onChange={(r, k) => edit(dispatch, (d) => setConditional(d, refItem, r), key(k))} />
       </Section>

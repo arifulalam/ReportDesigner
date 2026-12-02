@@ -5,7 +5,7 @@
 
 import type { Band, LayoutResult, MaterializedItem } from './layout.ts';
 import type { Item, Style, Border, Section } from './schema.ts';
-import { evaluate, interpolate, uriEncode, safeLink, formatDate, formatNumber, cultureOf, type EvalContext } from './expression.ts';
+import { evaluate, interpolate, uriEncode, safeLink, itemLink, formatDate, formatNumber, cultureOf, type EvalContext } from './expression.ts';
 import { paginate, pageUnits, columnSpec, isUnderlay, type Page } from './paginate.ts';
 import { chartSvg, crosstabHtml, sparklineSvg } from './charts.ts';
 import { qrSvg } from './qr.ts';
@@ -85,7 +85,7 @@ const BOOKMARK_ID = 'rdn-bm-';
 
 function itemHtml(item: Item, ctx: EvalContext, mi?: MaterializedItem): string {
   const inner = itemHtmlInner(item, ctx, mi);
-  const url = item.link ? safeLink(interpolate(item.link, ctx)) : '';
+  const url = itemLink(item, ctx);
   // "#name" points at a bookmark
   const href = url.startsWith('#') ? '#' + BOOKMARK_ID + uriEncode(url.slice(1)) : url;
   return url ? `<a href="${esc(href)}" style="display:contents">${inner}</a>` : inner;

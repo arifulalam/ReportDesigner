@@ -430,7 +430,7 @@
     "nav.drill-through": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Drill-through to reports, URLs, email"
     },
     "nav.toggle-visibility": {

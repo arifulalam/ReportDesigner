@@ -859,6 +859,31 @@ pub fn safe_link(url: &str) -> String {
     u.to_string()
 }
 
+/// percent-encode a query component (everything except unreserved characters)
+pub fn query_encode(s: &str) -> String {
+    let mut out = String::new();
+    for ch in s.chars() {
+        if ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.' | '~') { out.push(ch); continue; }
+        let mut buf = [0u8; 4];
+        for b in ch.encode_utf8(&mut buf).bytes() { out.push_str(&format!("%{b:02X}")); }
+    }
+    out
+}
+
+/// the URL of a drill-through: `base` with {report} substituted, then the parameters as a sorted query string
+pub fn drill_href(d: &crate::schema::DrillDef, ctx: &EvalContext) -> R<String> {
+    let base = interpolate(&d.base.as_deref().unwrap_or("?report={report}").replace("{report}", &query_encode(&d.report)), ctx)?;
+    let mut q = Vec::new();
+    for (k, v) in d.parameters.iter().flatten() { q.push(format!("{}={}", query_encode(k), query_encode(&interpolate(v, ctx)?))); }
+    Ok(if q.is_empty() { base } else { format!("{base}{}{}", if base.contains('?') { '&' } else { '?' }, q.join("&")) })
+}
+
+/// the checked link target of an item (`link`, else `drill`), or an empty string
+pub fn item_link(base: &crate::schema::ItemBase, ctx: &EvalContext) -> R<String> {
+    if let Some(l) = &base.link { return Ok(safe_link(&interpolate(l, ctx)?)); }
+    match &base.drill { Some(d) => Ok(safe_link(&drill_href(d, ctx)?)), None => Ok(String::new()) }
+}
+
 /// make a link target safe for a PDF URI string: spaces, control and non-ASCII characters become %XX (UTF-8)
 pub fn uri_encode(s: &str) -> String {
     let mut out = String::new();

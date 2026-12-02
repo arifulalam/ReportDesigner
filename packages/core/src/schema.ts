@@ -101,6 +101,17 @@ interface ItemBase {
   suppressIfDuplicated?: boolean;
   /** make the item a hyperlink; a URL template such as "https://example.com/orders/{OrderId}" or "mailto:{Email}" (HTML anchor, PDF link) */
   link?: string;
+  /** drill-through to another report: becomes a link to `base` (default "?report={report}") with the parameters appended as a query string; ignored when `link` is set */
+  drill?: DrillDef;
+}
+
+export interface DrillDef {
+  /** name of the target report, substituted for `{report}` in `base` */
+  report: string;
+  /** target parameter name -> value template such as "{Customer}" (sorted by name, URL-encoded) */
+  parameters?: Record<string, string>;
+  /** URL template for the viewer that opens the target, e.g. "/viewer/{report}"; default "?report={report}" */
+  base?: string;
 }
 
 export interface TextItem extends ItemBase { type: 'text'; text: string; }

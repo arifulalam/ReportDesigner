@@ -682,6 +682,29 @@ export function safeLink(url: string): string {
   return u;
 }
 
+/** percent-encode a query component (everything except unreserved characters) */
+export function queryEncode(s: string): string {
+  let out = '';
+  for (const ch of s) {
+    if (/[A-Za-z0-9\-_.~]/.test(ch)) { out += ch; continue; }
+    for (const b of new TextEncoder().encode(ch)) out += '%' + b.toString(16).toUpperCase().padStart(2, '0');
+  }
+  return out;
+}
+
+/** the URL of a drill-through: `base` with {report} substituted, then the parameters as a sorted query string */
+export function drillHref(d: { report: string; parameters?: Record<string, string>; base?: string }, ctx: EvalContext): string {
+  const base = interpolate((d.base ?? '?report={report}').split('{report}').join(queryEncode(d.report)), ctx);
+  const q = Object.keys(d.parameters ?? {}).sort().map((k) => `${queryEncode(k)}=${queryEncode(interpolate(d.parameters![k]!, ctx))}`).join('&');
+  return q ? base + (base.includes('?') ? '&' : '?') + q : base;
+}
+
+/** the checked link target of an item (`link`, else `drill`), or '' */
+export function itemLink(item: { link?: string; drill?: { report: string; parameters?: Record<string, string>; base?: string } }, ctx: EvalContext): string {
+  if (item.link) return safeLink(interpolate(item.link, ctx));
+  return item.drill ? safeLink(drillHref(item.drill, ctx)) : '';
+}
+
 /** make a link target safe for a PDF URI string: spaces, control and non-ASCII characters become %XX (UTF-8) */
 export function uriEncode(s: string): string {
   let out = '';

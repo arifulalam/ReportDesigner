@@ -60,3 +60,17 @@ fn deep_expressions_return_errors_not_crashes() {
     // must return (Ok with an error cell, or Err) — the point is that it does not overflow the stack
     let _ = render(&r.to_string(), Arc::new(FontRegistry::new()));
 }
+
+#[test]
+fn drill_through_links_are_encoded_and_checked() {
+    let mut r: serde_json::Value = serde_json::from_str(&req("html", serde_json::json!({}))).unwrap();
+    r["report"]["sections"]["details"]["items"][0] = serde_json::json!({
+        "type": "text", "text": "x", "x": 0, "y": 0, "width": 80, "height": 14,
+        "drill": { "report": "Order Detail", "base": "/v/{report}?x=1", "parameters": { "Id": "{N}", "A": "a&b" } }
+    });
+    let Output::Html(h) = render(&r.to_string(), Arc::new(FontRegistry::new())).unwrap() else { panic!() };
+    assert!(h.contains("href=\"/v/Order%20Detail?x=1&amp;A=a%26b&amp;Id=1\""), "{h}");
+    r["report"]["sections"]["details"]["items"][0]["drill"]["base"] = serde_json::json!("javascript:alert(1)");
+    let Output::Html(h) = render(&r.to_string(), Arc::new(FontRegistry::new())).unwrap() else { panic!() };
+    assert!(!h.contains("<a href"));
+}

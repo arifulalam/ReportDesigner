@@ -156,7 +156,7 @@ fn draw_item(doc: &mut PdfDoc, result: &LayoutResult, band: &Band, mi: &Material
     draw_item_inner(doc, result, band, mi, x0, y_top)?;
     let Some(item) = result.item(band, mi) else { return Ok(()) };
     let base = item.base();
-    let url = match &base.link { Some(l) => crate::expression::safe_link(&crate::expression::interpolate(l, &mi.ctx)?), None => String::new() };
+    let url = crate::expression::item_link(base, &mi.ctx)?;
     if !url.is_empty() {
         let size = size_for(merged_style(item, &mi.ctx)?.as_ref());
         let w = base.width.unwrap_or(100.0);

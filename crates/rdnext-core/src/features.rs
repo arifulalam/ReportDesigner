@@ -96,6 +96,7 @@ fn walk_def(d: &ReportDef, resolve: Option<Resolver<'_>>, used: &mut BTreeSet<St
     }
     let nav = serde_json::to_string(&(&d.sections, &d.groups)).unwrap_or_default();
     if nav.contains("\"link\"") { used.insert("nav.hyperlinks".into()); }
+    if nav.contains("\"drill\"") { used.insert("nav.drill-through".into()); }
     if nav.contains("\"bookmark\"") { used.insert("nav.bookmarks".into()); }
     if d.running_totals.as_ref().is_some_and(|r| !r.is_empty()) { used.insert("calc.running-totals".into()); }
     if d.groups.as_ref().is_some_and(|g| !g.is_empty()) { used.insert("layout.groups".into()); }

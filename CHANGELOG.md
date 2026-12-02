@@ -332,6 +332,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Data: row limit (default 1,000,000), per request via `limits.maxRows` (TS option `maxRows`).
 - TS and Rust agree on every limit (conformance group `limits`).
 
+## 0.5.22 — Drill-through
+
+- New item property `drill: { report, parameters, base }`: the item becomes a link to another report. `base` is the URL template of your viewer (default `?report={report}`, `{report}` is replaced by the URL-encoded name), and `parameters` (name -> value template such as `{Customer}`) are appended as a sorted, percent-encoded query string. An item's `link` wins when both are set. The result goes through the same link allowlist as `link`, in HTML and PDF.
+- Designer: "Drill-through" section in the item properties. Feature `nav.drill-through` is implemented.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.
