@@ -139,6 +139,10 @@ class ReportEngine:
         """ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged)."""
         return self._render(report, 5, options)
 
+    def parameter_options(self, report: Union[str, Mapping[str, Any]], parameter: str, **options: Any) -> List[Dict[str, Any]]:
+        """The value list of a query-backed or cascading parameter; `parameters=` holds the values chosen so far."""
+        return json.loads(self._render(report, 6, {**options, "parameter": parameter}).decode("utf-8"))
+
     def render_csv(self, report: Union[str, Mapping[str, Any]], **options: Any) -> str:
         """CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601)."""
         return self._render(report, 4, options).decode("utf-8")
@@ -176,7 +180,7 @@ class ReportEngine:
 
     def _render(self, report: Union[str, Mapping[str, Any]], fmt: int, options: Dict[str, Any]) -> bytes:
         req: Dict[str, Any] = {"report": json.loads(report) if isinstance(report, str) else report}
-        for k in ("parameters", "data", "tier", "grants"):
+        for k in ("parameters", "data", "tier", "grants", "parameter"):
             if options.get(k) is not None:
                 req[k] = options[k]
         if options.get("subreports"):

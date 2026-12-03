@@ -18,6 +18,7 @@ pub mod image;
 pub mod layout;
 pub mod numwords;
 pub mod paginate;
+pub mod params;
 pub mod pdf;
 pub mod qr;
 pub mod render_html;

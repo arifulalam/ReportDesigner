@@ -192,6 +192,16 @@ impl Engine {
         match self.run(request, "escpos")? { Output::Escpos(b) => Ok(b), _ => Err("engine returned the wrong format".into()) }
     }
 
+    /// The value list of a query-backed or cascading parameter (`[{"label":..,"value":..}]`); the request's parameters are the values chosen so far.
+    pub fn parameter_options(&self, request: &Request, parameter: &str) -> Result<Vec<Json>, Error> {
+        let mut doc = request.doc.clone();
+        doc.insert("parameter".into(), json!(parameter));
+        match self.run(&Request { doc }, "options")? {
+            Output::Json(s) => serde_json::from_str::<Vec<Json>>(&s).map_err(|e| Error(e.to_string())),
+            _ => Err("engine returned the wrong format".into()),
+        }
+    }
+
     /// CSV text (UTF-8 with a byte-order mark), numbers raw and dates ISO-8601.
     pub fn render_csv(&self, request: &Request) -> Result<String, Error> {
         match self.run(request, "csv")? { Output::Csv(s) => Ok(s), _ => Err("engine returned the wrong format".into()) }

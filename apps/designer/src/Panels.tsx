@@ -133,6 +133,12 @@ export function DataPanel({ s, dispatch }: { s: DocState; dispatch: Dispatch<Act
               <button className="mini danger" onClick={() => setParams(params.filter((_, j) => j !== i), 'del')}>✕</button>
             </div>
             <Row label="Default"><Txt value={p.defaultValue === undefined ? '' : String(p.defaultValue)} onChange={(v) => setParams(params.map((x, j) => j === i ? { ...x, defaultValue: coerce(v, x.type) } : x), 'def' + i)} /></Row>
+            <Row label="List from"><Txt testid={`param-src-${i}`} value={p.dynamicValues?.source} placeholder="data source name (query-backed list)" onChange={(v) => setParams(params.map((x, j) => j !== i ? x : v ? { ...x, dynamicValues: { labelField: '', valueField: '', ...x.dynamicValues, source: v } } : { ...x, dynamicValues: undefined }), 'dsrc' + i)} /></Row>
+            {p.dynamicValues && <>
+              <Row label="Label field"><Txt testid={`param-label-${i}`} value={p.dynamicValues.labelField} onChange={(v) => setParams(params.map((x, j) => j === i ? { ...x, dynamicValues: { ...x.dynamicValues!, labelField: v } } : x), 'dlab' + i)} /></Row>
+              <Row label="Value field"><Txt testid={`param-value-${i}`} value={p.dynamicValues.valueField} onChange={(v) => setParams(params.map((x, j) => j === i ? { ...x, dynamicValues: { ...x.dynamicValues!, valueField: v } } : x), 'dval' + i)} /></Row>
+              <Row label="Depends on"><Txt testid={`param-deps-${i}`} value={(p.dynamicValues.dependsOn ?? []).join(', ')} placeholder="Country or Country=CountryCode, ..." onChange={(v) => { const dependsOn = v.split(',').map((x) => x.trim()).filter(Boolean); setParams(params.map((x, j) => j === i ? { ...x, dynamicValues: { ...x.dynamicValues!, dependsOn: dependsOn.length ? dependsOn : undefined } } : x), 'ddep' + i); }} /></Row>
+            </>}
             <Row label="Preview value"><Txt testid={`param-${p.name}`} value={s.params[p.name] === undefined ? '' : String(s.params[p.name])} placeholder="(default)" onChange={(v) => dispatch({ type: 'set', patch: { params: { ...s.params, [p.name]: v === '' ? undefined : coerce(v, p.type) } } })} /></Row>
           </div>
         ))}

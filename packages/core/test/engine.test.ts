@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  evaluate, safeLink, drillHref, itemLink, MAX_EXPRESSION_LENGTH, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
+  parameterOptions, evaluate, safeLink, drillHref, itemLink, MAX_EXPRESSION_LENGTH, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
   type ReportDef,
 } from '../src/index.ts';
 import { mergedStyle, fieldDisplayText } from '../src/draw.ts';
@@ -500,4 +500,30 @@ test('a switch item collapses its target: CSS toggle in HTML, initial state in P
   assert.ok(pdf.includes('SWITCH') && pdf.includes('SHOWN') && !pdf.includes('SECRET'));
   const open = renderHtml(await layout({ ...def, sections: { details: { height: 20, items: [{ ...def.sections.details!.items[0]!, toggle: { target: 'n', startHidden: false } }, def.sections.details!.items[1]!] } } } as unknown as ReportDef, { memoryData: { d: [{ N: 1 }] } }));
   assert.ok(open.includes('data-i="0" checked'));
+});
+
+// ---------- dynamic parameters (step 66) ----------
+
+const cascadeDef = {
+  version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }, { name: 'countries', type: 'memory' }, { name: 'cities', type: 'memory' }],
+  parameters: [
+    { name: 'Country', type: 'string', dynamicValues: { source: 'countries', labelField: 'Name', valueField: 'Code' } },
+    { name: 'City', type: 'string', dynamicValues: { source: 'cities', labelField: 'Name', valueField: 'Id', dependsOn: ['Country=CountryCode'] } },
+    { name: 'Kind', type: 'string', values: [{ label: 'One', value: 1 }] },
+  ],
+  sections: { details: { height: 10, items: [] } },
+} as unknown as ReportDef;
+const cascadeData = {
+  countries: [{ Code: 'BD', Name: 'Bangladesh' }, { Code: 'GB', Name: 'United Kingdom' }, { Code: 'BD', Name: 'Bangladesh' }],
+  cities: [{ Id: 1, Name: 'Dhaka', CountryCode: 'BD' }, { Id: 2, Name: 'Chittagong', CountryCode: 'BD' }, { Id: 3, Name: 'London', CountryCode: 'GB' }],
+};
+
+test('query-backed and cascading parameters list their values', async () => {
+  const opts = (parameters: Record<string, unknown>) => parameterOptions(cascadeDef, 'City', { parameters, memoryData: cascadeData });
+  assert.deepEqual(await parameterOptions(cascadeDef, 'Country', { memoryData: cascadeData }), [{ label: 'Bangladesh', value: 'BD' }, { label: 'United Kingdom', value: 'GB' }]);
+  assert.deepEqual(await opts({}), []);
+  assert.deepEqual(await opts({ Country: 'BD' }), [{ label: 'Dhaka', value: 1 }, { label: 'Chittagong', value: 2 }]);
+  assert.deepEqual(await opts({ Country: 'GB' }), [{ label: 'London', value: 3 }]);
+  assert.deepEqual(await parameterOptions(cascadeDef, 'Kind'), [{ label: 'One', value: 1 }]);
+  await assert.rejects(parameterOptions(cascadeDef, 'Nope'), /not defined/);
 });

@@ -476,6 +476,29 @@ try {
     assert.ok(!(await page.getByTestId('preview-error').count()), 'no engine error');
   });
 
+  await t('a parameter can take its list from a data source (cascading)', async () => {
+    await page.getByTestId('side-data').click();
+    await page.getByTestId('add-param').click();
+    const i = await page.locator('[data-testid^="param-src-"]').count() - 1;
+    await page.getByTestId(`param-src-${i}`).fill('cities');
+    await page.getByTestId(`param-src-${i}`).blur();
+    await page.getByTestId(`param-label-${i}`).fill('Name');
+    await page.getByTestId(`param-label-${i}`).blur();
+    await page.getByTestId(`param-value-${i}`).fill('Id');
+    await page.getByTestId(`param-value-${i}`).blur();
+    await page.getByTestId(`param-deps-${i}`).fill('Country=CountryCode');
+    await page.getByTestId(`param-deps-${i}`).blur();
+    await page.getByTestId('side-json').click();
+    const json = await page.getByTestId('json-text').inputValue();
+    assert.ok(json.includes('"dynamicValues"') && json.includes('"source": "cities"') && json.includes('"Country=CountryCode"'));
+    await page.getByTestId('side-data').click();
+    await page.getByTestId(`param-src-${i}`).fill('');
+    await page.getByTestId(`param-src-${i}`).blur();
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('"dynamicValues"'));
+    await page.getByTestId('side-data').click();
+  });
+
   await t('a parameter changes the preview', async () => {
     await page.getByTestId('tab-design').click(); await page.getByTestId('side-data').click();
     await page.getByTestId('add-param').click();

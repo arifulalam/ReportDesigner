@@ -59,6 +59,13 @@ impl Engine {
         match api::render(&req, self.fonts.clone()) { Ok(Output::Escpos(b)) => Ok(b), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
     }
 
+    /// The value list of a query-backed or cascading parameter as JSON text; the request names it in `parameter`.
+    #[wasm_bindgen(js_name = parameterOptions)]
+    pub fn parameter_options(&self, request: &str) -> Result<String, JsError> {
+        let req = with_format(request, "options")?;
+        match api::render(&req, self.fonts.clone()) { Ok(Output::Json(s)) => Ok(s), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
+    }
+
     /// Render a request document to CSV text (UTF-8 with a byte-order mark).
     #[wasm_bindgen(js_name = renderCsv)]
     pub fn render_csv(&self, request: &str) -> Result<String, JsError> {

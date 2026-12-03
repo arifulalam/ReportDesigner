@@ -123,6 +123,14 @@ H;
         return $this->render($request, 5);
     }
 
+    /** The value list of a query-backed or cascading parameter; `parameters` in the request holds the values chosen so far. @param string|array $request  @return array<int, array{label: string, value: mixed}> */
+    public function parameterOptions($request, string $parameter): array
+    {
+        $req = is_string($request) ? json_decode($request, true, 512, JSON_THROW_ON_ERROR) : $request;
+        $req['parameter'] = $parameter;
+        return json_decode($this->render($req, 6), true, 512, JSON_THROW_ON_ERROR);
+    }
+
     /** @param string|array $request  @return string CSV text (UTF-8, starts with a byte-order mark) */
     public function renderCsv($request): string
     {

@@ -342,6 +342,12 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - New item property `toggle: { target, startHidden }`: the item becomes a switch for another item of the same section (the target's `id`). In the HTML output, clicking the switch shows or hides the target (CSS only, no scripts; uses `:has`). The PDF draws the initial state: a target that starts hidden (the default) is left out. Other formats are unchanged. To hide items by parameter use `suppressIf`.
 - Designer: "Toggle visibility" section with the item id, the switch target and the start state. Feature `nav.toggle-visibility` is implemented.
 
+## 0.5.24 — Dynamic parameters
+
+- Query-backed and cascading parameters: `parameterOptions(def, name, { parameters, memoryData | dataProvider })` (TypeScript) and `format: "options"` with `"parameter": "<name>"` (Rust core, native library, WASM) return the value list `[{ "label", "value" }]` of a parameter. A parameter with `dynamicValues` is filled from its data source (duplicates removed, source order kept); `dependsOn` entries (`"Country"`, or `"Country=CountryCode"` when the column has another name) keep only the rows whose column equals the value already chosen, and the list is empty until every parent has a value. A parameter with a static `values` list returns that list.
+- SDK: `parameterOptions` / `parameter_options` / `ParameterOptions` in Node, Python, PHP, Java, .NET, Rust and WASM (native format code 6).
+- Designer: "List from", label/value fields and "Depends on" in the Data panel's parameters. Feature `param.dynamic` is implemented.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

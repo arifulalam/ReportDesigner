@@ -91,3 +91,33 @@ fn toggle_switch_collapses_target_in_html_and_pdf() {
     let s = String::from_utf8_lossy(&p);
     assert!(s.contains("SWITCH") && s.contains("SHOWN") && !s.contains("SECRET"));
 }
+
+fn options(parameter: &str, parameters: serde_json::Value) -> Result<String, String> {
+    let r = serde_json::json!({
+        "format": "options", "parameter": parameter, "parameters": parameters,
+        "report": {
+            "version": "1.0", "dataSource": "d", "dataSources": [{ "name": "d", "type": "memory" }, { "name": "countries", "type": "memory" }, { "name": "cities", "type": "memory" }],
+            "parameters": [
+                { "name": "Country", "type": "string", "dynamicValues": { "source": "countries", "labelField": "Name", "valueField": "Code" } },
+                { "name": "City", "type": "string", "dynamicValues": { "source": "cities", "labelField": "Name", "valueField": "Id", "dependsOn": ["Country=CountryCode"] } },
+                { "name": "Kind", "type": "string", "values": [{ "label": "One", "value": 1 }] }
+            ],
+            "sections": { "details": { "height": 10, "items": [] } }
+        },
+        "data": {
+            "countries": [{ "Code": "BD", "Name": "Bangladesh" }, { "Code": "GB", "Name": "United Kingdom" }, { "Code": "BD", "Name": "Bangladesh" }],
+            "cities": [{ "Id": 1, "Name": "Dhaka", "CountryCode": "BD" }, { "Id": 2, "Name": "Chittagong", "CountryCode": "BD" }, { "Id": 3, "Name": "London", "CountryCode": "GB" }]
+        }
+    });
+    match render(&r.to_string(), Arc::new(FontRegistry::new()))? { Output::Json(j) => Ok(j), _ => Err("wrong output".into()) }
+}
+
+#[test]
+fn parameter_options_match_the_typescript_engine() {
+    assert_eq!(options("Country", serde_json::json!({})).unwrap(), r#"[{"label":"Bangladesh","value":"BD"},{"label":"United Kingdom","value":"GB"}]"#);
+    assert_eq!(options("City", serde_json::json!({})).unwrap(), "[]");
+    assert_eq!(options("City", serde_json::json!({ "Country": "BD" })).unwrap(), r#"[{"label":"Dhaka","value":1},{"label":"Chittagong","value":2}]"#);
+    assert_eq!(options("City", serde_json::json!({ "Country": "GB" })).unwrap(), r#"[{"label":"London","value":3}]"#);
+    assert_eq!(options("Kind", serde_json::json!({})).unwrap(), r#"[{"label":"One","value":1}]"#);
+    assert!(options("Nope", serde_json::json!({})).unwrap_err().contains("not defined"));
+}

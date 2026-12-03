@@ -76,6 +76,20 @@ test('ESC/POS export starts with init and ends with a cut', () => {
   e.close();
 });
 
+test('cascading parameter options', () => {
+  const e = new ReportEngine();
+  const report = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }, { name: 'cities', type: 'memory' }],
+    parameters: [{ name: 'City', type: 'string', dynamicValues: { source: 'cities', labelField: 'Name', valueField: 'Id', dependsOn: ['Country=CountryCode'] } }],
+    sections: { details: { height: 10, items: [] } },
+  };
+  const data = { cities: [{ Id: 1, Name: 'Dhaka', CountryCode: 'BD' }, { Id: 3, Name: 'London', CountryCode: 'GB' }] };
+  assert.deepEqual(e.parameterOptions({ report, data }, 'City'), []);
+  assert.deepEqual(e.parameterOptions({ report, data, parameters: { Country: 'BD' } }, 'City'), [{ label: 'Dhaka', value: 1 }]);
+  assert.throws(() => e.parameterOptions({ report, data }, 'Nope'), /not defined/);
+  e.close();
+});
+
 test('many renders do not leak or crash', () => {
   const e = new ReportEngine();
   for (let i = 0; i < 200; i++) e.renderHtml(invoice);

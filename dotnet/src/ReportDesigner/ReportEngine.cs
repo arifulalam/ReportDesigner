@@ -58,6 +58,8 @@ namespace ReportDesigner
         public byte[] RenderXlsx(string requestJson) => Render(requestJson, 2);
         public byte[] RenderDocx(string requestJson) => Render(requestJson, 3);
         public byte[] RenderEscpos(string requestJson) => Render(requestJson, 5);
+        /// <summary>The value list of a query-backed or cascading parameter as JSON (<c>[{"label":..,"value":..}]</c>); the request names it in <c>"parameter"</c> and <c>"parameters"</c> holds the values chosen so far.</summary>
+        public string ParameterOptions(string requestJson) => Encoding.UTF8.GetString(Render(requestJson, 6));
         public string RenderCsv(string requestJson) => Encoding.UTF8.GetString(Render(requestJson, 4));
 
         /// <summary>JSON: which features a report uses and which need a higher tier than <paramref name="tier"/> ("community" by default).</summary>

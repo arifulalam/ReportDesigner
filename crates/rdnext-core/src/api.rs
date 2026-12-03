@@ -39,6 +39,8 @@ struct Request {
     grants: Vec<String>,
     /// render limits for untrusted reports and data; see [`Limits`]
     limits: Option<Limits>,
+    /// `format: "options"` only: the parameter whose value list to return
+    parameter: Option<String>,
 }
 
 /// Request-level render limits (all optional): the most rows one report or subreport may lay out (default 1,000,000)
@@ -46,10 +48,10 @@ struct Request {
 #[serde(rename_all = "camelCase")]
 pub struct Limits { max_rows: Option<usize> }
 
-pub enum Output { Html(String), Pdf(Vec<u8>), Xlsx(Vec<u8>), Docx(Vec<u8>), Csv(String), Escpos(Vec<u8>) }
+pub enum Output { Html(String), Pdf(Vec<u8>), Xlsx(Vec<u8>), Docx(Vec<u8>), Csv(String), Escpos(Vec<u8>), Json(String) }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Format { Html, Pdf, Xlsx, Docx, Csv, Escpos }
+enum Format { Html, Pdf, Xlsx, Docx, Csv, Escpos, Options }
 
 fn parse(req: &str) -> Result<Request, String> { serde_json::from_str(req).map_err(|e| format!("bad request: {e}")) }
 
@@ -81,7 +83,7 @@ pub fn value_to_json(v: &Value) -> serde_json::Value {
 }
 
 fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<HostData>) -> Result<Output, String> {
-    let Request { report, parameters, data, subreports, now, tier, grants, limits } = req;
+    let Request { report, parameters, data, subreports, now, tier, grants, limits, parameter } = req;
     let subs: HashMap<String, Arc<ReportDef>> = subreports.into_iter().map(|(k, v)| (k, Arc::new(v))).collect();
     let resolver = |r: &str| subs.get(r).cloned();
     let ent = tier.map(|t| Entitlements::new(t, grants, default_manifest()));
@@ -94,6 +96,10 @@ fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<Host
         resolver: Some(&resolver), now: now_ms, entitlements: ent.as_ref(), provider: composite.as_ref().map(|c| c as &dyn DataProvider),
         max_rows: limits.and_then(|l| l.max_rows),
     };
+    if format == Format::Options {
+        let name = parameter.ok_or("bad request: format 'options' needs a 'parameter' name")?;
+        return crate::params::parameter_options(&report, &name, &opts.parameters, opts.provider.unwrap_or(&DefaultDataProvider { memory_data: opts.memory_data.clone() })).map(Output::Json);
+    }
     let result = layout(Arc::new(report), &opts).map_err(|e| e.to_string())?;
     match format {
         Format::Pdf => render_pdf_with_fonts(&result, fonts).map(Output::Pdf).map_err(|e| e.0),
@@ -102,6 +108,7 @@ fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<Host
         Format::Docx => crate::export_docx::render_docx(&result).map(Output::Docx),
         Format::Csv => crate::export_csv::render_csv(&result).map(Output::Csv),
         Format::Escpos => crate::export_escpos::render_escpos(&result).map(Output::Escpos),
+        Format::Options => unreachable!(),
     }
 }
 
@@ -112,7 +119,7 @@ pub fn render(req_json: &str, fonts: Arc<FontRegistry>) -> Result<Output, String
 pub fn render_with(req_json: &str, fonts: Arc<FontRegistry>, host: Option<HostData>) -> Result<Output, String> {
     let v: serde_json::Value = serde_json::from_str(req_json).map_err(|e| format!("bad request: {e}"))?;
     let format = match v.get("format").and_then(|f| f.as_str()) {
-        None | Some("html") => Format::Html, Some("pdf") => Format::Pdf, Some("xlsx") => Format::Xlsx, Some("docx") => Format::Docx, Some("csv") => Format::Csv, Some("escpos") => Format::Escpos,
+        None | Some("html") => Format::Html, Some("pdf") => Format::Pdf, Some("xlsx") => Format::Xlsx, Some("docx") => Format::Docx, Some("csv") => Format::Csv, Some("escpos") => Format::Escpos, Some("options") => Format::Options,
         Some(o) => return Err(format!("bad request: unknown format '{o}'")),
     };
     run(parse(req_json)?, format, fonts, host)

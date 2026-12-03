@@ -70,5 +70,19 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(all(o == outs[0] for o in outs))
 
 
+    def test_parameter_options_cascade(self):
+        report = {
+            "version": "1.0", "dataSource": "d", "dataSources": [{"name": "d", "type": "memory"}, {"name": "cities", "type": "memory"}],
+            "parameters": [{"name": "City", "type": "string", "dynamicValues": {"source": "cities", "labelField": "Name", "valueField": "Id", "dependsOn": ["Country=CountryCode"]}}],
+            "sections": {"details": {"height": 10, "items": []}},
+        }
+        data = {"cities": [{"Id": 1, "Name": "Dhaka", "CountryCode": "BD"}, {"Id": 3, "Name": "London", "CountryCode": "GB"}]}
+        with ReportEngine() as e:
+            self.assertEqual(e.parameter_options(report, "City", data=data), [])
+            self.assertEqual(e.parameter_options(report, "City", data=data, parameters={"Country": "BD"}), [{"label": "Dhaka", "value": 1}])
+            with self.assertRaises(ReportError):
+                e.parameter_options(report, "Nope", data=data)
+
+
 if __name__ == "__main__":
     unittest.main()

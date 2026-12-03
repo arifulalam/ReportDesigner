@@ -24,6 +24,8 @@ export class ReportEngine {
   renderDocx(request: ReportRequest): Buffer;
   /** ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged) */
   renderEscpos(request: ReportRequest): Buffer;
+  /** The value list of a query-backed or cascading parameter; `request.parameters` holds the values chosen so far */
+  parameterOptions(request: ReportRequest, parameter: string): { label: string; value: unknown }[];
   /** CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601) */
   renderCsv(request: ReportRequest): string;
   close(): void;

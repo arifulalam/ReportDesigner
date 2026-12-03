@@ -238,7 +238,7 @@
     "param.dynamic": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Query-backed and cascading parameters"
     },
     "script.hooks": {

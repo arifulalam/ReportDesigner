@@ -92,6 +92,13 @@ export class ReportEngine {
   renderDocx(request) { return this.#render(request, 3); }
   /** @returns {Buffer} ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged) */
   renderEscpos(request) { return this.#render(request, 5); }
+  /**
+   * The value list of a query-backed or cascading parameter (`dynamicValues` in the report).
+   * @param {object} request  the usual request; `parameters` holds the values chosen so far (the parents of a cascade)
+   * @param {string} parameter  name of the parameter to list
+   * @returns {{label: string, value: any}[]}
+   */
+  parameterOptions(request, parameter) { return JSON.parse(this.#render({ ...request, parameter }, 6).toString('utf8')); }
   /** @returns {string} CSV text (UTF-8, starts with a byte-order mark) */
   renderCsv(request) { return this.#render(request, 4).toString('utf8'); }
 

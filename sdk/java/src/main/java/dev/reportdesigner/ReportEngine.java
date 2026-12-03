@@ -34,6 +34,7 @@ public final class ReportEngine implements AutoCloseable {
     public static final int FORMAT_DOCX = 3;
     public static final int FORMAT_CSV = 4;
     public static final int FORMAT_ESCPOS = 5;
+    public static final int FORMAT_OPTIONS = 6;
 
     // held in a field for the engine's whole life: JNA callbacks must not be garbage collected while native code may call them
     private final Rd.DataCallback callback;
@@ -79,6 +80,9 @@ public final class ReportEngine implements AutoCloseable {
 
     /** ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged). */
     public byte[] renderEscpos(String requestJson) { return render(requestJson, FORMAT_ESCPOS); }
+
+    /** The value list of a query-backed or cascading parameter as JSON ({@code [{"label":..,"value":..}]}); the request names it in {@code "parameter"} and {@code "parameters"} holds the values chosen so far. */
+    public String parameterOptions(String requestJson) { return new String(render(requestJson, FORMAT_OPTIONS), StandardCharsets.UTF_8); }
 
     /** CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601). */
     public String renderCsv(String requestJson) { return new String(render(requestJson, FORMAT_CSV), java.nio.charset.StandardCharsets.UTF_8); }
