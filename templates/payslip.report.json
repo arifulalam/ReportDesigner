@@ -1,0 +1,430 @@
+{
+  "version": "1.0",
+  "name": "Payslip",
+  "dataSource": "staff",
+  "dataSources": [
+    {
+      "name": "staff",
+      "type": "inline",
+      "rows": [
+        {
+          "Name": "Rahim Uddin",
+          "EmpId": "E-1042",
+          "Role": "Developer",
+          "Month": "November 2026",
+          "Basic": 60000,
+          "Housing": 15000,
+          "Transport": 5000,
+          "Tax": 6500,
+          "Provident": 3000
+        },
+        {
+          "Name": "Karima Begum",
+          "EmpId": "E-1077",
+          "Role": "Designer",
+          "Month": "November 2026",
+          "Basic": 48000,
+          "Housing": 12000,
+          "Transport": 4000,
+          "Tax": 4200,
+          "Provident": 2400
+        }
+      ]
+    }
+  ],
+  "pageSetup": {
+    "size": "A4",
+    "margins": {
+      "top": 36,
+      "right": 36,
+      "bottom": 36,
+      "left": 36
+    }
+  },
+  "sections": {
+    "details": {
+      "height": 330,
+      "newPageAfter": true,
+      "items": [
+        {
+          "type": "text",
+          "text": "Your Company Ltd",
+          "x": 0,
+          "y": 0,
+          "width": 300,
+          "height": 22,
+          "style": {
+            "fontSize": 16,
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "text",
+          "text": "PAYSLIP",
+          "x": 350,
+          "y": 0,
+          "width": 173,
+          "height": 22,
+          "style": {
+            "fontSize": 16,
+            "fontWeight": "bold",
+            "horizontalAlign": "right"
+          }
+        },
+        {
+          "type": "field",
+          "value": "Month",
+          "x": 350,
+          "y": 24,
+          "width": 173,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right"
+          }
+        },
+        {
+          "type": "line",
+          "x": 0,
+          "y": 44,
+          "width": 523,
+          "height": 0,
+          "style": {
+            "border": {
+              "style": "solid",
+              "width": 0.75,
+              "color": "#333333"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "Employee",
+          "x": 0,
+          "y": 56,
+          "width": 90,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "field",
+          "value": "Name",
+          "x": 100,
+          "y": 56,
+          "width": 200,
+          "height": 14
+        },
+        {
+          "type": "text",
+          "text": "Employee ID",
+          "x": 320,
+          "y": 56,
+          "width": 90,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "field",
+          "value": "EmpId",
+          "x": 415,
+          "y": 56,
+          "width": 108,
+          "height": 14
+        },
+        {
+          "type": "text",
+          "text": "Role",
+          "x": 0,
+          "y": 74,
+          "width": 90,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "field",
+          "value": "Role",
+          "x": 100,
+          "y": 74,
+          "width": 200,
+          "height": 14
+        },
+        {
+          "type": "text",
+          "text": "Earnings",
+          "x": 0,
+          "y": 106,
+          "width": 250,
+          "height": 18,
+          "style": {
+            "fontWeight": "bold",
+            "backgroundColor": "#eeeeee",
+            "padding": 2
+          }
+        },
+        {
+          "type": "text",
+          "text": "Amount",
+          "x": 170,
+          "y": 106,
+          "width": 80,
+          "height": 18,
+          "style": {
+            "fontWeight": "bold",
+            "backgroundColor": "#eeeeee",
+            "horizontalAlign": "right",
+            "padding": 2
+          }
+        },
+        {
+          "type": "text",
+          "text": "Deductions",
+          "x": 273,
+          "y": 106,
+          "width": 250,
+          "height": 18,
+          "style": {
+            "fontWeight": "bold",
+            "backgroundColor": "#eeeeee",
+            "padding": 2
+          }
+        },
+        {
+          "type": "text",
+          "text": "Amount",
+          "x": 443,
+          "y": 106,
+          "width": 80,
+          "height": 18,
+          "style": {
+            "fontWeight": "bold",
+            "backgroundColor": "#eeeeee",
+            "horizontalAlign": "right",
+            "padding": 2
+          }
+        },
+        {
+          "type": "text",
+          "text": "Basic salary",
+          "x": 2,
+          "y": 130,
+          "width": 160,
+          "height": 14
+        },
+        {
+          "type": "field",
+          "value": "Basic",
+          "x": 170,
+          "y": 130,
+          "width": 80,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Income tax",
+          "x": 275,
+          "y": 130,
+          "width": 160,
+          "height": 14
+        },
+        {
+          "type": "field",
+          "value": "Tax",
+          "x": 443,
+          "y": 130,
+          "width": 80,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Housing allowance",
+          "x": 2,
+          "y": 148,
+          "width": 160,
+          "height": 14
+        },
+        {
+          "type": "field",
+          "value": "Housing",
+          "x": 170,
+          "y": 148,
+          "width": 80,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Provident fund",
+          "x": 275,
+          "y": 148,
+          "width": 160,
+          "height": 14
+        },
+        {
+          "type": "field",
+          "value": "Provident",
+          "x": 443,
+          "y": 148,
+          "width": 80,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Transport allowance",
+          "x": 2,
+          "y": 166,
+          "width": 160,
+          "height": 14
+        },
+        {
+          "type": "field",
+          "value": "Transport",
+          "x": 170,
+          "y": 166,
+          "width": 80,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00"
+          }
+        },
+        {
+          "type": "line",
+          "x": 0,
+          "y": 190,
+          "width": 250,
+          "height": 0,
+          "style": {
+            "border": {
+              "style": "solid",
+              "width": 0.75,
+              "color": "#999"
+            }
+          }
+        },
+        {
+          "type": "line",
+          "x": 273,
+          "y": 190,
+          "width": 250,
+          "height": 0,
+          "style": {
+            "border": {
+              "style": "solid",
+              "width": 0.75,
+              "color": "#999"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "Gross pay",
+          "x": 2,
+          "y": 196,
+          "width": 160,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "field",
+          "value": "Basic + Housing + Transport",
+          "x": 170,
+          "y": 196,
+          "width": 80,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00",
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Total deductions",
+          "x": 275,
+          "y": 196,
+          "width": 160,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "field",
+          "value": "Tax + Provident",
+          "x": 443,
+          "y": 196,
+          "width": 80,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00",
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "text",
+          "text": "NET PAY",
+          "x": 273,
+          "y": 236,
+          "width": 100,
+          "height": 24,
+          "style": {
+            "fontSize": 14,
+            "fontWeight": "bold",
+            "verticalAlign": "middle"
+          }
+        },
+        {
+          "type": "field",
+          "value": "Basic + Housing + Transport - Tax - Provident",
+          "x": 373,
+          "y": 236,
+          "width": 150,
+          "height": 24,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00",
+            "fontSize": 14,
+            "fontWeight": "bold",
+            "verticalAlign": "middle",
+            "backgroundColor": "#eeeeee"
+          }
+        },
+        {
+          "type": "text",
+          "text": "This is a computer-generated payslip.",
+          "x": 0,
+          "y": 300,
+          "width": 400,
+          "height": 12,
+          "style": {
+            "color": "#666666",
+            "fontSize": 8
+          }
+        }
+      ]
+    }
+  }
+}

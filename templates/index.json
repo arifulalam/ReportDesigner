@@ -1,0 +1,57 @@
+[
+  {
+    "id": "invoice",
+    "name": "Invoice",
+    "file": "invoice.report.json",
+    "size": "A4",
+    "description": "Company header, bill-to block, line items and a total.",
+    "tags": [
+      "business",
+      "finance"
+    ]
+  },
+  {
+    "id": "receipt",
+    "name": "Receipt (80 mm)",
+    "file": "receipt.report.json",
+    "size": "80 mm roll",
+    "description": "Thermal receipt; prints to ESC/POS printers as well as PDF.",
+    "tags": [
+      "retail",
+      "pos"
+    ]
+  },
+  {
+    "id": "payslip",
+    "name": "Payslip",
+    "file": "payslip.report.json",
+    "size": "A4",
+    "description": "One employee per page with earnings, deductions and net pay.",
+    "tags": [
+      "hr",
+      "finance"
+    ]
+  },
+  {
+    "id": "certificate",
+    "name": "Certificate",
+    "file": "certificate.report.json",
+    "size": "A4 landscape",
+    "description": "Framed certificate of completion, one per person.",
+    "tags": [
+      "education",
+      "events"
+    ]
+  },
+  {
+    "id": "id-card",
+    "name": "ID card",
+    "file": "id-card.report.json",
+    "size": "CR80 (54 × 86 mm)",
+    "description": "Staff ID card with a Code 128 barcode, one card per page.",
+    "tags": [
+      "hr",
+      "badge"
+    ]
+  }
+]

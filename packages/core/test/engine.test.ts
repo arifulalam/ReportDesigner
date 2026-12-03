@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -526,4 +527,21 @@ test('query-backed and cascading parameters list their values', async () => {
   assert.deepEqual(await opts({ Country: 'GB' }), [{ label: 'London', value: 3 }]);
   assert.deepEqual(await parameterOptions(cascadeDef, 'Kind'), [{ label: 'One', value: 1 }]);
   await assert.rejects(parameterOptions(cascadeDef, 'Nope'), /not defined/);
+});
+
+// ---------- template gallery (step 67) ----------
+
+test('every shipped template validates and renders to HTML and PDF with its own sample rows', async () => {
+  const dir = new URL('../../../templates/', import.meta.url);
+  const index = JSON.parse(readFileSync(new URL('index.json', dir), 'utf8')) as { id: string; file: string; name: string; description: string }[];
+  assert.deepEqual(index.map((t) => t.id), ['invoice', 'receipt', 'payslip', 'certificate', 'id-card']);
+  for (const t of index) {
+    const def = JSON.parse(readFileSync(new URL(t.file, dir), 'utf8')) as ReportDef;
+    assert.deepEqual(validateReport(def), [], t.id);
+    assert.ok(t.name && t.description);
+    const res = await layout(def, { now: FIXED_NOW });
+    assert.ok(res.rowCount > 0, `${t.id} has sample rows`);
+    assert.ok(renderHtml(res).includes('<div class="rdn-page"'), t.id);
+    assert.ok(Buffer.from(renderPdf(res)).toString('latin1').startsWith('%PDF'), t.id);
+  }
 });

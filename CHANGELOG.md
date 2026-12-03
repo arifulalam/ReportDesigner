@@ -348,6 +348,13 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - SDK: `parameterOptions` / `parameter_options` / `ParameterOptions` in Node, Python, PHP, Java, .NET, Rust and WASM (native format code 6).
 - Designer: "List from", label/value fields and "Depends on" in the Data panel's parameters. Feature `param.dynamic` is implemented.
 
+## 0.5.25 — Template gallery
+
+- `templates/`: five ready-to-use report definitions with their own sample rows (invoice, 80 mm receipt, payslip, certificate, ID card) and an `index.json` listing them. Load one in any SDK (`report` = the file) and replace the inline rows with your data source. Both engines render all five identically (conformance cases `template-*`); the receipt also prints as ESC/POS.
+- Designer: **Templates** menu next to New.
+- Fix: `validateReport` rejected valid top-level keys (`runningTotals`, `culture`, `pos`, `underlay`-era additions); it now accepts every property of the report schema.
+- Feature `templates.gallery` is implemented.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

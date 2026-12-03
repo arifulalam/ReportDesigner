@@ -393,8 +393,7 @@ export function validateReport(def: unknown): ValidationError[] {
   }
 
   // unknown top-level keys
-  const allowed = new Set(['version', 'name', 'dataSource', 'dataSources', 'parameters',
-    'pageSetup', 'sections', 'groups', 'sort', 'filter', 'styles', 'scripts']);
+  const allowed = new Set([...Object.keys(REPORT_SCHEMA_V1.properties), 'scripts']);
   for (const k of Object.keys(d)) if (!allowed.has(k)) err(k, 'unknown top-level property');
 
   return errors;

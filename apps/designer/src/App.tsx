@@ -8,6 +8,7 @@ import { Properties } from './Properties.tsx';
 import { loadEngine, type Engine } from './engine.ts';
 import { PROTOCOL, createPeer, isEmbedded, type Peer } from './embed.ts';
 import { SAMPLE } from './sample.ts';
+import { TEMPLATES, templateReport } from './templates.ts';
 import { emptyReport, initialState, reducer } from './state.ts';
 
 function download(name: string, data: BlobPart, type: string) {
@@ -30,6 +31,7 @@ export default function App() {
   const [s, dispatch] = useReducer(reducer, undefined, () => initialState(structuredClone(SAMPLE.report), { data: SAMPLE.data, params: SAMPLE.parameters, subreports: SAMPLE.subreports, fileName: 'invoice.report.json' }));
   const [engine, setEngine] = useState<Engine | null>(null);
   const [side, setSide] = useState<'props' | 'data' | 'json'>('props');
+  const [tplOpen, setTplOpen] = useState(false);
   const [note, setNote] = useState('');
   const sRef = useRef(s); sRef.current = s;
   const clip = useRef<{ items: ClipItem[]; n: number }>({ items: [], n: 0 });
@@ -141,6 +143,13 @@ export default function App() {
         <span className="file" data-testid="filename">{def.name ?? s.fileName}</span>
         <span className="grow" />
         {show('new') && <button data-testid="new" onClick={() => { if (!canUndo(s.h) || confirm('Discard the current report?')) dispatch({ type: 'load', report: emptyReport() }); }}>New</button>}
+        {show('new') && <span className="tplwrap">
+          <button data-testid="templates" aria-expanded={tplOpen} onClick={() => setTplOpen((o) => !o)}>Templates</button>
+          {tplOpen && <div className="tplmenu" role="menu" data-testid="tpl-menu">
+            {TEMPLATES.map((t) => <button key={t.id} role="menuitem" data-testid={`tpl-${t.id}`} onClick={() => { setTplOpen(false); if (!canUndo(s.h) || confirm('Discard the current report?')) dispatch({ type: 'load', report: templateReport(t) }); }}>
+              <strong>{t.name}</strong> <em>{t.size}</em><span>{t.description}</span></button>)}
+          </div>}
+        </span>}
         {show('open') && <label className="btn">Open<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} /></label>}
         {show('save') && <button data-testid="save" onClick={() => { if (embedded && peer.current) peer.current.post('rd:save', snapshot()); else download(s.fileName.endsWith('.json') ? s.fileName : `${s.fileName}.json`, JSON.stringify(def, null, 2), 'application/json'); }}>Save</button>}
         <span className="sep" />

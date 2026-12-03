@@ -577,6 +577,17 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-testid="preview-frame"]')?.getAttribute('srcdoc')?.includes('Ada'));
   });
 
+  await t('the template gallery loads a ready-made report', async () => {
+    page.once('dialog', (d) => d.accept());
+    await page.getByTestId('templates').click();
+    assert.equal(await page.locator('[data-testid^="tpl-"]:not([data-testid="tpl-menu"])').count(), 5);
+    await page.getByTestId('tpl-payslip').click();
+    await page.getByTestId('side-json').click();
+    const json = await page.getByTestId('json-text').inputValue();
+    assert.ok(json.includes('"name": "Payslip"') && json.includes('NET PAY'));
+    await page.getByTestId('side-props').click();
+  });
+
   // ---- embedding: a host page drives the designer through an iframe ----
   {
     const host = await browser.newPage({ viewport: { width: 1500, height: 900 } });

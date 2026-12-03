@@ -568,7 +568,7 @@
     "templates.gallery": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Template gallery (invoice, receipt, payslip, certificate, ID card)"
     }
   }

@@ -121,3 +121,17 @@ fn parameter_options_match_the_typescript_engine() {
     assert_eq!(options("Kind", serde_json::json!({})).unwrap(), r#"[{"label":"One","value":1}]"#);
     assert!(options("Nope", serde_json::json!({})).unwrap_err().contains("not defined"));
 }
+
+#[test]
+fn every_template_renders_to_every_format() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../templates");
+    let index: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(dir.join("index.json")).unwrap()).unwrap();
+    assert_eq!(index.len(), 5);
+    for t in &index {
+        let report = std::fs::read_to_string(dir.join(t["file"].as_str().unwrap())).unwrap();
+        for format in ["html", "pdf", "xlsx", "docx", "csv", "escpos"] {
+            let r = format!(r#"{{"report":{report},"format":"{format}","now":"2026-11-19T12:00:00Z"}}"#);
+            assert!(render(&r, Arc::new(FontRegistry::new())).is_ok(), "{} as {format}", t["id"]);
+        }
+    }
+}

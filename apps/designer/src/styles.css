@@ -89,3 +89,10 @@ textarea.inp { resize: vertical; font-family: ui-monospace, Menlo, Consolas, mon
 .item-chart { display: block; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
 .item-chart svg { width: 100%; height: 100%; display: block; }
 .item-xt { pointer-events: none; overflow: hidden; width: 100%; height: 100%; }
+
+.tplwrap { position: relative; display: inline-block; }
+.tplmenu { position: absolute; top: 100%; left: 0; z-index: 30; width: 300px; background: var(--panel, #fff); border: 1px solid #bbb; box-shadow: 0 4px 14px rgba(0,0,0,.25); display: flex; flex-direction: column; }
+.tplmenu button { text-align: left; border: 0; border-bottom: 1px solid #eee; padding: 8px 10px; display: block; background: transparent; }
+.tplmenu button:hover { background: rgba(120,120,120,.15); }
+.tplmenu em { font-style: normal; opacity: .6; font-size: 11px; margin-left: 6px; }
+.tplmenu span { display: block; font-size: 11px; opacity: .75; margin-top: 2px; }

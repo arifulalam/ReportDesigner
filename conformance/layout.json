@@ -36024,6 +36024,3073 @@
    "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica 5 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 408 >>\nstream\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 30.00 802.00 Tm (Acme) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 330.00 802.00 Tm (Acme) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 470.00 802.00 Tm (late payer) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 30.00 772.00 Tm (Globex) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 330.00 772.00 Tm (Globex) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 470.00 772.00 Tm (VIP) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000125 00000 n \n0000000258 00000 n \n0000000717 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R /Info << /Title (Toggle) /Producer (rdnext) >> >>\nstartxref\n814\n%%EOF"
   },
   {
+   "name": "template-invoice",
+   "report": {
+    "version": "1.0",
+    "name": "Invoice",
+    "dataSource": "lines",
+    "dataSources": [
+     {
+      "name": "lines",
+      "type": "inline",
+      "rows": [
+       {
+        "Item": "Website design",
+        "Qty": 1,
+        "Price": 1200,
+        "Amount": 1200
+       },
+       {
+        "Item": "Hosting (12 months)",
+        "Qty": 12,
+        "Price": 15,
+        "Amount": 180
+       },
+       {
+        "Item": "Logo pack",
+        "Qty": 1,
+        "Price": 350,
+        "Amount": 350
+       },
+       {
+        "Item": "Maintenance hours",
+        "Qty": 8,
+        "Price": 40,
+        "Amount": 320
+       }
+      ]
+     }
+    ],
+    "pageSetup": {
+     "size": "A4",
+     "margins": {
+      "top": 36,
+      "right": 36,
+      "bottom": 36,
+      "left": 36
+     }
+    },
+    "sections": {
+     "pageHeader": {
+      "height": 146,
+      "items": [
+       {
+        "type": "text",
+        "text": "Your Company Ltd",
+        "x": 0,
+        "y": 0,
+        "width": 300,
+        "height": 24,
+        "style": {
+         "fontSize": 18,
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "text",
+        "text": "12 Station Road, Chittagong",
+        "x": 0,
+        "y": 26,
+        "width": 300,
+        "height": 14
+       },
+       {
+        "type": "text",
+        "text": "billing@example.com",
+        "x": 0,
+        "y": 40,
+        "width": 300,
+        "height": 14
+       },
+       {
+        "type": "text",
+        "text": "INVOICE",
+        "x": 350,
+        "y": 0,
+        "width": 173,
+        "height": 28,
+        "style": {
+         "fontSize": 22,
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Invoice no: INV-0001",
+        "x": 350,
+        "y": 34,
+        "width": 173,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Date: {FormatDate(Today(), \"yyyy-MM-dd\")}",
+        "x": 350,
+        "y": 48,
+        "width": 173,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Bill to",
+        "x": 0,
+        "y": 72,
+        "width": 200,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Customer name",
+        "x": 0,
+        "y": 86,
+        "width": 300,
+        "height": 14
+       },
+       {
+        "type": "text",
+        "text": "Customer address",
+        "x": 0,
+        "y": 100,
+        "width": 300,
+        "height": 14
+       },
+       {
+        "type": "box",
+        "x": 0,
+        "y": 124,
+        "width": 523,
+        "height": 20,
+        "style": {
+         "backgroundColor": "#eeeeee"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Item",
+        "x": 4,
+        "y": 127,
+        "width": 250,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Qty",
+        "x": 260,
+        "y": 127,
+        "width": 50,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Price",
+        "x": 320,
+        "y": 127,
+        "width": 90,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Amount",
+        "x": 420,
+        "y": 127,
+        "width": 103,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        }
+       }
+      ]
+     },
+     "details": {
+      "height": 18,
+      "items": [
+       {
+        "type": "field",
+        "value": "Item",
+        "x": 4,
+        "y": 2,
+        "width": 250,
+        "height": 14
+       },
+       {
+        "type": "field",
+        "value": "Qty",
+        "x": 260,
+        "y": 2,
+        "width": 50,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Price",
+        "x": 320,
+        "y": 2,
+        "width": 90,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Amount",
+        "x": 420,
+        "y": 2,
+        "width": 103,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        }
+       }
+      ]
+     },
+     "reportFooter": {
+      "height": 60,
+      "items": [
+       {
+        "type": "line",
+        "x": 320,
+        "y": 4,
+        "width": 203,
+        "height": 0,
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999"
+         }
+        }
+       },
+       {
+        "type": "text",
+        "text": "Total",
+        "x": 320,
+        "y": 10,
+        "width": 90,
+        "height": 18,
+        "style": {
+         "fontWeight": "bold",
+         "fontSize": 12
+        }
+       },
+       {
+        "type": "field",
+        "value": "Sum(Amount)",
+        "x": 420,
+        "y": 10,
+        "width": 103,
+        "height": 18,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontWeight": "bold",
+         "fontSize": 12
+        }
+       },
+       {
+        "type": "text",
+        "text": "Thank you for your business. Payment due within 14 days.",
+        "x": 0,
+        "y": 40,
+        "width": 400,
+        "height": 14,
+        "style": {
+         "color": "#666666"
+        }
+       }
+      ]
+     },
+     "pageFooter": {
+      "height": 16,
+      "items": [
+       {
+        "type": "text",
+        "text": "Page {PageNum()} of {TotalPages()}",
+        "x": 0,
+        "y": 0,
+        "width": 523,
+        "height": 12,
+        "style": {
+         "horizontalAlign": "center",
+         "color": "#666666",
+         "fontSize": 8
+        }
+       }
+      ]
+     }
+    }
+   },
+   "reports": {},
+   "memoryData": {},
+   "parameters": {},
+   "now": "2026-11-19T12:00:00.000Z",
+   "expected": {
+    "rowCount": 4,
+    "parameters": {},
+    "bands": [
+     {
+      "type": "details",
+      "scopeRows": 4,
+      "rowIndex": 0,
+      "height": "18",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "Website design"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right"
+        },
+        "text": "1"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "1,200.00"
+       },
+       {
+        "index": 3,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "1,200.00"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 4,
+      "rowIndex": 1,
+      "height": "18",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "Hosting (12 months)"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right"
+        },
+        "text": "12"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "15.00"
+       },
+       {
+        "index": 3,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "180.00"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 4,
+      "rowIndex": 2,
+      "height": "18",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "Logo pack"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right"
+        },
+        "text": "1"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "350.00"
+       },
+       {
+        "index": 3,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "350.00"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 4,
+      "rowIndex": 3,
+      "height": "18",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "Maintenance hours"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right"
+        },
+        "text": "8"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "40.00"
+       },
+       {
+        "index": 3,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "320.00"
+       }
+      ]
+     },
+     {
+      "type": "reportFooter",
+      "scopeRows": 4,
+      "rowIndex": null,
+      "height": "60",
+      "items": [
+       {
+        "index": 0,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999"
+         }
+        }
+       },
+       {
+        "index": 1,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "fontSize": 12
+        },
+        "text": "Total"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontWeight": "bold",
+         "fontSize": 12
+        },
+        "text": "2,050.00"
+       },
+       {
+        "index": 3,
+        "type": "text",
+        "style": {
+         "color": "#666666"
+        },
+        "text": "Thank you for your business. Payment due within 14 days."
+       }
+      ]
+     }
+    ],
+    "totalPages": 1,
+    "pages": [
+     {
+      "number": 1,
+      "bands": [
+       0,
+       1,
+       2,
+       3,
+       4
+      ],
+      "pageHeader": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": {
+         "fontSize": 18,
+         "fontWeight": "bold"
+        },
+        "text": "Your Company Ltd"
+       },
+       {
+        "index": 1,
+        "type": "text",
+        "style": null,
+        "text": "12 Station Road, Chittagong"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": null,
+        "text": "billing@example.com"
+       },
+       {
+        "index": 3,
+        "type": "text",
+        "style": {
+         "fontSize": 22,
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        },
+        "text": "INVOICE"
+       },
+       {
+        "index": 4,
+        "type": "text",
+        "style": {
+         "horizontalAlign": "right"
+        },
+        "text": "Invoice no: INV-0001"
+       },
+       {
+        "index": 5,
+        "type": "text",
+        "style": {
+         "horizontalAlign": "right"
+        },
+        "text": "Date: 2026-11-19"
+       },
+       {
+        "index": 6,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Bill to"
+       },
+       {
+        "index": 7,
+        "type": "text",
+        "style": null,
+        "text": "Customer name"
+       },
+       {
+        "index": 8,
+        "type": "text",
+        "style": null,
+        "text": "Customer address"
+       },
+       {
+        "index": 9,
+        "type": "box",
+        "style": {
+         "backgroundColor": "#eeeeee"
+        }
+       },
+       {
+        "index": 10,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Item"
+       },
+       {
+        "index": 11,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        },
+        "text": "Qty"
+       },
+       {
+        "index": 12,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        },
+        "text": "Price"
+       },
+       {
+        "index": 13,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        },
+        "text": "Amount"
+       }
+      ],
+      "pageFooter": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": {
+         "horizontalAlign": "center",
+         "color": "#666666",
+         "fontSize": 8
+        },
+        "text": "Page 1 of 1"
+       }
+      ]
+     }
+    ]
+   },
+   "html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\n<title>Invoice</title>\n<style>\n  body { background:#eee; margin:0; padding:16pt; font-family:'Segoe UI',Arial,sans-serif; }\n  .rdn-page { background:#fff; margin:0 auto 16pt; box-shadow:0 1pt 4pt rgba(0,0,0,.3);\n              width:595pt; height:842pt; box-sizing:border-box;\n              padding:36pt 36pt 36pt 36pt;\n              display:flex; flex-direction:column; overflow:hidden; }\n  .rdn-band { overflow:hidden; page-break-inside:avoid; }\n  .rdn-details { border-bottom:0.25pt solid #eee; }\n  .rdn-page-footer { margin-top:auto; }\n  @media print { body { background:#fff; padding:0; } .rdn-page { box-shadow:none; margin:0; page-break-after:always; } }\n</style></head><body>\n  <div class=\"rdn-page\" data-page=\"1\">\n    <div class=\"rdn-band rdn-page-header\" style=\"position:relative;width:523pt;min-height:146pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:300pt;min-height:24pt;font-size:18pt;font-weight:bold;\">Your Company Ltd</div>\n      <div style=\"position:absolute;left:0pt;top:26pt;width:300pt;min-height:14pt;\">12 Station Road, Chittagong</div>\n      <div style=\"position:absolute;left:0pt;top:40pt;width:300pt;min-height:14pt;\">billing@example.com</div>\n      <div style=\"position:absolute;left:350pt;top:0pt;width:173pt;min-height:28pt;font-size:22pt;font-weight:bold;text-align:right;\">INVOICE</div>\n      <div style=\"position:absolute;left:350pt;top:34pt;width:173pt;min-height:14pt;text-align:right;\">Invoice no: INV-0001</div>\n      <div style=\"position:absolute;left:350pt;top:48pt;width:173pt;min-height:14pt;text-align:right;\">Date: 2026-11-19</div>\n      <div style=\"position:absolute;left:0pt;top:72pt;width:200pt;min-height:14pt;font-weight:bold;\">Bill to</div>\n      <div style=\"position:absolute;left:0pt;top:86pt;width:300pt;min-height:14pt;\">Customer name</div>\n      <div style=\"position:absolute;left:0pt;top:100pt;width:300pt;min-height:14pt;\">Customer address</div>\n      <div style=\"position:absolute;left:0pt;top:124pt;width:523pt;min-height:20pt;background-color:#eeeeee;border:1pt solid #000\"></div>\n      <div style=\"position:absolute;left:4pt;top:127pt;width:250pt;min-height:14pt;font-weight:bold;\">Item</div>\n      <div style=\"position:absolute;left:260pt;top:127pt;width:50pt;min-height:14pt;font-weight:bold;text-align:right;\">Qty</div>\n      <div style=\"position:absolute;left:320pt;top:127pt;width:90pt;min-height:14pt;font-weight:bold;text-align:right;\">Price</div>\n      <div style=\"position:absolute;left:420pt;top:127pt;width:103pt;min-height:14pt;font-weight:bold;text-align:right;\">Amount</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:18pt;\">\n      <div style=\"position:absolute;left:4pt;top:2pt;width:250pt;min-height:14pt;\">Website design</div>\n      <div style=\"position:absolute;left:260pt;top:2pt;width:50pt;min-height:14pt;text-align:right;\">1</div>\n      <div style=\"position:absolute;left:320pt;top:2pt;width:90pt;min-height:14pt;text-align:right;\">1,200.00</div>\n      <div style=\"position:absolute;left:420pt;top:2pt;width:103pt;min-height:14pt;text-align:right;\">1,200.00</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:18pt;\">\n      <div style=\"position:absolute;left:4pt;top:2pt;width:250pt;min-height:14pt;\">Hosting (12 months)</div>\n      <div style=\"position:absolute;left:260pt;top:2pt;width:50pt;min-height:14pt;text-align:right;\">12</div>\n      <div style=\"position:absolute;left:320pt;top:2pt;width:90pt;min-height:14pt;text-align:right;\">15.00</div>\n      <div style=\"position:absolute;left:420pt;top:2pt;width:103pt;min-height:14pt;text-align:right;\">180.00</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:18pt;\">\n      <div style=\"position:absolute;left:4pt;top:2pt;width:250pt;min-height:14pt;\">Logo pack</div>\n      <div style=\"position:absolute;left:260pt;top:2pt;width:50pt;min-height:14pt;text-align:right;\">1</div>\n      <div style=\"position:absolute;left:320pt;top:2pt;width:90pt;min-height:14pt;text-align:right;\">350.00</div>\n      <div style=\"position:absolute;left:420pt;top:2pt;width:103pt;min-height:14pt;text-align:right;\">350.00</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:18pt;\">\n      <div style=\"position:absolute;left:4pt;top:2pt;width:250pt;min-height:14pt;\">Maintenance hours</div>\n      <div style=\"position:absolute;left:260pt;top:2pt;width:50pt;min-height:14pt;text-align:right;\">8</div>\n      <div style=\"position:absolute;left:320pt;top:2pt;width:90pt;min-height:14pt;text-align:right;\">40.00</div>\n      <div style=\"position:absolute;left:420pt;top:2pt;width:103pt;min-height:14pt;text-align:right;\">320.00</div>\n    </div>\n    <div class=\"rdn-band rdn-report-footer\" style=\"position:relative;width:523pt;min-height:60pt;\">\n      <div style=\"position:absolute;left:320pt;top:4pt;width:203pt;border:0.75pt solid #999;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:320pt;top:10pt;width:90pt;min-height:18pt;font-size:12pt;font-weight:bold;\">Total</div>\n      <div style=\"position:absolute;left:420pt;top:10pt;width:103pt;min-height:18pt;font-size:12pt;font-weight:bold;text-align:right;\">2,050.00</div>\n      <div style=\"position:absolute;left:0pt;top:40pt;width:400pt;min-height:14pt;color:#666666;\">Thank you for your business. Payment due within 14 days.</div>\n    </div>\n    <div class=\"rdn-band rdn-page-footer\" style=\"position:relative;width:523pt;min-height:16pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:523pt;min-height:12pt;font-size:8pt;color:#666666;text-align:center;\">Page 1 of 1</div>\n    </div>\n  </div>\n</body></html>",
+   "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica-Bold 5 0 R /Helvetica 6 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 2630 >>\nstream\nBT /Helvetica-Bold 18 Tf 0 0 0 rg 1 0 0 1 36.00 788.00 Tm (Your Company Ltd) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 770.00 Tm (12 Station Road, Chittagong) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 756.00 Tm (billing@example.com) Tj ET\nBT /Helvetica-Bold 22 Tf 0 0 0 rg 1 0 0 1 461.30 784.00 Tm (INVOICE) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 465.62 762.00 Tm (Invoice no: INV-0001) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 481.18 748.00 Tm (Date: 2026-11-19) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 36.00 724.00 Tm (Bill to) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 710.00 Tm (Customer name) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 36.00 696.00 Tm (Customer address) Tj ET\n0.9333333333333333 0.9333333333333333 0.9333333333333333 rg 0 0 0 RG 1 w 36.00 662.00 523.00 20.00 re B\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 40.00 669.00 Tm (Item) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 329.20 669.00 Tm (Qty) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 421.40 669.00 Tm (Price) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 521.78 669.00 Tm (Amount) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 40.00 648.00 Tm (Website design) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 340.44 648.00 Tm (1) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 407.08 648.00 Tm (1,200.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 520.08 648.00 Tm (1,200.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 40.00 630.00 Tm (Hosting \\(12 months\\)) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 334.88 630.00 Tm (12) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 420.98 630.00 Tm (15.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 528.42 630.00 Tm (180.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 40.00 612.00 Tm (Logo pack) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 340.44 612.00 Tm (1) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 415.42 612.00 Tm (350.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 528.42 612.00 Tm (350.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 40.00 594.00 Tm (Maintenance hours) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 340.44 594.00 Tm (8) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 420.98 594.00 Tm (40.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 528.42 594.00 Tm (320.00) Tj ET\n0 0 0 RG 0.75 w 356.00 584.00 m 559.00 584.00 l S\nBT /Helvetica-Bold 12 Tf 0 0 0 rg 1 0 0 1 356.00 566.00 Tm (Total) Tj ET\nBT /Helvetica-Bold 12 Tf 0 0 0 rg 1 0 0 1 508.56 566.00 Tm (2,050.00) Tj ET\nBT /Helvetica 10 Tf 0.4 0.4 0.4 rg 1 0 0 1 36.00 538.00 Tm (Thank you for your business. Payment due within 14 days.) Tj ET\nBT /Helvetica 8 Tf 0.4 0.4 0.4 rg 1 0 0 1 277.04 44.00 Tm (Page 1 of 1) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 7\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000125 00000 n \n0000000280 00000 n \n0000002962 00000 n \n0000003059 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R /Info << /Title (Invoice) /Producer (rdnext) >> >>\nstartxref\n3156\n%%EOF"
+  },
+  {
+   "name": "template-receipt",
+   "report": {
+    "version": "1.0",
+    "name": "Receipt",
+    "dataSource": "sale",
+    "dataSources": [
+     {
+      "name": "sale",
+      "type": "inline",
+      "rows": [
+       {
+        "Item": "Cappuccino",
+        "Qty": 2,
+        "Amount": 360
+       },
+       {
+        "Item": "Chocolate croissant",
+        "Qty": 1,
+        "Amount": 240.5
+       },
+       {
+        "Item": "Mineral water",
+        "Qty": 1,
+        "Amount": 40
+       }
+      ]
+     }
+    ],
+    "pageSetup": {
+     "width": 204,
+     "height": 800,
+     "margins": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     }
+    },
+    "pos": {
+     "cut": true,
+     "drawer": false
+    },
+    "sections": {
+     "reportHeader": {
+      "height": 44,
+      "items": [
+       {
+        "type": "text",
+        "x": 0,
+        "y": 0,
+        "width": 204,
+        "height": 24,
+        "text": "SYNC CAFE",
+        "style": {
+         "fontSize": 20,
+         "fontWeight": "bold",
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "text",
+        "x": 0,
+        "y": 28,
+        "width": 204,
+        "height": 12,
+        "text": "12 Station Road, Chittagong",
+        "style": {
+         "horizontalAlign": "center"
+        }
+       }
+      ]
+     },
+     "pageHeader": {
+      "height": 16,
+      "items": [
+       {
+        "type": "text",
+        "x": 0,
+        "y": 2,
+        "width": 204,
+        "height": 12,
+        "text": "Item                              Amount",
+        "style": {
+         "fontWeight": "bold"
+        }
+       }
+      ]
+     },
+     "details": {
+      "height": 14,
+      "items": [
+       {
+        "type": "field",
+        "x": 0,
+        "y": 0,
+        "width": 130,
+        "height": 12,
+        "value": "{Qty} + ' x ' + {Item}"
+       },
+       {
+        "type": "field",
+        "x": 136,
+        "y": 0,
+        "width": 68,
+        "height": 12,
+        "value": "{Amount}",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        }
+       }
+      ]
+     },
+     "reportFooter": {
+      "height": 56,
+      "items": [
+       {
+        "type": "line",
+        "x1": 0,
+        "y1": 2,
+        "x2": 204,
+        "y2": 2
+       },
+       {
+        "type": "text",
+        "x": 0,
+        "y": 6,
+        "width": 100,
+        "height": 16,
+        "text": "TOTAL",
+        "style": {
+         "fontSize": 18,
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "field",
+        "x": 100,
+        "y": 6,
+        "width": 104,
+        "height": 16,
+        "value": "FormatNumber(Sum(Amount), '#,##0.00')",
+        "style": {
+         "fontSize": 18,
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        }
+       },
+       {
+        "type": "text",
+        "x": 0,
+        "y": 34,
+        "width": 204,
+        "height": 12,
+        "text": "Thank you! Please come again.",
+        "style": {
+         "horizontalAlign": "center"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "reports": {},
+   "memoryData": {},
+   "parameters": {},
+   "now": "2026-11-19T12:00:00.000Z",
+   "expected": {
+    "rowCount": 3,
+    "parameters": {},
+    "bands": [
+     {
+      "type": "reportHeader",
+      "scopeRows": 3,
+      "rowIndex": null,
+      "height": "44",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": {
+         "fontSize": 20,
+         "fontWeight": "bold",
+         "horizontalAlign": "center"
+        },
+        "text": "SYNC CAFE"
+       },
+       {
+        "index": 1,
+        "type": "text",
+        "style": {
+         "horizontalAlign": "center"
+        },
+        "text": "12 Station Road, Chittagong"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 3,
+      "rowIndex": 0,
+      "height": "14",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "2 x Cappuccino"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "360.00"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 3,
+      "rowIndex": 1,
+      "height": "14",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "1 x Chocolate croissant"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "240.50"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 3,
+      "rowIndex": 2,
+      "height": "14",
+      "items": [
+       {
+        "index": 0,
+        "type": "field",
+        "style": null,
+        "text": "1 x Mineral water"
+       },
+       {
+        "index": 1,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "40.00"
+       }
+      ]
+     },
+     {
+      "type": "reportFooter",
+      "scopeRows": 3,
+      "rowIndex": null,
+      "height": "56",
+      "items": [
+       {
+        "index": 0,
+        "type": "line",
+        "style": null
+       },
+       {
+        "index": 1,
+        "type": "text",
+        "style": {
+         "fontSize": 18,
+         "fontWeight": "bold"
+        },
+        "text": "TOTAL"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": {
+         "fontSize": 18,
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        },
+        "text": "640.50"
+       },
+       {
+        "index": 3,
+        "type": "text",
+        "style": {
+         "horizontalAlign": "center"
+        },
+        "text": "Thank you! Please come again."
+       }
+      ]
+     }
+    ],
+    "totalPages": 1,
+    "pages": [
+     {
+      "number": 1,
+      "bands": [
+       0,
+       1,
+       2,
+       3,
+       4
+      ],
+      "pageHeader": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Item                              Amount"
+       }
+      ],
+      "pageFooter": null
+     }
+    ]
+   },
+   "html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\n<title>Receipt</title>\n<style>\n  body { background:#eee; margin:0; padding:16pt; font-family:'Segoe UI',Arial,sans-serif; }\n  .rdn-page { background:#fff; margin:0 auto 16pt; box-shadow:0 1pt 4pt rgba(0,0,0,.3);\n              width:204pt; height:800pt; box-sizing:border-box;\n              padding:0pt 0pt 0pt 0pt;\n              display:flex; flex-direction:column; overflow:hidden; }\n  .rdn-band { overflow:hidden; page-break-inside:avoid; }\n  .rdn-details { border-bottom:0.25pt solid #eee; }\n  .rdn-page-footer { margin-top:auto; }\n  @media print { body { background:#fff; padding:0; } .rdn-page { box-shadow:none; margin:0; page-break-after:always; } }\n</style></head><body>\n  <div class=\"rdn-page\" data-page=\"1\">\n    <div class=\"rdn-band rdn-page-header\" style=\"position:relative;width:204pt;min-height:16pt;\">\n      <div style=\"position:absolute;left:0pt;top:2pt;width:204pt;min-height:12pt;font-weight:bold;\">Item                              Amount</div>\n    </div>\n    <div class=\"rdn-band rdn-report-header\" style=\"position:relative;width:204pt;min-height:44pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:204pt;min-height:24pt;font-size:20pt;font-weight:bold;text-align:center;\">SYNC CAFE</div>\n      <div style=\"position:absolute;left:0pt;top:28pt;width:204pt;min-height:12pt;text-align:center;\">12 Station Road, Chittagong</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:204pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:130pt;min-height:12pt;\">2 x Cappuccino</div>\n      <div style=\"position:absolute;left:136pt;top:0pt;width:68pt;min-height:12pt;text-align:right;\">360.00</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:204pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:130pt;min-height:12pt;\">1 x Chocolate croissant</div>\n      <div style=\"position:absolute;left:136pt;top:0pt;width:68pt;min-height:12pt;text-align:right;\">240.50</div>\n    </div>\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:204pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:130pt;min-height:12pt;\">1 x Mineral water</div>\n      <div style=\"position:absolute;left:136pt;top:0pt;width:68pt;min-height:12pt;text-align:right;\">40.00</div>\n    </div>\n    <div class=\"rdn-band rdn-report-footer\" style=\"position:relative;width:204pt;min-height:56pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:0pt;top:6pt;width:100pt;min-height:16pt;font-size:18pt;font-weight:bold;\">TOTAL</div>\n      <div style=\"position:absolute;left:100pt;top:6pt;width:104pt;min-height:16pt;font-size:18pt;font-weight:bold;text-align:right;\">640.50</div>\n      <div style=\"position:absolute;left:0pt;top:34pt;width:204pt;min-height:12pt;text-align:center;\">Thank you! Please come again.</div>\n    </div>\n  </div>\n</body></html>",
+   "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 204 800] /Resources << /Font << /Helvetica-Bold 5 0 R /Helvetica 6 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 965 >>\nstream\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 0.00 788.00 Tm (Item Amount) Tj ET\nBT /Helvetica-Bold 20 Tf 0 0 0 rg 1 0 0 1 40.19 764.00 Tm (SYNC CAFE) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 39.19 746.00 Tm (12 Station Road, Chittagong) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 0.00 730.00 Tm (2 x Cappuccino) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 173.42 730.00 Tm (360.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 0.00 716.00 Tm (1 x Chocolate croissant) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 173.42 716.00 Tm (240.50) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 0.00 702.00 Tm (1 x Mineral water) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 178.98 702.00 Tm (40.00) Tj ET\n0 0 0 RG 1 w 0.00 698.00 m 100.00 698.00 l S\nBT /Helvetica-Bold 18 Tf 0 0 0 rg 1 0 0 1 0.00 674.00 Tm (TOTAL) Tj ET\nBT /Helvetica-Bold 18 Tf 0 0 0 rg 1 0 0 1 144.55 674.00 Tm (640.50) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 31.97 654.00 Tm (Thank you! Please come again.) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 7\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000125 00000 n \n0000000280 00000 n \n0000001296 00000 n \n0000001393 00000 n \ntrailer\n<< /Size 7 /Root 1 0 R /Info << /Title (Receipt) /Producer (rdnext) >> >>\nstartxref\n1490\n%%EOF"
+  },
+  {
+   "name": "template-payslip",
+   "report": {
+    "version": "1.0",
+    "name": "Payslip",
+    "dataSource": "staff",
+    "dataSources": [
+     {
+      "name": "staff",
+      "type": "inline",
+      "rows": [
+       {
+        "Name": "Rahim Uddin",
+        "EmpId": "E-1042",
+        "Role": "Developer",
+        "Month": "November 2026",
+        "Basic": 60000,
+        "Housing": 15000,
+        "Transport": 5000,
+        "Tax": 6500,
+        "Provident": 3000
+       },
+       {
+        "Name": "Karima Begum",
+        "EmpId": "E-1077",
+        "Role": "Designer",
+        "Month": "November 2026",
+        "Basic": 48000,
+        "Housing": 12000,
+        "Transport": 4000,
+        "Tax": 4200,
+        "Provident": 2400
+       }
+      ]
+     }
+    ],
+    "pageSetup": {
+     "size": "A4",
+     "margins": {
+      "top": 36,
+      "right": 36,
+      "bottom": 36,
+      "left": 36
+     }
+    },
+    "sections": {
+     "details": {
+      "height": 330,
+      "newPageAfter": true,
+      "items": [
+       {
+        "type": "text",
+        "text": "Your Company Ltd",
+        "x": 0,
+        "y": 0,
+        "width": 300,
+        "height": 22,
+        "style": {
+         "fontSize": 16,
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "text",
+        "text": "PAYSLIP",
+        "x": 350,
+        "y": 0,
+        "width": 173,
+        "height": 22,
+        "style": {
+         "fontSize": 16,
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Month",
+        "x": 350,
+        "y": 24,
+        "width": 173,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right"
+        }
+       },
+       {
+        "type": "line",
+        "x": 0,
+        "y": 44,
+        "width": 523,
+        "height": 0,
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#333333"
+         }
+        }
+       },
+       {
+        "type": "text",
+        "text": "Employee",
+        "x": 0,
+        "y": 56,
+        "width": 90,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Name",
+        "x": 100,
+        "y": 56,
+        "width": 200,
+        "height": 14
+       },
+       {
+        "type": "text",
+        "text": "Employee ID",
+        "x": 320,
+        "y": 56,
+        "width": 90,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "field",
+        "value": "EmpId",
+        "x": 415,
+        "y": 56,
+        "width": 108,
+        "height": 14
+       },
+       {
+        "type": "text",
+        "text": "Role",
+        "x": 0,
+        "y": 74,
+        "width": 90,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Role",
+        "x": 100,
+        "y": 74,
+        "width": 200,
+        "height": 14
+       },
+       {
+        "type": "text",
+        "text": "Earnings",
+        "x": 0,
+        "y": 106,
+        "width": 250,
+        "height": 18,
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "padding": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Amount",
+        "x": 170,
+        "y": 106,
+        "width": 80,
+        "height": 18,
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "horizontalAlign": "right",
+         "padding": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Deductions",
+        "x": 273,
+        "y": 106,
+        "width": 250,
+        "height": 18,
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "padding": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Amount",
+        "x": 443,
+        "y": 106,
+        "width": 80,
+        "height": 18,
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "horizontalAlign": "right",
+         "padding": 2
+        }
+       },
+       {
+        "type": "text",
+        "text": "Basic salary",
+        "x": 2,
+        "y": 130,
+        "width": 160,
+        "height": 14
+       },
+       {
+        "type": "field",
+        "value": "Basic",
+        "x": 170,
+        "y": 130,
+        "width": 80,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Income tax",
+        "x": 275,
+        "y": 130,
+        "width": 160,
+        "height": 14
+       },
+       {
+        "type": "field",
+        "value": "Tax",
+        "x": 443,
+        "y": 130,
+        "width": 80,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Housing allowance",
+        "x": 2,
+        "y": 148,
+        "width": 160,
+        "height": 14
+       },
+       {
+        "type": "field",
+        "value": "Housing",
+        "x": 170,
+        "y": 148,
+        "width": 80,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Provident fund",
+        "x": 275,
+        "y": 148,
+        "width": 160,
+        "height": 14
+       },
+       {
+        "type": "field",
+        "value": "Provident",
+        "x": 443,
+        "y": 148,
+        "width": 80,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Transport allowance",
+        "x": 2,
+        "y": 166,
+        "width": 160,
+        "height": 14
+       },
+       {
+        "type": "field",
+        "value": "Transport",
+        "x": 170,
+        "y": 166,
+        "width": 80,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        }
+       },
+       {
+        "type": "line",
+        "x": 0,
+        "y": 190,
+        "width": 250,
+        "height": 0,
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999"
+         }
+        }
+       },
+       {
+        "type": "line",
+        "x": 273,
+        "y": 190,
+        "width": 250,
+        "height": 0,
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999"
+         }
+        }
+       },
+       {
+        "type": "text",
+        "text": "Gross pay",
+        "x": 2,
+        "y": 196,
+        "width": 160,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Basic + Housing + Transport",
+        "x": 170,
+        "y": 196,
+        "width": 80,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "text",
+        "text": "Total deductions",
+        "x": 275,
+        "y": 196,
+        "width": 160,
+        "height": 14,
+        "style": {
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Tax + Provident",
+        "x": 443,
+        "y": 196,
+        "width": 80,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "text",
+        "text": "NET PAY",
+        "x": 273,
+        "y": 236,
+        "width": 100,
+        "height": 24,
+        "style": {
+         "fontSize": 14,
+         "fontWeight": "bold",
+         "verticalAlign": "middle"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Basic + Housing + Transport - Tax - Provident",
+        "x": 373,
+        "y": 236,
+        "width": 150,
+        "height": 24,
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontSize": 14,
+         "fontWeight": "bold",
+         "verticalAlign": "middle",
+         "backgroundColor": "#eeeeee"
+        }
+       },
+       {
+        "type": "text",
+        "text": "This is a computer-generated payslip.",
+        "x": 0,
+        "y": 300,
+        "width": 400,
+        "height": 12,
+        "style": {
+         "color": "#666666",
+         "fontSize": 8
+        }
+       }
+      ]
+     }
+    }
+   },
+   "reports": {},
+   "memoryData": {},
+   "parameters": {},
+   "now": "2026-11-19T12:00:00.000Z",
+   "expected": {
+    "rowCount": 2,
+    "parameters": {},
+    "bands": [
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 0,
+      "height": "330",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": {
+         "fontSize": 16,
+         "fontWeight": "bold"
+        },
+        "text": "Your Company Ltd"
+       },
+       {
+        "index": 1,
+        "type": "text",
+        "style": {
+         "fontSize": 16,
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        },
+        "text": "PAYSLIP"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right"
+        },
+        "text": "November 2026"
+       },
+       {
+        "index": 3,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#333333"
+         }
+        }
+       },
+       {
+        "index": 4,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Employee"
+       },
+       {
+        "index": 5,
+        "type": "field",
+        "style": null,
+        "text": "Rahim Uddin"
+       },
+       {
+        "index": 6,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Employee ID"
+       },
+       {
+        "index": 7,
+        "type": "field",
+        "style": null,
+        "text": "E-1042"
+       },
+       {
+        "index": 8,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Role"
+       },
+       {
+        "index": 9,
+        "type": "field",
+        "style": null,
+        "text": "Developer"
+       },
+       {
+        "index": 10,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "padding": 2
+        },
+        "text": "Earnings"
+       },
+       {
+        "index": 11,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "horizontalAlign": "right",
+         "padding": 2
+        },
+        "text": "Amount"
+       },
+       {
+        "index": 12,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "padding": 2
+        },
+        "text": "Deductions"
+       },
+       {
+        "index": 13,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "horizontalAlign": "right",
+         "padding": 2
+        },
+        "text": "Amount"
+       },
+       {
+        "index": 14,
+        "type": "text",
+        "style": null,
+        "text": "Basic salary"
+       },
+       {
+        "index": 15,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "60,000.00"
+       },
+       {
+        "index": 16,
+        "type": "text",
+        "style": null,
+        "text": "Income tax"
+       },
+       {
+        "index": 17,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "6,500.00"
+       },
+       {
+        "index": 18,
+        "type": "text",
+        "style": null,
+        "text": "Housing allowance"
+       },
+       {
+        "index": 19,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "15,000.00"
+       },
+       {
+        "index": 20,
+        "type": "text",
+        "style": null,
+        "text": "Provident fund"
+       },
+       {
+        "index": 21,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "3,000.00"
+       },
+       {
+        "index": 22,
+        "type": "text",
+        "style": null,
+        "text": "Transport allowance"
+       },
+       {
+        "index": 23,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "5,000.00"
+       },
+       {
+        "index": 24,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999"
+         }
+        }
+       },
+       {
+        "index": 25,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999"
+         }
+        }
+       },
+       {
+        "index": 26,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Gross pay"
+       },
+       {
+        "index": 27,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontWeight": "bold"
+        },
+        "text": "80,000.00"
+       },
+       {
+        "index": 28,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Total deductions"
+       },
+       {
+        "index": 29,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontWeight": "bold"
+        },
+        "text": "9,500.00"
+       },
+       {
+        "index": 30,
+        "type": "text",
+        "style": {
+         "fontSize": 14,
+         "fontWeight": "bold",
+         "verticalAlign": "middle"
+        },
+        "text": "NET PAY"
+       },
+       {
+        "index": 31,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontSize": 14,
+         "fontWeight": "bold",
+         "verticalAlign": "middle",
+         "backgroundColor": "#eeeeee"
+        },
+        "text": "70,500.00"
+       },
+       {
+        "index": 32,
+        "type": "text",
+        "style": {
+         "color": "#666666",
+         "fontSize": 8
+        },
+        "text": "This is a computer-generated payslip."
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 1,
+      "height": "330",
+      "items": [
+       {
+        "index": 0,
+        "type": "text",
+        "style": {
+         "fontSize": 16,
+         "fontWeight": "bold"
+        },
+        "text": "Your Company Ltd"
+       },
+       {
+        "index": 1,
+        "type": "text",
+        "style": {
+         "fontSize": 16,
+         "fontWeight": "bold",
+         "horizontalAlign": "right"
+        },
+        "text": "PAYSLIP"
+       },
+       {
+        "index": 2,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right"
+        },
+        "text": "November 2026"
+       },
+       {
+        "index": 3,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#333333"
+         }
+        }
+       },
+       {
+        "index": 4,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Employee"
+       },
+       {
+        "index": 5,
+        "type": "field",
+        "style": null,
+        "text": "Karima Begum"
+       },
+       {
+        "index": 6,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Employee ID"
+       },
+       {
+        "index": 7,
+        "type": "field",
+        "style": null,
+        "text": "E-1077"
+       },
+       {
+        "index": 8,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Role"
+       },
+       {
+        "index": 9,
+        "type": "field",
+        "style": null,
+        "text": "Designer"
+       },
+       {
+        "index": 10,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "padding": 2
+        },
+        "text": "Earnings"
+       },
+       {
+        "index": 11,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "horizontalAlign": "right",
+         "padding": 2
+        },
+        "text": "Amount"
+       },
+       {
+        "index": 12,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "padding": 2
+        },
+        "text": "Deductions"
+       },
+       {
+        "index": 13,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold",
+         "backgroundColor": "#eeeeee",
+         "horizontalAlign": "right",
+         "padding": 2
+        },
+        "text": "Amount"
+       },
+       {
+        "index": 14,
+        "type": "text",
+        "style": null,
+        "text": "Basic salary"
+       },
+       {
+        "index": 15,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "48,000.00"
+       },
+       {
+        "index": 16,
+        "type": "text",
+        "style": null,
+        "text": "Income tax"
+       },
+       {
+        "index": 17,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "4,200.00"
+       },
+       {
+        "index": 18,
+        "type": "text",
+        "style": null,
+        "text": "Housing allowance"
+       },
+       {
+        "index": 19,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "12,000.00"
+       },
+       {
+        "index": 20,
+        "type": "text",
+        "style": null,
+        "text": "Provident fund"
+       },
+       {
+        "index": 21,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "2,400.00"
+       },
+       {
+        "index": 22,
+        "type": "text",
+        "style": null,
+        "text": "Transport allowance"
+       },
+       {
+        "index": 23,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00"
+        },
+        "text": "4,000.00"
+       },
+       {
+        "index": 24,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999"
+         }
+        }
+       },
+       {
+        "index": 25,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999"
+         }
+        }
+       },
+       {
+        "index": 26,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Gross pay"
+       },
+       {
+        "index": 27,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontWeight": "bold"
+        },
+        "text": "64,000.00"
+       },
+       {
+        "index": 28,
+        "type": "text",
+        "style": {
+         "fontWeight": "bold"
+        },
+        "text": "Total deductions"
+       },
+       {
+        "index": 29,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontWeight": "bold"
+        },
+        "text": "6,600.00"
+       },
+       {
+        "index": 30,
+        "type": "text",
+        "style": {
+         "fontSize": 14,
+         "fontWeight": "bold",
+         "verticalAlign": "middle"
+        },
+        "text": "NET PAY"
+       },
+       {
+        "index": 31,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "right",
+         "format": "#,##0.00",
+         "fontSize": 14,
+         "fontWeight": "bold",
+         "verticalAlign": "middle",
+         "backgroundColor": "#eeeeee"
+        },
+        "text": "57,400.00"
+       },
+       {
+        "index": 32,
+        "type": "text",
+        "style": {
+         "color": "#666666",
+         "fontSize": 8
+        },
+        "text": "This is a computer-generated payslip."
+       }
+      ]
+     }
+    ],
+    "totalPages": 2,
+    "pages": [
+     {
+      "number": 1,
+      "bands": [
+       0
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     },
+     {
+      "number": 2,
+      "bands": [
+       1
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     }
+    ]
+   },
+   "html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\n<title>Payslip</title>\n<style>\n  body { background:#eee; margin:0; padding:16pt; font-family:'Segoe UI',Arial,sans-serif; }\n  .rdn-page { background:#fff; margin:0 auto 16pt; box-shadow:0 1pt 4pt rgba(0,0,0,.3);\n              width:595pt; height:842pt; box-sizing:border-box;\n              padding:36pt 36pt 36pt 36pt;\n              display:flex; flex-direction:column; overflow:hidden; }\n  .rdn-band { overflow:hidden; page-break-inside:avoid; }\n  .rdn-details { border-bottom:0.25pt solid #eee; }\n  .rdn-page-footer { margin-top:auto; }\n  @media print { body { background:#fff; padding:0; } .rdn-page { box-shadow:none; margin:0; page-break-after:always; } }\n</style></head><body>\n  <div class=\"rdn-page\" data-page=\"1\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:330pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:300pt;min-height:22pt;font-size:16pt;font-weight:bold;\">Your Company Ltd</div>\n      <div style=\"position:absolute;left:350pt;top:0pt;width:173pt;min-height:22pt;font-size:16pt;font-weight:bold;text-align:right;\">PAYSLIP</div>\n      <div style=\"position:absolute;left:350pt;top:24pt;width:173pt;min-height:14pt;text-align:right;\">November 2026</div>\n      <div style=\"position:absolute;left:0pt;top:44pt;width:523pt;border:0.75pt solid #333333;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:0pt;top:56pt;width:90pt;min-height:14pt;font-weight:bold;\">Employee</div>\n      <div style=\"position:absolute;left:100pt;top:56pt;width:200pt;min-height:14pt;\">Rahim Uddin</div>\n      <div style=\"position:absolute;left:320pt;top:56pt;width:90pt;min-height:14pt;font-weight:bold;\">Employee ID</div>\n      <div style=\"position:absolute;left:415pt;top:56pt;width:108pt;min-height:14pt;\">E-1042</div>\n      <div style=\"position:absolute;left:0pt;top:74pt;width:90pt;min-height:14pt;font-weight:bold;\">Role</div>\n      <div style=\"position:absolute;left:100pt;top:74pt;width:200pt;min-height:14pt;\">Developer</div>\n      <div style=\"position:absolute;left:0pt;top:106pt;width:250pt;min-height:18pt;font-weight:bold;background-color:#eeeeee;padding:2pt;\">Earnings</div>\n      <div style=\"position:absolute;left:170pt;top:106pt;width:80pt;min-height:18pt;font-weight:bold;background-color:#eeeeee;text-align:right;padding:2pt;\">Amount</div>\n      <div style=\"position:absolute;left:273pt;top:106pt;width:250pt;min-height:18pt;font-weight:bold;background-color:#eeeeee;padding:2pt;\">Deductions</div>\n      <div style=\"position:absolute;left:443pt;top:106pt;width:80pt;min-height:18pt;font-weight:bold;background-color:#eeeeee;text-align:right;padding:2pt;\">Amount</div>\n      <div style=\"position:absolute;left:2pt;top:130pt;width:160pt;min-height:14pt;\">Basic salary</div>\n      <div style=\"position:absolute;left:170pt;top:130pt;width:80pt;min-height:14pt;text-align:right;\">60,000.00</div>\n      <div style=\"position:absolute;left:275pt;top:130pt;width:160pt;min-height:14pt;\">Income tax</div>\n      <div style=\"position:absolute;left:443pt;top:130pt;width:80pt;min-height:14pt;text-align:right;\">6,500.00</div>\n      <div style=\"position:absolute;left:2pt;top:148pt;width:160pt;min-height:14pt;\">Housing allowance</div>\n      <div style=\"position:absolute;left:170pt;top:148pt;width:80pt;min-height:14pt;text-align:right;\">15,000.00</div>\n      <div style=\"position:absolute;left:275pt;top:148pt;width:160pt;min-height:14pt;\">Provident fund</div>\n      <div style=\"position:absolute;left:443pt;top:148pt;width:80pt;min-height:14pt;text-align:right;\">3,000.00</div>\n      <div style=\"position:absolute;left:2pt;top:166pt;width:160pt;min-height:14pt;\">Transport allowance</div>\n      <div style=\"position:absolute;left:170pt;top:166pt;width:80pt;min-height:14pt;text-align:right;\">5,000.00</div>\n      <div style=\"position:absolute;left:0pt;top:190pt;width:250pt;border:0.75pt solid #999;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:273pt;top:190pt;width:250pt;border:0.75pt solid #999;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:2pt;top:196pt;width:160pt;min-height:14pt;font-weight:bold;\">Gross pay</div>\n      <div style=\"position:absolute;left:170pt;top:196pt;width:80pt;min-height:14pt;font-weight:bold;text-align:right;\">80,000.00</div>\n      <div style=\"position:absolute;left:275pt;top:196pt;width:160pt;min-height:14pt;font-weight:bold;\">Total deductions</div>\n      <div style=\"position:absolute;left:443pt;top:196pt;width:80pt;min-height:14pt;font-weight:bold;text-align:right;\">9,500.00</div>\n      <div style=\"position:absolute;left:273pt;top:236pt;width:100pt;min-height:24pt;font-size:14pt;font-weight:bold;display:flex;flex-direction:column;justify-content:center;\">NET PAY</div>\n      <div style=\"position:absolute;left:373pt;top:236pt;width:150pt;min-height:24pt;font-size:14pt;font-weight:bold;background-color:#eeeeee;text-align:right;display:flex;flex-direction:column;justify-content:center;\">70,500.00</div>\n      <div style=\"position:absolute;left:0pt;top:300pt;width:400pt;min-height:12pt;font-size:8pt;color:#666666;\">This is a computer-generated payslip.</div>\n    </div>\n  </div>\n  <div class=\"rdn-page\" data-page=\"2\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:523pt;min-height:330pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:300pt;min-height:22pt;font-size:16pt;font-weight:bold;\">Your Company Ltd</div>\n      <div style=\"position:absolute;left:350pt;top:0pt;width:173pt;min-height:22pt;font-size:16pt;font-weight:bold;text-align:right;\">PAYSLIP</div>\n      <div style=\"position:absolute;left:350pt;top:24pt;width:173pt;min-height:14pt;text-align:right;\">November 2026</div>\n      <div style=\"position:absolute;left:0pt;top:44pt;width:523pt;border:0.75pt solid #333333;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:0pt;top:56pt;width:90pt;min-height:14pt;font-weight:bold;\">Employee</div>\n      <div style=\"position:absolute;left:100pt;top:56pt;width:200pt;min-height:14pt;\">Karima Begum</div>\n      <div style=\"position:absolute;left:320pt;top:56pt;width:90pt;min-height:14pt;font-weight:bold;\">Employee ID</div>\n      <div style=\"position:absolute;left:415pt;top:56pt;width:108pt;min-height:14pt;\">E-1077</div>\n      <div style=\"position:absolute;left:0pt;top:74pt;width:90pt;min-height:14pt;font-weight:bold;\">Role</div>\n      <div style=\"position:absolute;left:100pt;top:74pt;width:200pt;min-height:14pt;\">Designer</div>\n      <div style=\"position:absolute;left:0pt;top:106pt;width:250pt;min-height:18pt;font-weight:bold;background-color:#eeeeee;padding:2pt;\">Earnings</div>\n      <div style=\"position:absolute;left:170pt;top:106pt;width:80pt;min-height:18pt;font-weight:bold;background-color:#eeeeee;text-align:right;padding:2pt;\">Amount</div>\n      <div style=\"position:absolute;left:273pt;top:106pt;width:250pt;min-height:18pt;font-weight:bold;background-color:#eeeeee;padding:2pt;\">Deductions</div>\n      <div style=\"position:absolute;left:443pt;top:106pt;width:80pt;min-height:18pt;font-weight:bold;background-color:#eeeeee;text-align:right;padding:2pt;\">Amount</div>\n      <div style=\"position:absolute;left:2pt;top:130pt;width:160pt;min-height:14pt;\">Basic salary</div>\n      <div style=\"position:absolute;left:170pt;top:130pt;width:80pt;min-height:14pt;text-align:right;\">48,000.00</div>\n      <div style=\"position:absolute;left:275pt;top:130pt;width:160pt;min-height:14pt;\">Income tax</div>\n      <div style=\"position:absolute;left:443pt;top:130pt;width:80pt;min-height:14pt;text-align:right;\">4,200.00</div>\n      <div style=\"position:absolute;left:2pt;top:148pt;width:160pt;min-height:14pt;\">Housing allowance</div>\n      <div style=\"position:absolute;left:170pt;top:148pt;width:80pt;min-height:14pt;text-align:right;\">12,000.00</div>\n      <div style=\"position:absolute;left:275pt;top:148pt;width:160pt;min-height:14pt;\">Provident fund</div>\n      <div style=\"position:absolute;left:443pt;top:148pt;width:80pt;min-height:14pt;text-align:right;\">2,400.00</div>\n      <div style=\"position:absolute;left:2pt;top:166pt;width:160pt;min-height:14pt;\">Transport allowance</div>\n      <div style=\"position:absolute;left:170pt;top:166pt;width:80pt;min-height:14pt;text-align:right;\">4,000.00</div>\n      <div style=\"position:absolute;left:0pt;top:190pt;width:250pt;border:0.75pt solid #999;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:273pt;top:190pt;width:250pt;border:0.75pt solid #999;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:2pt;top:196pt;width:160pt;min-height:14pt;font-weight:bold;\">Gross pay</div>\n      <div style=\"position:absolute;left:170pt;top:196pt;width:80pt;min-height:14pt;font-weight:bold;text-align:right;\">64,000.00</div>\n      <div style=\"position:absolute;left:275pt;top:196pt;width:160pt;min-height:14pt;font-weight:bold;\">Total deductions</div>\n      <div style=\"position:absolute;left:443pt;top:196pt;width:80pt;min-height:14pt;font-weight:bold;text-align:right;\">6,600.00</div>\n      <div style=\"position:absolute;left:273pt;top:236pt;width:100pt;min-height:24pt;font-size:14pt;font-weight:bold;display:flex;flex-direction:column;justify-content:center;\">NET PAY</div>\n      <div style=\"position:absolute;left:373pt;top:236pt;width:150pt;min-height:24pt;font-size:14pt;font-weight:bold;background-color:#eeeeee;text-align:right;display:flex;flex-direction:column;justify-content:center;\">57,400.00</div>\n      <div style=\"position:absolute;left:0pt;top:300pt;width:400pt;min-height:12pt;font-size:8pt;color:#666666;\">This is a computer-generated payslip.</div>\n    </div>\n  </div>\n</body></html>",
+   "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica-Bold 7 0 R /Helvetica 8 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 2432 >>\nstream\nBT /Helvetica-Bold 16 Tf 0 0 0 rg 1 0 0 1 36.00 790.00 Tm (Your Company Ltd) Tj ET\nBT /Helvetica-Bold 16 Tf 0 0 0 rg 1 0 0 1 486.96 790.00 Tm (PAYSLIP) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 487.86 772.00 Tm (November 2026) Tj ET\n0 0 0 RG 0.75 w 36.00 762.00 m 559.00 762.00 l S\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 36.00 740.00 Tm (Employee) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 740.00 Tm (Rahim Uddin) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 356.00 740.00 Tm (Employee ID) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 451.00 740.00 Tm (E-1042) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 36.00 722.00 Tm (Role) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 722.00 Tm (Developer) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 36.00 690.00 Tm (Earnings) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 248.78 690.00 Tm (Amount) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 309.00 690.00 Tm (Deductions) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 521.78 690.00 Tm (Amount) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 38.00 666.00 Tm (Basic salary) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 241.52 666.00 Tm (60,000.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 311.00 666.00 Tm (Income tax) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 520.08 666.00 Tm (6,500.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 38.00 648.00 Tm (Housing allowance) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 241.52 648.00 Tm (15,000.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 311.00 648.00 Tm (Provident fund) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 520.08 648.00 Tm (3,000.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 38.00 630.00 Tm (Transport allowance) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 247.08 630.00 Tm (5,000.00) Tj ET\n0 0 0 RG 0.75 w 36.00 616.00 m 286.00 616.00 l S\n0 0 0 RG 0.75 w 309.00 616.00 m 559.00 616.00 l S\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 38.00 600.00 Tm (Gross pay) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 237.96 600.00 Tm (80,000.00) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 311.00 600.00 Tm (Total deductions) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 516.97 600.00 Tm (9,500.00) Tj ET\nBT /Helvetica-Bold 14 Tf 0 0 0 rg 1 0 0 1 309.00 556.00 Tm (NET PAY) Tj ET\nBT /Helvetica-Bold 14 Tf 0 0 0 rg 1 0 0 1 491.75 556.00 Tm (70,500.00) Tj ET\nBT /Helvetica 8 Tf 0.4 0.4 0.4 rg 1 0 0 1 36.00 498.00 Tm (This is a computer-generated payslip.) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /Helvetica-Bold 7 0 R /Helvetica 8 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 2432 >>\nstream\nBT /Helvetica-Bold 16 Tf 0 0 0 rg 1 0 0 1 36.00 790.00 Tm (Your Company Ltd) Tj ET\nBT /Helvetica-Bold 16 Tf 0 0 0 rg 1 0 0 1 486.96 790.00 Tm (PAYSLIP) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 487.86 772.00 Tm (November 2026) Tj ET\n0 0 0 RG 0.75 w 36.00 762.00 m 559.00 762.00 l S\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 36.00 740.00 Tm (Employee) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 740.00 Tm (Karima Begum) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 356.00 740.00 Tm (Employee ID) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 451.00 740.00 Tm (E-1077) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 36.00 722.00 Tm (Role) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 136.00 722.00 Tm (Designer) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 36.00 690.00 Tm (Earnings) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 248.78 690.00 Tm (Amount) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 309.00 690.00 Tm (Deductions) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 521.78 690.00 Tm (Amount) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 38.00 666.00 Tm (Basic salary) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 241.52 666.00 Tm (48,000.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 311.00 666.00 Tm (Income tax) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 520.08 666.00 Tm (4,200.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 38.00 648.00 Tm (Housing allowance) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 241.52 648.00 Tm (12,000.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 311.00 648.00 Tm (Provident fund) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 520.08 648.00 Tm (2,400.00) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 38.00 630.00 Tm (Transport allowance) Tj ET\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 247.08 630.00 Tm (4,000.00) Tj ET\n0 0 0 RG 0.75 w 36.00 616.00 m 286.00 616.00 l S\n0 0 0 RG 0.75 w 309.00 616.00 m 559.00 616.00 l S\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 38.00 600.00 Tm (Gross pay) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 237.96 600.00 Tm (64,000.00) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 311.00 600.00 Tm (Total deductions) Tj ET\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 516.97 600.00 Tm (6,600.00) Tj ET\nBT /Helvetica-Bold 14 Tf 0 0 0 rg 1 0 0 1 309.00 556.00 Tm (NET PAY) Tj ET\nBT /Helvetica-Bold 14 Tf 0 0 0 rg 1 0 0 1 491.75 556.00 Tm (57,400.00) Tj ET\nBT /Helvetica 8 Tf 0.4 0.4 0.4 rg 1 0 0 1 36.00 498.00 Tm (This is a computer-generated payslip.) Tj ET\nendstream\nendobj\n7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n8 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 9\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000131 00000 n \n0000000286 00000 n \n0000002770 00000 n \n0000002925 00000 n \n0000005409 00000 n \n0000005506 00000 n \ntrailer\n<< /Size 9 /Root 1 0 R /Info << /Title (Payslip) /Producer (rdnext) >> >>\nstartxref\n5603\n%%EOF"
+  },
+  {
+   "name": "template-certificate",
+   "report": {
+    "version": "1.0",
+    "name": "Certificate",
+    "dataSource": "awards",
+    "dataSources": [
+     {
+      "name": "awards",
+      "type": "inline",
+      "rows": [
+       {
+        "Name": "Rahim Uddin",
+        "Course": "Advanced Report Design",
+        "Date": "2026-11-30",
+        "Signer": "Ariful Alam",
+        "SignerRole": "Course director"
+       },
+       {
+        "Name": "Karima Begum",
+        "Course": "Advanced Report Design",
+        "Date": "2026-11-30",
+        "Signer": "Ariful Alam",
+        "SignerRole": "Course director"
+       }
+      ]
+     }
+    ],
+    "pageSetup": {
+     "size": "A4",
+     "orientation": "landscape",
+     "margins": {
+      "top": 30,
+      "right": 30,
+      "bottom": 30,
+      "left": 30
+     }
+    },
+    "sections": {
+     "details": {
+      "height": 520,
+      "newPageAfter": true,
+      "items": [
+       {
+        "type": "box",
+        "x": 0,
+        "y": 0,
+        "width": 782,
+        "height": 520,
+        "style": {
+         "border": {
+          "style": "double",
+          "width": 4,
+          "color": "#8a6d1d"
+         }
+        }
+       },
+       {
+        "type": "box",
+        "x": 14,
+        "y": 14,
+        "width": 754,
+        "height": 492,
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 1,
+          "color": "#8a6d1d"
+         }
+        }
+       },
+       {
+        "type": "text",
+        "text": "CERTIFICATE",
+        "x": 0,
+        "y": 70,
+        "width": 782,
+        "height": 50,
+        "style": {
+         "fontSize": 40,
+         "fontWeight": "bold",
+         "horizontalAlign": "center",
+         "color": "#8a6d1d"
+        }
+       },
+       {
+        "type": "text",
+        "text": "of completion",
+        "x": 0,
+        "y": 124,
+        "width": 782,
+        "height": 24,
+        "style": {
+         "fontSize": 16,
+         "fontStyle": "italic",
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "text",
+        "text": "This certifies that",
+        "x": 0,
+        "y": 190,
+        "width": 782,
+        "height": 20,
+        "style": {
+         "fontSize": 14,
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Name",
+        "x": 0,
+        "y": 222,
+        "width": 782,
+        "height": 44,
+        "style": {
+         "fontSize": 32,
+         "fontWeight": "bold",
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "line",
+        "x": 190,
+        "y": 270,
+        "width": 402,
+        "height": 0,
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#8a6d1d"
+         }
+        }
+       },
+       {
+        "type": "text",
+        "text": "has successfully completed",
+        "x": 0,
+        "y": 290,
+        "width": 782,
+        "height": 20,
+        "style": {
+         "fontSize": 14,
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Course",
+        "x": 0,
+        "y": 318,
+        "width": 782,
+        "height": 30,
+        "style": {
+         "fontSize": 22,
+         "horizontalAlign": "center",
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "field",
+        "value": "FormatDate(Date, \"d MMMM yyyy\")",
+        "x": 0,
+        "y": 362,
+        "width": 782,
+        "height": 20,
+        "style": {
+         "fontSize": 12,
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "line",
+        "x": 110,
+        "y": 450,
+        "width": 200,
+        "height": 0,
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#333333"
+         }
+        }
+       },
+       {
+        "type": "field",
+        "value": "Signer",
+        "x": 110,
+        "y": 454,
+        "width": 200,
+        "height": 16,
+        "style": {
+         "horizontalAlign": "center",
+         "fontWeight": "bold"
+        }
+       },
+       {
+        "type": "field",
+        "value": "SignerRole",
+        "x": 110,
+        "y": 470,
+        "width": 200,
+        "height": 14,
+        "style": {
+         "horizontalAlign": "center",
+         "fontSize": 9
+        }
+       },
+       {
+        "type": "line",
+        "x": 472,
+        "y": 450,
+        "width": 200,
+        "height": 0,
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#333333"
+         }
+        }
+       },
+       {
+        "type": "text",
+        "text": "Date",
+        "x": 472,
+        "y": 454,
+        "width": 200,
+        "height": 16,
+        "style": {
+         "horizontalAlign": "center"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "reports": {},
+   "memoryData": {},
+   "parameters": {},
+   "now": "2026-11-19T12:00:00.000Z",
+   "expected": {
+    "rowCount": 2,
+    "parameters": {},
+    "bands": [
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 0,
+      "height": "520",
+      "items": [
+       {
+        "index": 0,
+        "type": "box",
+        "style": {
+         "border": {
+          "style": "double",
+          "width": 4,
+          "color": "#8a6d1d"
+         }
+        }
+       },
+       {
+        "index": 1,
+        "type": "box",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 1,
+          "color": "#8a6d1d"
+         }
+        }
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": {
+         "fontSize": 40,
+         "fontWeight": "bold",
+         "horizontalAlign": "center",
+         "color": "#8a6d1d"
+        },
+        "text": "CERTIFICATE"
+       },
+       {
+        "index": 3,
+        "type": "text",
+        "style": {
+         "fontSize": 16,
+         "fontStyle": "italic",
+         "horizontalAlign": "center"
+        },
+        "text": "of completion"
+       },
+       {
+        "index": 4,
+        "type": "text",
+        "style": {
+         "fontSize": 14,
+         "horizontalAlign": "center"
+        },
+        "text": "This certifies that"
+       },
+       {
+        "index": 5,
+        "type": "field",
+        "style": {
+         "fontSize": 32,
+         "fontWeight": "bold",
+         "horizontalAlign": "center"
+        },
+        "text": "Rahim Uddin"
+       },
+       {
+        "index": 6,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#8a6d1d"
+         }
+        }
+       },
+       {
+        "index": 7,
+        "type": "text",
+        "style": {
+         "fontSize": 14,
+         "horizontalAlign": "center"
+        },
+        "text": "has successfully completed"
+       },
+       {
+        "index": 8,
+        "type": "field",
+        "style": {
+         "fontSize": 22,
+         "horizontalAlign": "center",
+         "fontWeight": "bold"
+        },
+        "text": "Advanced Report Design"
+       },
+       {
+        "index": 9,
+        "type": "field",
+        "style": {
+         "fontSize": 12,
+         "horizontalAlign": "center"
+        },
+        "text": "30 November 2026"
+       },
+       {
+        "index": 10,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#333333"
+         }
+        }
+       },
+       {
+        "index": 11,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "center",
+         "fontWeight": "bold"
+        },
+        "text": "Ariful Alam"
+       },
+       {
+        "index": 12,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "center",
+         "fontSize": 9
+        },
+        "text": "Course director"
+       },
+       {
+        "index": 13,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#333333"
+         }
+        }
+       },
+       {
+        "index": 14,
+        "type": "text",
+        "style": {
+         "horizontalAlign": "center"
+        },
+        "text": "Date"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 1,
+      "height": "520",
+      "items": [
+       {
+        "index": 0,
+        "type": "box",
+        "style": {
+         "border": {
+          "style": "double",
+          "width": 4,
+          "color": "#8a6d1d"
+         }
+        }
+       },
+       {
+        "index": 1,
+        "type": "box",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 1,
+          "color": "#8a6d1d"
+         }
+        }
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": {
+         "fontSize": 40,
+         "fontWeight": "bold",
+         "horizontalAlign": "center",
+         "color": "#8a6d1d"
+        },
+        "text": "CERTIFICATE"
+       },
+       {
+        "index": 3,
+        "type": "text",
+        "style": {
+         "fontSize": 16,
+         "fontStyle": "italic",
+         "horizontalAlign": "center"
+        },
+        "text": "of completion"
+       },
+       {
+        "index": 4,
+        "type": "text",
+        "style": {
+         "fontSize": 14,
+         "horizontalAlign": "center"
+        },
+        "text": "This certifies that"
+       },
+       {
+        "index": 5,
+        "type": "field",
+        "style": {
+         "fontSize": 32,
+         "fontWeight": "bold",
+         "horizontalAlign": "center"
+        },
+        "text": "Karima Begum"
+       },
+       {
+        "index": 6,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#8a6d1d"
+         }
+        }
+       },
+       {
+        "index": 7,
+        "type": "text",
+        "style": {
+         "fontSize": 14,
+         "horizontalAlign": "center"
+        },
+        "text": "has successfully completed"
+       },
+       {
+        "index": 8,
+        "type": "field",
+        "style": {
+         "fontSize": 22,
+         "horizontalAlign": "center",
+         "fontWeight": "bold"
+        },
+        "text": "Advanced Report Design"
+       },
+       {
+        "index": 9,
+        "type": "field",
+        "style": {
+         "fontSize": 12,
+         "horizontalAlign": "center"
+        },
+        "text": "30 November 2026"
+       },
+       {
+        "index": 10,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#333333"
+         }
+        }
+       },
+       {
+        "index": 11,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "center",
+         "fontWeight": "bold"
+        },
+        "text": "Ariful Alam"
+       },
+       {
+        "index": 12,
+        "type": "field",
+        "style": {
+         "horizontalAlign": "center",
+         "fontSize": 9
+        },
+        "text": "Course director"
+       },
+       {
+        "index": 13,
+        "type": "line",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#333333"
+         }
+        }
+       },
+       {
+        "index": 14,
+        "type": "text",
+        "style": {
+         "horizontalAlign": "center"
+        },
+        "text": "Date"
+       }
+      ]
+     }
+    ],
+    "totalPages": 2,
+    "pages": [
+     {
+      "number": 1,
+      "bands": [
+       0
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     },
+     {
+      "number": 2,
+      "bands": [
+       1
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     }
+    ]
+   },
+   "html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\n<title>Certificate</title>\n<style>\n  body { background:#eee; margin:0; padding:16pt; font-family:'Segoe UI',Arial,sans-serif; }\n  .rdn-page { background:#fff; margin:0 auto 16pt; box-shadow:0 1pt 4pt rgba(0,0,0,.3);\n              width:842pt; height:595pt; box-sizing:border-box;\n              padding:30pt 30pt 30pt 30pt;\n              display:flex; flex-direction:column; overflow:hidden; }\n  .rdn-band { overflow:hidden; page-break-inside:avoid; }\n  .rdn-details { border-bottom:0.25pt solid #eee; }\n  .rdn-page-footer { margin-top:auto; }\n  @media print { body { background:#fff; padding:0; } .rdn-page { box-shadow:none; margin:0; page-break-after:always; } }\n</style></head><body>\n  <div class=\"rdn-page\" data-page=\"1\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:782pt;min-height:520pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:782pt;min-height:520pt;border:4pt double #8a6d1d;border:\"></div>\n      <div style=\"position:absolute;left:14pt;top:14pt;width:754pt;min-height:492pt;border:1pt solid #8a6d1d;border:\"></div>\n      <div style=\"position:absolute;left:0pt;top:70pt;width:782pt;min-height:50pt;font-size:40pt;font-weight:bold;color:#8a6d1d;text-align:center;\">CERTIFICATE</div>\n      <div style=\"position:absolute;left:0pt;top:124pt;width:782pt;min-height:24pt;font-size:16pt;font-style:italic;text-align:center;\">of completion</div>\n      <div style=\"position:absolute;left:0pt;top:190pt;width:782pt;min-height:20pt;font-size:14pt;text-align:center;\">This certifies that</div>\n      <div style=\"position:absolute;left:0pt;top:222pt;width:782pt;min-height:44pt;font-size:32pt;font-weight:bold;text-align:center;\">Rahim Uddin</div>\n      <div style=\"position:absolute;left:190pt;top:270pt;width:402pt;border:0.75pt solid #8a6d1d;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:0pt;top:290pt;width:782pt;min-height:20pt;font-size:14pt;text-align:center;\">has successfully completed</div>\n      <div style=\"position:absolute;left:0pt;top:318pt;width:782pt;min-height:30pt;font-size:22pt;font-weight:bold;text-align:center;\">Advanced Report Design</div>\n      <div style=\"position:absolute;left:0pt;top:362pt;width:782pt;min-height:20pt;font-size:12pt;text-align:center;\">30 November 2026</div>\n      <div style=\"position:absolute;left:110pt;top:450pt;width:200pt;border:0.75pt solid #333333;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:110pt;top:454pt;width:200pt;min-height:16pt;font-weight:bold;text-align:center;\">Ariful Alam</div>\n      <div style=\"position:absolute;left:110pt;top:470pt;width:200pt;min-height:14pt;font-size:9pt;text-align:center;\">Course director</div>\n      <div style=\"position:absolute;left:472pt;top:450pt;width:200pt;border:0.75pt solid #333333;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:472pt;top:454pt;width:200pt;min-height:16pt;text-align:center;\">Date</div>\n    </div>\n  </div>\n  <div class=\"rdn-page\" data-page=\"2\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:782pt;min-height:520pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:782pt;min-height:520pt;border:4pt double #8a6d1d;border:\"></div>\n      <div style=\"position:absolute;left:14pt;top:14pt;width:754pt;min-height:492pt;border:1pt solid #8a6d1d;border:\"></div>\n      <div style=\"position:absolute;left:0pt;top:70pt;width:782pt;min-height:50pt;font-size:40pt;font-weight:bold;color:#8a6d1d;text-align:center;\">CERTIFICATE</div>\n      <div style=\"position:absolute;left:0pt;top:124pt;width:782pt;min-height:24pt;font-size:16pt;font-style:italic;text-align:center;\">of completion</div>\n      <div style=\"position:absolute;left:0pt;top:190pt;width:782pt;min-height:20pt;font-size:14pt;text-align:center;\">This certifies that</div>\n      <div style=\"position:absolute;left:0pt;top:222pt;width:782pt;min-height:44pt;font-size:32pt;font-weight:bold;text-align:center;\">Karima Begum</div>\n      <div style=\"position:absolute;left:190pt;top:270pt;width:402pt;border:0.75pt solid #8a6d1d;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:0pt;top:290pt;width:782pt;min-height:20pt;font-size:14pt;text-align:center;\">has successfully completed</div>\n      <div style=\"position:absolute;left:0pt;top:318pt;width:782pt;min-height:30pt;font-size:22pt;font-weight:bold;text-align:center;\">Advanced Report Design</div>\n      <div style=\"position:absolute;left:0pt;top:362pt;width:782pt;min-height:20pt;font-size:12pt;text-align:center;\">30 November 2026</div>\n      <div style=\"position:absolute;left:110pt;top:450pt;width:200pt;border:0.75pt solid #333333;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:110pt;top:454pt;width:200pt;min-height:16pt;font-weight:bold;text-align:center;\">Ariful Alam</div>\n      <div style=\"position:absolute;left:110pt;top:470pt;width:200pt;min-height:14pt;font-size:9pt;text-align:center;\">Course director</div>\n      <div style=\"position:absolute;left:472pt;top:450pt;width:200pt;border:0.75pt solid #333333;border-top:1pt solid #000;\"></div>\n      <div style=\"position:absolute;left:472pt;top:454pt;width:200pt;min-height:16pt;text-align:center;\">Date</div>\n    </div>\n  </div>\n</body></html>",
+   "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /Helvetica-Bold 7 0 R /Helvetica-Oblique 8 0 R /Helvetica 9 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 1200 >>\nstream\n0.5411764705882353 0.42745098039215684 0.11372549019607843 RG 1 w 30.00 45.00 782.00 520.00 re S\n0.5411764705882353 0.42745098039215684 0.11372549019607843 RG 1 w 44.00 59.00 754.00 492.00 re S\nBT /Helvetica-Bold 40 Tf 0.5411764705882353 0.42745098039215684 0.11372549019607843 rg 1 0 0 1 279.39 455.00 Tm (CERTIFICATE) Tj ET\nBT /Helvetica-Oblique 16 Tf 0 0 0 rg 1 0 0 1 373.42 425.00 Tm (of completion) Tj ET\nBT /Helvetica 14 Tf 0 0 0 rg 1 0 0 1 368.09 361.00 Tm (This certifies that) Tj ET\nBT /Helvetica-Bold 32 Tf 0 0 0 rg 1 0 0 1 321.14 311.00 Tm (Rahim Uddin) Tj ET\n0 0 0 RG 0.75 w 220.00 295.00 m 622.00 295.00 l S\nBT /Helvetica 14 Tf 0 0 0 rg 1 0 0 1 335.80 261.00 Tm (has successfully completed) Tj ET\nBT /Helvetica-Bold 22 Tf 0 0 0 rg 1 0 0 1 288.94 225.00 Tm (Advanced Report Design) Tj ET\nBT /Helvetica 12 Tf 0 0 0 rg 1 0 0 1 369.98 191.00 Tm (30 November 2026) Tj ET\n0 0 0 RG 0.75 w 140.00 115.00 m 340.00 115.00 l S\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 213.90 101.00 Tm (Ariful Alam) Tj ET\nBT /Helvetica 9 Tf 0 0 0 rg 1 0 0 1 209.24 86.00 Tm (Course director) Tj ET\n0 0 0 RG 0.75 w 502.00 115.00 m 702.00 115.00 l S\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 591.44 101.00 Tm (Date) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /Helvetica-Bold 7 0 R /Helvetica-Oblique 8 0 R /Helvetica 9 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 1201 >>\nstream\n0.5411764705882353 0.42745098039215684 0.11372549019607843 RG 1 w 30.00 45.00 782.00 520.00 re S\n0.5411764705882353 0.42745098039215684 0.11372549019607843 RG 1 w 44.00 59.00 754.00 492.00 re S\nBT /Helvetica-Bold 40 Tf 0.5411764705882353 0.42745098039215684 0.11372549019607843 rg 1 0 0 1 279.39 455.00 Tm (CERTIFICATE) Tj ET\nBT /Helvetica-Oblique 16 Tf 0 0 0 rg 1 0 0 1 373.42 425.00 Tm (of completion) Tj ET\nBT /Helvetica 14 Tf 0 0 0 rg 1 0 0 1 368.09 361.00 Tm (This certifies that) Tj ET\nBT /Helvetica-Bold 32 Tf 0 0 0 rg 1 0 0 1 306.73 311.00 Tm (Karima Begum) Tj ET\n0 0 0 RG 0.75 w 220.00 295.00 m 622.00 295.00 l S\nBT /Helvetica 14 Tf 0 0 0 rg 1 0 0 1 335.80 261.00 Tm (has successfully completed) Tj ET\nBT /Helvetica-Bold 22 Tf 0 0 0 rg 1 0 0 1 288.94 225.00 Tm (Advanced Report Design) Tj ET\nBT /Helvetica 12 Tf 0 0 0 rg 1 0 0 1 369.98 191.00 Tm (30 November 2026) Tj ET\n0 0 0 RG 0.75 w 140.00 115.00 m 340.00 115.00 l S\nBT /Helvetica-Bold 10 Tf 0 0 0 rg 1 0 0 1 213.90 101.00 Tm (Ariful Alam) Tj ET\nBT /Helvetica 9 Tf 0 0 0 rg 1 0 0 1 209.24 86.00 Tm (Course director) Tj ET\n0 0 0 RG 0.75 w 502.00 115.00 m 702.00 115.00 l S\nBT /Helvetica 10 Tf 0 0 0 rg 1 0 0 1 591.44 101.00 Tm (Date) Tj ET\nendstream\nendobj\n7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n8 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n9 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 10\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000131 00000 n \n0000000311 00000 n \n0000001563 00000 n \n0000001743 00000 n \n0000002996 00000 n \n0000003093 00000 n \n0000003190 00000 n \ntrailer\n<< /Size 10 /Root 1 0 R /Info << /Title (Certificate) /Producer (rdnext) >> >>\nstartxref\n3287\n%%EOF"
+  },
+  {
+   "name": "template-id-card",
+   "report": {
+    "version": "1.0",
+    "name": "ID card",
+    "dataSource": "people",
+    "dataSources": [
+     {
+      "name": "people",
+      "type": "inline",
+      "rows": [
+       {
+        "Name": "Rahim Uddin",
+        "EmpId": "E-1042",
+        "Role": "Developer",
+        "Dept": "Engineering",
+        "Phone": "+880 1700 000000"
+       },
+       {
+        "Name": "Karima Begum",
+        "EmpId": "E-1077",
+        "Role": "Designer",
+        "Dept": "Design",
+        "Phone": "+880 1800 000000"
+       }
+      ]
+     }
+    ],
+    "pageSetup": {
+     "width": 153,
+     "height": 243,
+     "margins": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+     }
+    },
+    "sections": {
+     "details": {
+      "height": 243,
+      "newPageAfter": true,
+      "items": [
+       {
+        "type": "box",
+        "x": 0,
+        "y": 0,
+        "width": 153,
+        "height": 54,
+        "style": {
+         "backgroundColor": "#1f4e79"
+        }
+       },
+       {
+        "type": "text",
+        "text": "YOUR COMPANY",
+        "x": 0,
+        "y": 8,
+        "width": 153,
+        "height": 14,
+        "style": {
+         "color": "#ffffff",
+         "fontWeight": "bold",
+         "fontSize": 11,
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "text",
+        "text": "STAFF ID",
+        "x": 0,
+        "y": 28,
+        "width": 153,
+        "height": 12,
+        "style": {
+         "color": "#ffffff",
+         "fontSize": 8,
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "box",
+        "x": 47,
+        "y": 64,
+        "width": 59,
+        "height": 66,
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999999"
+         }
+        }
+       },
+       {
+        "type": "text",
+        "text": "PHOTO",
+        "x": 47,
+        "y": 90,
+        "width": 59,
+        "height": 12,
+        "style": {
+         "fontSize": 7,
+         "color": "#999999",
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Name",
+        "x": 4,
+        "y": 138,
+        "width": 145,
+        "height": 16,
+        "style": {
+         "fontWeight": "bold",
+         "fontSize": 12,
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Role",
+        "x": 4,
+        "y": 155,
+        "width": 145,
+        "height": 12,
+        "style": {
+         "fontSize": 9,
+         "horizontalAlign": "center"
+        }
+       },
+       {
+        "type": "field",
+        "value": "Dept",
+        "x": 4,
+        "y": 167,
+        "width": 145,
+        "height": 12,
+        "style": {
+         "fontSize": 8,
+         "horizontalAlign": "center",
+         "color": "#555555"
+        }
+       },
+       {
+        "type": "barcode",
+        "value": "EmpId",
+        "symbology": "code128",
+        "x": 21,
+        "y": 186,
+        "width": 111,
+        "height": 34
+       },
+       {
+        "type": "field",
+        "value": "EmpId",
+        "x": 4,
+        "y": 224,
+        "width": 145,
+        "height": 12,
+        "style": {
+         "fontSize": 8,
+         "horizontalAlign": "center"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "reports": {},
+   "memoryData": {},
+   "parameters": {},
+   "now": "2026-11-19T12:00:00.000Z",
+   "expected": {
+    "rowCount": 2,
+    "parameters": {},
+    "bands": [
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 0,
+      "height": "243",
+      "items": [
+       {
+        "index": 0,
+        "type": "box",
+        "style": {
+         "backgroundColor": "#1f4e79"
+        }
+       },
+       {
+        "index": 1,
+        "type": "text",
+        "style": {
+         "color": "#ffffff",
+         "fontWeight": "bold",
+         "fontSize": 11,
+         "horizontalAlign": "center"
+        },
+        "text": "YOUR COMPANY"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": {
+         "color": "#ffffff",
+         "fontSize": 8,
+         "horizontalAlign": "center"
+        },
+        "text": "STAFF ID"
+       },
+       {
+        "index": 3,
+        "type": "box",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999999"
+         }
+        }
+       },
+       {
+        "index": 4,
+        "type": "text",
+        "style": {
+         "fontSize": 7,
+         "color": "#999999",
+         "horizontalAlign": "center"
+        },
+        "text": "PHOTO"
+       },
+       {
+        "index": 5,
+        "type": "field",
+        "style": {
+         "fontWeight": "bold",
+         "fontSize": 12,
+         "horizontalAlign": "center"
+        },
+        "text": "Rahim Uddin"
+       },
+       {
+        "index": 6,
+        "type": "field",
+        "style": {
+         "fontSize": 9,
+         "horizontalAlign": "center"
+        },
+        "text": "Developer"
+       },
+       {
+        "index": 7,
+        "type": "field",
+        "style": {
+         "fontSize": 8,
+         "horizontalAlign": "center",
+         "color": "#555555"
+        },
+        "text": "Engineering"
+       },
+       {
+        "index": 8,
+        "type": "barcode",
+        "style": null,
+        "value": {
+         "t": "string",
+         "v": "E-1042"
+        }
+       },
+       {
+        "index": 9,
+        "type": "field",
+        "style": {
+         "fontSize": 8,
+         "horizontalAlign": "center"
+        },
+        "text": "E-1042"
+       }
+      ]
+     },
+     {
+      "type": "details",
+      "scopeRows": 2,
+      "rowIndex": 1,
+      "height": "243",
+      "items": [
+       {
+        "index": 0,
+        "type": "box",
+        "style": {
+         "backgroundColor": "#1f4e79"
+        }
+       },
+       {
+        "index": 1,
+        "type": "text",
+        "style": {
+         "color": "#ffffff",
+         "fontWeight": "bold",
+         "fontSize": 11,
+         "horizontalAlign": "center"
+        },
+        "text": "YOUR COMPANY"
+       },
+       {
+        "index": 2,
+        "type": "text",
+        "style": {
+         "color": "#ffffff",
+         "fontSize": 8,
+         "horizontalAlign": "center"
+        },
+        "text": "STAFF ID"
+       },
+       {
+        "index": 3,
+        "type": "box",
+        "style": {
+         "border": {
+          "style": "solid",
+          "width": 0.75,
+          "color": "#999999"
+         }
+        }
+       },
+       {
+        "index": 4,
+        "type": "text",
+        "style": {
+         "fontSize": 7,
+         "color": "#999999",
+         "horizontalAlign": "center"
+        },
+        "text": "PHOTO"
+       },
+       {
+        "index": 5,
+        "type": "field",
+        "style": {
+         "fontWeight": "bold",
+         "fontSize": 12,
+         "horizontalAlign": "center"
+        },
+        "text": "Karima Begum"
+       },
+       {
+        "index": 6,
+        "type": "field",
+        "style": {
+         "fontSize": 9,
+         "horizontalAlign": "center"
+        },
+        "text": "Designer"
+       },
+       {
+        "index": 7,
+        "type": "field",
+        "style": {
+         "fontSize": 8,
+         "horizontalAlign": "center",
+         "color": "#555555"
+        },
+        "text": "Design"
+       },
+       {
+        "index": 8,
+        "type": "barcode",
+        "style": null,
+        "value": {
+         "t": "string",
+         "v": "E-1077"
+        }
+       },
+       {
+        "index": 9,
+        "type": "field",
+        "style": {
+         "fontSize": 8,
+         "horizontalAlign": "center"
+        },
+        "text": "E-1077"
+       }
+      ]
+     }
+    ],
+    "totalPages": 2,
+    "pages": [
+     {
+      "number": 1,
+      "bands": [
+       0
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     },
+     {
+      "number": 2,
+      "bands": [
+       1
+      ],
+      "pageHeader": null,
+      "pageFooter": null
+     }
+    ]
+   },
+   "html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\n<title>ID card</title>\n<style>\n  body { background:#eee; margin:0; padding:16pt; font-family:'Segoe UI',Arial,sans-serif; }\n  .rdn-page { background:#fff; margin:0 auto 16pt; box-shadow:0 1pt 4pt rgba(0,0,0,.3);\n              width:153pt; height:243pt; box-sizing:border-box;\n              padding:0pt 0pt 0pt 0pt;\n              display:flex; flex-direction:column; overflow:hidden; }\n  .rdn-band { overflow:hidden; page-break-inside:avoid; }\n  .rdn-details { border-bottom:0.25pt solid #eee; }\n  .rdn-page-footer { margin-top:auto; }\n  @media print { body { background:#fff; padding:0; } .rdn-page { box-shadow:none; margin:0; page-break-after:always; } }\n</style></head><body>\n  <div class=\"rdn-page\" data-page=\"1\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:153pt;min-height:243pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:153pt;min-height:54pt;background-color:#1f4e79;border:1pt solid #000\"></div>\n      <div style=\"position:absolute;left:0pt;top:8pt;width:153pt;min-height:14pt;font-size:11pt;font-weight:bold;color:#ffffff;text-align:center;\">YOUR COMPANY</div>\n      <div style=\"position:absolute;left:0pt;top:28pt;width:153pt;min-height:12pt;font-size:8pt;color:#ffffff;text-align:center;\">STAFF ID</div>\n      <div style=\"position:absolute;left:47pt;top:64pt;width:59pt;min-height:66pt;border:0.75pt solid #999999;border:\"></div>\n      <div style=\"position:absolute;left:47pt;top:90pt;width:59pt;min-height:12pt;font-size:7pt;color:#999999;text-align:center;\">PHOTO</div>\n      <div style=\"position:absolute;left:4pt;top:138pt;width:145pt;min-height:16pt;font-size:12pt;font-weight:bold;text-align:center;\">Rahim Uddin</div>\n      <div style=\"position:absolute;left:4pt;top:155pt;width:145pt;min-height:12pt;font-size:9pt;text-align:center;\">Developer</div>\n      <div style=\"position:absolute;left:4pt;top:167pt;width:145pt;min-height:12pt;font-size:8pt;color:#555555;text-align:center;\">Engineering</div>\n      <div style=\"position:absolute;left:21pt;top:186pt;width:111pt;min-height:34pt;\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"111\" height=\"34\" viewBox=\"0 0 111 34\"><rect x=\"9.17\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"11.93\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"14.68\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"19.26\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"22.93\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"25.69\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"29.36\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"32.11\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"34.86\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"39.45\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"42.20\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"46.79\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"49.54\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"52.29\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"55.96\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"59.63\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"63.30\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"66.05\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"69.72\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"73.39\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"77.98\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"79.81\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"85.31\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"87.15\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"89.90\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"94.49\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"98.16\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"99.99\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/></svg></div>\n      <div style=\"position:absolute;left:4pt;top:224pt;width:145pt;min-height:12pt;font-size:8pt;text-align:center;\">E-1042</div>\n    </div>\n  </div>\n  <div class=\"rdn-page\" data-page=\"2\">\n    <div class=\"rdn-band rdn-details\" style=\"position:relative;width:153pt;min-height:243pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:153pt;min-height:54pt;background-color:#1f4e79;border:1pt solid #000\"></div>\n      <div style=\"position:absolute;left:0pt;top:8pt;width:153pt;min-height:14pt;font-size:11pt;font-weight:bold;color:#ffffff;text-align:center;\">YOUR COMPANY</div>\n      <div style=\"position:absolute;left:0pt;top:28pt;width:153pt;min-height:12pt;font-size:8pt;color:#ffffff;text-align:center;\">STAFF ID</div>\n      <div style=\"position:absolute;left:47pt;top:64pt;width:59pt;min-height:66pt;border:0.75pt solid #999999;border:\"></div>\n      <div style=\"position:absolute;left:47pt;top:90pt;width:59pt;min-height:12pt;font-size:7pt;color:#999999;text-align:center;\">PHOTO</div>\n      <div style=\"position:absolute;left:4pt;top:138pt;width:145pt;min-height:16pt;font-size:12pt;font-weight:bold;text-align:center;\">Karima Begum</div>\n      <div style=\"position:absolute;left:4pt;top:155pt;width:145pt;min-height:12pt;font-size:9pt;text-align:center;\">Designer</div>\n      <div style=\"position:absolute;left:4pt;top:167pt;width:145pt;min-height:12pt;font-size:8pt;color:#555555;text-align:center;\">Design</div>\n      <div style=\"position:absolute;left:21pt;top:186pt;width:111pt;min-height:34pt;\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"111\" height=\"34\" viewBox=\"0 0 111 34\"><rect x=\"9.17\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"11.93\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"14.68\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"19.26\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"22.93\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"25.69\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"29.36\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"32.11\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"34.86\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"39.45\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"42.20\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"46.79\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"49.54\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"52.29\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"55.96\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"59.63\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"63.30\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"66.05\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"69.72\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"73.39\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"76.14\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"79.81\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"83.48\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"86.23\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"89.90\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/><rect x=\"94.49\" y=\"0\" width=\"2.75\" height=\"34\" fill=\"#000\"/><rect x=\"98.16\" y=\"0\" width=\"0.92\" height=\"34\" fill=\"#000\"/><rect x=\"99.99\" y=\"0\" width=\"1.83\" height=\"34\" fill=\"#000\"/></svg></div>\n      <div style=\"position:absolute;left:4pt;top:224pt;width:145pt;min-height:12pt;font-size:8pt;text-align:center;\">E-1077</div>\n    </div>\n  </div>\n</body></html>",
+   "pdf": "%PDF-1.4\n%Ã¢Ã£ÃÃ\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 153 243] /Resources << /Font << /Helvetica-Bold 7 0 R /Helvetica 8 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length 1821 >>\nstream\n0.12156862745098039 0.3058823529411765 0.4745098039215686 rg 0 0 0 RG 1 w 0.00 189.00 153.00 54.00 re B\nBT /Helvetica-Bold 11 Tf 1 1 1 rg 1 0 0 1 27.66 224.00 Tm (YOUR COMPANY) Tj ET\nBT /Helvetica 8 Tf 1 1 1 rg 1 0 0 1 58.72 207.00 Tm (STAFF ID) Tj ET\n0.6 0.6 0.6 RG 1 w 47.00 113.00 59.00 66.00 re S\nBT /Helvetica 7 Tf 0.6 0.6 0.6 rg 1 0 0 1 64.05 146.00 Tm (PHOTO) Tj ET\nBT /Helvetica-Bold 12 Tf 0 0 0 rg 1 0 0 1 39.05 93.00 Tm (Rahim Uddin) Tj ET\nBT /Helvetica 9 Tf 0 0 0 rg 1 0 0 1 55.99 79.00 Tm (Developer) Tj ET\nBT /Helvetica 8 Tf 0.3333333333333333 0.3333333333333333 0.3333333333333333 rg 1 0 0 1 55.16 68.00 Tm (Engineering) Tj ET\n0 0 0 rg 30.17 23.00 1.83 34.00 re f\n0 0 0 rg 32.93 23.00 0.92 34.00 re f\n0 0 0 rg 35.68 23.00 0.92 34.00 re f\n0 0 0 rg 40.26 23.00 0.92 34.00 re f\n0 0 0 rg 43.93 23.00 1.83 34.00 re f\n0 0 0 rg 46.69 23.00 0.92 34.00 re f\n0 0 0 rg 50.36 23.00 0.92 34.00 re f\n0 0 0 rg 53.11 23.00 1.83 34.00 re f\n0 0 0 rg 55.86 23.00 2.75 34.00 re f\n0 0 0 rg 60.45 23.00 0.92 34.00 re f\n0 0 0 rg 63.20 23.00 2.75 34.00 re f\n0 0 0 rg 67.79 23.00 1.83 34.00 re f\n0 0 0 rg 70.54 23.00 0.92 34.00 re f\n0 0 0 rg 73.29 23.00 2.75 34.00 re f\n0 0 0 rg 76.96 23.00 1.83 34.00 re f\n0 0 0 rg 80.63 23.00 1.83 34.00 re f\n0 0 0 rg 84.30 23.00 0.92 34.00 re f\n0 0 0 rg 87.05 23.00 2.75 34.00 re f\n0 0 0 rg 90.72 23.00 1.83 34.00 re f\n0 0 0 rg 94.39 23.00 2.75 34.00 re f\n0 0 0 rg 98.98 23.00 0.92 34.00 re f\n0 0 0 rg 100.81 23.00 1.83 34.00 re f\n0 0 0 rg 106.31 23.00 0.92 34.00 re f\n0 0 0 rg 108.15 23.00 0.92 34.00 re f\n0 0 0 rg 110.90 23.00 1.83 34.00 re f\n0 0 0 rg 115.49 23.00 2.75 34.00 re f\n0 0 0 rg 119.16 23.00 0.92 34.00 re f\n0 0 0 rg 120.99 23.00 1.83 34.00 re f\nBT /Helvetica 6 Tf 0.2 0.2 0.2 rg 1 0 0 1 66.83 16.00 Tm (E-1042) Tj ET\nBT /Helvetica 8 Tf 0 0 0 rg 1 0 0 1 63.60 11.00 Tm (E-1042) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 153 243] /Resources << /Font << /Helvetica-Bold 7 0 R /Helvetica 8 0 R >> >> /Contents 6 0 R >>\nendobj\n6 0 obj\n<< /Length 1816 >>\nstream\n0.12156862745098039 0.3058823529411765 0.4745098039215686 rg 0 0 0 RG 1 w 0.00 189.00 153.00 54.00 re B\nBT /Helvetica-Bold 11 Tf 1 1 1 rg 1 0 0 1 27.66 224.00 Tm (YOUR COMPANY) Tj ET\nBT /Helvetica 8 Tf 1 1 1 rg 1 0 0 1 58.72 207.00 Tm (STAFF ID) Tj ET\n0.6 0.6 0.6 RG 1 w 47.00 113.00 59.00 66.00 re S\nBT /Helvetica 7 Tf 0.6 0.6 0.6 rg 1 0 0 1 64.05 146.00 Tm (PHOTO) Tj ET\nBT /Helvetica-Bold 12 Tf 0 0 0 rg 1 0 0 1 33.65 93.00 Tm (Karima Begum) Tj ET\nBT /Helvetica 9 Tf 0 0 0 rg 1 0 0 1 58.50 79.00 Tm (Designer) Tj ET\nBT /Helvetica 8 Tf 0.3333333333333333 0.3333333333333333 0.3333333333333333 rg 1 0 0 1 64.05 68.00 Tm (Design) Tj ET\n0 0 0 rg 30.17 23.00 1.83 34.00 re f\n0 0 0 rg 32.93 23.00 0.92 34.00 re f\n0 0 0 rg 35.68 23.00 0.92 34.00 re f\n0 0 0 rg 40.26 23.00 0.92 34.00 re f\n0 0 0 rg 43.93 23.00 1.83 34.00 re f\n0 0 0 rg 46.69 23.00 0.92 34.00 re f\n0 0 0 rg 50.36 23.00 0.92 34.00 re f\n0 0 0 rg 53.11 23.00 1.83 34.00 re f\n0 0 0 rg 55.86 23.00 2.75 34.00 re f\n0 0 0 rg 60.45 23.00 0.92 34.00 re f\n0 0 0 rg 63.20 23.00 2.75 34.00 re f\n0 0 0 rg 67.79 23.00 1.83 34.00 re f\n0 0 0 rg 70.54 23.00 0.92 34.00 re f\n0 0 0 rg 73.29 23.00 2.75 34.00 re f\n0 0 0 rg 76.96 23.00 1.83 34.00 re f\n0 0 0 rg 80.63 23.00 2.75 34.00 re f\n0 0 0 rg 84.30 23.00 1.83 34.00 re f\n0 0 0 rg 87.05 23.00 2.75 34.00 re f\n0 0 0 rg 90.72 23.00 2.75 34.00 re f\n0 0 0 rg 94.39 23.00 1.83 34.00 re f\n0 0 0 rg 97.14 23.00 2.75 34.00 re f\n0 0 0 rg 100.81 23.00 1.83 34.00 re f\n0 0 0 rg 104.48 23.00 0.92 34.00 re f\n0 0 0 rg 107.23 23.00 2.75 34.00 re f\n0 0 0 rg 110.90 23.00 1.83 34.00 re f\n0 0 0 rg 115.49 23.00 2.75 34.00 re f\n0 0 0 rg 119.16 23.00 0.92 34.00 re f\n0 0 0 rg 120.99 23.00 1.83 34.00 re f\nBT /Helvetica 6 Tf 0.2 0.2 0.2 rg 1 0 0 1 66.83 16.00 Tm (E-1077) Tj ET\nBT /Helvetica 8 Tf 0 0 0 rg 1 0 0 1 63.60 11.00 Tm (E-1077) Tj ET\nendstream\nendobj\n7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n8 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\nxref\n0 9\n0000000000 65535 f \n0000000019 00000 n \n0000000068 00000 n \n0000000131 00000 n \n0000000286 00000 n \n0000002159 00000 n \n0000002314 00000 n \n0000004182 00000 n \n0000004279 00000 n \ntrailer\n<< /Size 9 /Root 1 0 R /Info << /Title (ID card) /Producer (rdnext) >> >>\nstartxref\n4376\n%%EOF"
+  },
+  {
    "name": "culture",
    "report": {
     "version": "1.0",

@@ -1,0 +1,322 @@
+{
+  "version": "1.0",
+  "name": "Invoice",
+  "dataSource": "lines",
+  "dataSources": [
+    {
+      "name": "lines",
+      "type": "inline",
+      "rows": [
+        {
+          "Item": "Website design",
+          "Qty": 1,
+          "Price": 1200,
+          "Amount": 1200
+        },
+        {
+          "Item": "Hosting (12 months)",
+          "Qty": 12,
+          "Price": 15,
+          "Amount": 180
+        },
+        {
+          "Item": "Logo pack",
+          "Qty": 1,
+          "Price": 350,
+          "Amount": 350
+        },
+        {
+          "Item": "Maintenance hours",
+          "Qty": 8,
+          "Price": 40,
+          "Amount": 320
+        }
+      ]
+    }
+  ],
+  "pageSetup": {
+    "size": "A4",
+    "margins": {
+      "top": 36,
+      "right": 36,
+      "bottom": 36,
+      "left": 36
+    }
+  },
+  "sections": {
+    "pageHeader": {
+      "height": 146,
+      "items": [
+        {
+          "type": "text",
+          "text": "Your Company Ltd",
+          "x": 0,
+          "y": 0,
+          "width": 300,
+          "height": 24,
+          "style": {
+            "fontSize": 18,
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "text",
+          "text": "12 Station Road, Chittagong",
+          "x": 0,
+          "y": 26,
+          "width": 300,
+          "height": 14
+        },
+        {
+          "type": "text",
+          "text": "billing@example.com",
+          "x": 0,
+          "y": 40,
+          "width": 300,
+          "height": 14
+        },
+        {
+          "type": "text",
+          "text": "INVOICE",
+          "x": 350,
+          "y": 0,
+          "width": 173,
+          "height": 28,
+          "style": {
+            "fontSize": 22,
+            "fontWeight": "bold",
+            "horizontalAlign": "right"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Invoice no: INV-0001",
+          "x": 350,
+          "y": 34,
+          "width": 173,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Date: {FormatDate(Today(), \"yyyy-MM-dd\")}",
+          "x": 350,
+          "y": 48,
+          "width": 173,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Bill to",
+          "x": 0,
+          "y": 72,
+          "width": 200,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Customer name",
+          "x": 0,
+          "y": 86,
+          "width": 300,
+          "height": 14
+        },
+        {
+          "type": "text",
+          "text": "Customer address",
+          "x": 0,
+          "y": 100,
+          "width": 300,
+          "height": 14
+        },
+        {
+          "type": "box",
+          "x": 0,
+          "y": 124,
+          "width": 523,
+          "height": 20,
+          "style": {
+            "backgroundColor": "#eeeeee"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Item",
+          "x": 4,
+          "y": 127,
+          "width": 250,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Qty",
+          "x": 260,
+          "y": 127,
+          "width": 50,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold",
+            "horizontalAlign": "right"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Price",
+          "x": 320,
+          "y": 127,
+          "width": 90,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold",
+            "horizontalAlign": "right"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Amount",
+          "x": 420,
+          "y": 127,
+          "width": 103,
+          "height": 14,
+          "style": {
+            "fontWeight": "bold",
+            "horizontalAlign": "right"
+          }
+        }
+      ]
+    },
+    "details": {
+      "height": 18,
+      "items": [
+        {
+          "type": "field",
+          "value": "Item",
+          "x": 4,
+          "y": 2,
+          "width": 250,
+          "height": 14
+        },
+        {
+          "type": "field",
+          "value": "Qty",
+          "x": 260,
+          "y": 2,
+          "width": 50,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right"
+          }
+        },
+        {
+          "type": "field",
+          "value": "Price",
+          "x": 320,
+          "y": 2,
+          "width": 90,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00"
+          }
+        },
+        {
+          "type": "field",
+          "value": "Amount",
+          "x": 420,
+          "y": 2,
+          "width": 103,
+          "height": 14,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00"
+          }
+        }
+      ]
+    },
+    "reportFooter": {
+      "height": 60,
+      "items": [
+        {
+          "type": "line",
+          "x": 320,
+          "y": 4,
+          "width": 203,
+          "height": 0,
+          "style": {
+            "border": {
+              "style": "solid",
+              "width": 0.75,
+              "color": "#999"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "Total",
+          "x": 320,
+          "y": 10,
+          "width": 90,
+          "height": 18,
+          "style": {
+            "fontWeight": "bold",
+            "fontSize": 12
+          }
+        },
+        {
+          "type": "field",
+          "value": "Sum(Amount)",
+          "x": 420,
+          "y": 10,
+          "width": 103,
+          "height": 18,
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00",
+            "fontWeight": "bold",
+            "fontSize": 12
+          }
+        },
+        {
+          "type": "text",
+          "text": "Thank you for your business. Payment due within 14 days.",
+          "x": 0,
+          "y": 40,
+          "width": 400,
+          "height": 14,
+          "style": {
+            "color": "#666666"
+          }
+        }
+      ]
+    },
+    "pageFooter": {
+      "height": 16,
+      "items": [
+        {
+          "type": "text",
+          "text": "Page {PageNum()} of {TotalPages()}",
+          "x": 0,
+          "y": 0,
+          "width": 523,
+          "height": 12,
+          "style": {
+            "horizontalAlign": "center",
+            "color": "#666666",
+            "fontSize": 8
+          }
+        }
+      ]
+    }
+  }
+}

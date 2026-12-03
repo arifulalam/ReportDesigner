@@ -425,6 +425,10 @@ cases.push({
   } as unknown as ReportDef,
   memoryData: { d: [{ Customer: 'Acme', Note: 'late payer' }, { Customer: 'Globex', Note: 'VIP' }] },
 });
+// the shipped templates (templates/*.report.json) must render identically in both engines
+for (const t of JSON.parse(readFileSync(new URL('../templates/index.json', import.meta.url), 'utf8')) as { id: string; file: string }[]) {
+  cases.push({ name: `template-${t.id}`, report: JSON.parse(readFileSync(new URL(`../templates/${t.file}`, import.meta.url), 'utf8')) as ReportDef });
+}
 cases.push({
   name: 'culture',
   report: {

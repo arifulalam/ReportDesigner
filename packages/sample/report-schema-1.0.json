@@ -87,11 +87,62 @@
         "pageFooter": {
           "$ref": "#/$defs/section"
         },
+        "firstPageHeader": {
+          "$ref": "#/$defs/section"
+        },
+        "firstPageFooter": {
+          "$ref": "#/$defs/section"
+        },
+        "evenPageHeader": {
+          "$ref": "#/$defs/section"
+        },
+        "evenPageFooter": {
+          "$ref": "#/$defs/section"
+        },
         "details": {
           "$ref": "#/$defs/section"
         }
       },
       "additionalProperties": false
+    },
+    "runningTotals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "sum",
+              "count",
+              "avg",
+              "min",
+              "max",
+              "distinctcount"
+            ]
+          },
+          "when": {
+            "type": "string"
+          },
+          "resetGroup": {
+            "type": "string"
+          },
+          "resetWhen": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     "groups": {
       "type": "array",
@@ -122,6 +173,38 @@
     },
     "filter": {
       "type": "string"
+    },
+    "pos": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 96
+        },
+        "cut": {
+          "type": "boolean"
+        },
+        "drawer": {
+          "type": "boolean"
+        }
+      }
+    },
+    "culture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "locale": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "timeZone": {
+          "type": "string"
+        }
+      }
     },
     "styles": {
       "type": "object",
@@ -274,6 +357,32 @@
             }
           },
           "additionalProperties": false
+        },
+        "columns": {
+          "type": "object",
+          "required": [
+            "count"
+          ],
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "direction": {
+              "enum": [
+                "across",
+                "down"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "mirrorMargins": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -304,6 +413,9 @@
         },
         "newPageAfter": {
           "type": "boolean"
+        },
+        "bookmark": {
+          "type": "string"
         },
         "printAtBottom": {
           "type": "boolean"
@@ -349,6 +461,54 @@
         },
         "repeatHeader": {
           "type": "boolean"
+        },
+        "resetPageNumber": {
+          "type": "boolean"
+        },
+        "having": {
+          "type": "string"
+        },
+        "sortBy": {
+          "type": "object",
+          "required": [
+            "aggregate"
+          ],
+          "properties": {
+            "aggregate": {
+              "type": "string"
+            },
+            "direction": {
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "interval": {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month",
+                "quarter",
+                "year"
+              ]
+            },
+            "size": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "chars": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
         },
         "topN": {
           "type": "object",
@@ -569,6 +729,45 @@
         "suppressIfDuplicated": {
           "type": "boolean"
         },
+        "link": {
+          "type": "string"
+        },
+        "toggle": {
+          "type": "object",
+          "required": [
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string"
+            },
+            "startHidden": {
+              "type": "boolean"
+            }
+          }
+        },
+        "drill": {
+          "type": "object",
+          "required": [
+            "report"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "report": {
+              "type": "string"
+            },
+            "parameters": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "base": {
+              "type": "string"
+            }
+          }
+        },
         "text": {
           "type": "string"
         },
@@ -633,6 +832,12 @@
         },
         "title": {
           "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
         },
         "report": {
           "anyOf": [
