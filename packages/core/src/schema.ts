@@ -149,6 +149,10 @@ export interface ChartItem extends ItemBase {
   /** gauge scale (default 0 to 100) */
   min?: number;
   max?: number;
+  /** gantt: expression for the end of each task (`valueExpression` is its start); dates are drawn as dates */
+  endExpression?: string;
+  /** sankey: field (or expression) of the flow's target node; `categoryField` is its source and `valueExpression` its size */
+  targetField?: string;
 }
 export interface SubreportItem extends ItemBase {
   type: 'subreport';

@@ -71,7 +71,7 @@ const PALETTE: [&str; 10] = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14
 fn pal(i: usize) -> &'static str { PALETTE[i % PALETTE.len()] }
 
 pub fn chart_svg(item: &Item, ctx: &EvalContext, w: f64, h: f64) -> R<String> {
-    let Item::Chart { chart_type, category_field, series_field, value_expression, title, min, max, .. } = item else { return Ok(String::new()) };
+    let Item::Chart { chart_type, category_field, series_field, value_expression, title, min, max, end_expression, target_field, .. } = item else { return Ok(String::new()) };
     let data = chart_data(category_field, series_field.as_deref(), value_expression, ctx)?;
     let title = match title.as_deref().filter(|t| !t.is_empty()) { Some(t) => interpolate(t, ctx)?, None => String::new() };
     Ok(match chart_type.as_str() {
@@ -85,7 +85,11 @@ pub fn chart_svg(item: &Item, ctx: &EvalContext, w: f64, h: f64) -> R<String> {
         "treemap" => treemap_svg(&data, w, h, &title),
         "scatter" => scatter_svg(&data, w, h, &title),
         "histogram" => histogram_svg(&data, w, h, &title),
-        "gantt" | "sankey" => placeholder_svg(w, h, &format!("{} chart (roadmap)", chart_type), &title),
+        "gantt" => {
+            let ends = chart_data(category_field, None, end_expression.as_deref().unwrap_or(value_expression), ctx)?;
+            gantt_svg(&data, &ends, w, h, &title)
+        }
+        "sankey" => sankey_svg(category_field, target_field.as_deref().unwrap_or(""), value_expression, ctx, w, h, &title)?,
         _ => bar_svg(&data, w, h, &title),
     })
 }
@@ -431,6 +435,128 @@ fn scatter_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
     format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
 }
 
+/// one bar per task from its start to its end; values above 1e11 are read as epoch milliseconds and labelled as dates
+fn gantt_svg(starts: &ChartData, ends: &ChartData, w: f64, h: f64, title: &str) -> String {
+    let empty = vec![];
+    let s = starts.series.first().map_or(&empty, |x| &x.1);
+    let e = ends.series.first().map_or(&empty, |x| &x.1);
+    let cnt = starts.categories.len();
+    let mut g = header(title, w);
+    if cnt == 0 { return format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g); }
+    let top = if title.is_empty() { 10.0 } else { 24.0 };
+    let (ml, mr, mb) = (70.0, 12.0, 22.0);
+    let iw = (w - ml - mr).max(10.0);
+    let ih = (h - top - mb).max(10.0);
+    let at = |v: &Vec<f64>, i: usize| v.get(i).copied().unwrap_or(0.0);
+    let lo0 = |i: usize| at(s, i).min(at(e, i));
+    let hi0 = |i: usize| at(s, i).max(at(e, i));
+    let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+    for i in 0..cnt { lo = lo.min(lo0(i)); hi = hi.max(hi0(i)); }
+    let span = (hi - lo).max(1e-9);
+    let is_date = hi.abs() > 1e11;
+    let label = |v: f64| if is_date { crate::dates::iso_string(v)[..10].to_string() } else { fmt_tick(v) };
+    let px = |v: f64| ml + ((v - lo) / span) * iw;
+    let row = ih / cnt as f64;
+    let bh = 18f64.min(row * 0.6);
+    let ticks = ((iw / if is_date { 64.0 } else { 40.0 }).floor()).clamp(1.0, 4.0) as usize;
+    for t in 0..=ticks {
+        let v = lo + (span / ticks as f64) * t as f64;
+        let x = n(q(px(v)));
+        g.push_str(&format!("<line x1=\"{x}\" y1=\"{}\" x2=\"{x}\" y2=\"{}\" stroke=\"#e5e5e5\"/>", n(top), n(top + ih)));
+        g.push_str(&format!("<text x=\"{x}\" y=\"{}\" text-anchor=\"middle\" font-size=\"8\" fill=\"#444\">{}</text>", n(top + ih + 12.0), label(v)));
+    }
+    for (i, c) in starts.categories.iter().enumerate() {
+        let y = top + i as f64 * row + (row - bh) / 2.0;
+        g.push_str(&format!("<text x=\"{}\" y=\"{}\" text-anchor=\"end\" font-size=\"8\" fill=\"#444\">{}</text>", n(ml - 4.0), n(q(y + bh / 2.0 + 3.0)), esc(c)));
+        g.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", n(q(px(lo0(i)))), n(q(y)), n(q((px(hi0(i)) - px(lo0(i))).max(1.0))), n(q(bh)), pal(i)));
+    }
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g)
+}
+
+/// flows from `category_field` (source) to `target_field` (target), sized by `value_expression`; nodes sit in columns by their longest path from a source
+fn sankey_svg(category_field: &str, target_field: &str, value_expression: &str, ctx: &EvalContext, w: f64, h: f64, title: &str) -> R<String> {
+    let mut g = header(title, w);
+    let svg = |g: &str| format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{}</svg>", n(w), n(h), g);
+    let text_of = |v: &Value| if v.is_nullish() { String::new() } else { v.to_js_string() };
+    let mut names: Vec<String> = vec![];
+    let mut at: HashMap<String, usize> = HashMap::new();
+    let mut node = |name: String| -> usize {
+        if let Some(&i) = at.get(&name) { return i; }
+        let i = names.len(); at.insert(name.clone(), i); names.push(name); i
+    };
+    let mut links: Vec<(usize, usize, f64)> = vec![];
+    let mut pair: HashMap<(usize, usize), usize> = HashMap::new();
+    let rows: Vec<Value> = ctx.rows.as_ref().map(|r| r.to_vec()).unwrap_or_default();
+    for r in &rows {
+        let src = text_of(&key_value(category_field, r, ctx)?);
+        let tgt = text_of(&key_value(target_field, r, ctx)?);
+        let raw = if value_expression.contains('(') { evaluate(value_expression, &rows_ctx(&row_ctx(ctx, r), vec![r.clone()]))? } else { get_path(r, value_expression) };
+        let v = raw.to_number();
+        if v.is_nan() || v <= 0.0 || src == tgt { continue; }
+        let (s, t) = (node(src), node(tgt));
+        match pair.get(&(s, t)) { Some(&k) => links[k].2 += v, None => { pair.insert((s, t), links.len()); links.push((s, t, v)); } }
+    }
+    let cnt = names.len();
+    if cnt == 0 { return Ok(svg(&g)); }
+    let mut level = vec![0usize; cnt];
+    for _ in 0..cnt {
+        let mut moved = false;
+        for &(s, t, _) in &links { if level[t] < level[s] + 1 && level[s] + 1 < cnt { level[t] = level[s] + 1; moved = true; } }
+        if !moved { break; }
+    }
+    let (mut ins, mut outs) = (vec![0f64; cnt], vec![0f64; cnt]);
+    for &(s, t, v) in &links { outs[s] += v; ins[t] += v; }
+    let size: Vec<f64> = (0..cnt).map(|i| ins[i].max(outs[i])).collect();
+    let cols = level.iter().max().copied().unwrap_or(0) + 1;
+    let (gap, node_w) = (6.0, 10.0);
+    let top = if title.is_empty() { 10.0 } else { 24.0 };
+    let ih = (h - top - 10.0).max(10.0);
+    let iw = (w - 20.0).max(10.0);
+    let mut scale = f64::INFINITY;
+    for c in 0..cols {
+        let (mut tot, mut k) = (0.0, 0usize);
+        for i in 0..cnt { if level[i] == c { tot += size[i]; k += 1; } }
+        scale = scale.min((ih - gap * (k as f64 - 1.0)).max(1.0) / tot);
+    }
+    let (mut ny, mut nx) = (vec![0f64; cnt], vec![0f64; cnt]);
+    for c in 0..cols {
+        let mut y = top;
+        for i in 0..cnt {
+            if level[i] != c { continue; }
+            ny[i] = y;
+            nx[i] = 10.0 + if cols > 1 { (c as f64 * (iw - node_w)) / (cols as f64 - 1.0) } else { 0.0 };
+            y += size[i] * scale + gap;
+        }
+    }
+    let (mut out_off, mut in_off) = (vec![0f64; cnt], vec![0f64; cnt]);
+    for &(s, t, v) in &links {
+        let th = v * scale;
+        let (x0, x1) = (nx[s] + node_w, nx[t]);
+        let (y0, y1) = (ny[s] + out_off[s], ny[t] + in_off[t]);
+        out_off[s] += th; in_off[t] += th;
+        let (mut tp, mut bt): (Vec<String>, Vec<String>) = (vec![], vec![]);
+        for k in 0..=12 {
+            let u = k as f64 / 12.0;
+            let e = u * u * (3.0 - 2.0 * u);
+            let x = n(q(x0 + (x1 - x0) * u));
+            tp.push(format!("{x} {}", n(q(y0 + (y1 - y0) * e))));
+            bt.push(format!("{x} {}", n(q(y0 + th + (y1 - y0) * e))));
+        }
+        bt.reverse();
+        g.push_str(&format!("<path d=\"M {} L {} Z\" fill=\"{}\" opacity=\"0.4\"/>", tp.join(" L "), bt.join(" L "), pal(s)));
+    }
+    for (i, name) in names.iter().enumerate() {
+        g.push_str(&format!("<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", n(q(nx[i])), n(q(ny[i])), n(node_w), n(q((size[i] * scale).max(1.0))), pal(i)));
+        let mid = n(q(ny[i] + (size[i] * scale) / 2.0 + 3.0));
+        if level[i] == cols - 1 && cols > 1 {
+            g.push_str(&format!("<text x=\"{}\" y=\"{mid}\" text-anchor=\"end\" font-size=\"8\" fill=\"#333\">{}</text>", n(q(nx[i] - 3.0)), esc(name)));
+        } else {
+            g.push_str(&format!("<text x=\"{}\" y=\"{mid}\" font-size=\"8\" fill=\"#333\">{}</text>", n(q(nx[i] + node_w + 3.0)), esc(name)));
+        }
+    }
+    Ok(svg(&g))
+}
+
 fn histogram_svg(data: &ChartData, w: f64, h: f64, title: &str) -> String {
     let empty = vec![];
     let vals = data.series.first().map_or(&empty, |s| &s.1);
@@ -469,10 +595,6 @@ fn legend(names: &[String], x: f64, y: f64) -> String {
     names.iter().enumerate().map(|(i, nm)| format!("<rect x=\"{}\" y=\"{}\" width=\"8\" height=\"8\" fill=\"{}\"/><text x=\"{}\" y=\"{}\" font-size=\"8\" fill=\"#444\">{}</text>", n(x + i as f64 * 90.0), n(y), pal(i), n(x + i as f64 * 90.0 + 12.0), n(y + 8.0), esc(nm))).collect()
 }
 
-fn placeholder_svg(w: f64, h: f64, label: &str, title: &str) -> String {
-    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">\n  <rect x=\"0.5\" y=\"0.5\" width=\"{}\" height=\"{}\" fill=\"#fafafa\" stroke=\"#ccc\"/>\n  {}\n  <text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"10\" fill=\"#999\">{}</text></svg>",
-        n(w - 1.0), n(h - 1.0), header(title, w), n(w / 2.0), n(h / 2.0), esc(label), w = n(w), h = n(h))
-}
 
 // ---------- crosstab ----------
 pub struct Crosstab { pub columns: Vec<String>, pub rows: Vec<(String, Vec<f64>, f64)>, pub col_totals: Vec<f64>, pub grand_total: f64 }

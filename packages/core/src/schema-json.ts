@@ -299,6 +299,8 @@ export const REPORT_SCHEMA_V1 = {
         title: { type: 'string' },
         min: { type: 'number' },
         max: { type: 'number' },
+        endExpression: { type: 'string' },
+        targetField: { type: 'string' },
         report: { anyOf: [{ type: 'object' }, { type: 'string' }] },
         links: {
           type: 'array',

@@ -355,6 +355,12 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Fix: `validateReport` rejected valid top-level keys (`runningTotals`, `culture`, `pos`, `underlay`-era additions); it now accepts every property of the report schema.
 - Feature `templates.gallery` is implemented.
 
+## 0.5.26 — Gantt and Sankey charts
+
+- `chartType: "gantt"`: one bar per task (`categoryField`) from `valueExpression` (start) to the new `endExpression` (end). Values above 1e11 are read as epoch milliseconds and the axis shows dates (`yyyy-MM-dd`); other values use the usual k/M tick labels.
+- `chartType: "sankey"`: flows from `categoryField` (source) to the new `targetField` (target), sized by `valueExpression` (an aggregate like `Sum(Amount)` or a plain field per row). Repeated flows are merged, self-loops and values of zero or less are skipped, nodes are placed in columns by their longest path from a source, and cycles are tolerated.
+- TS and Rust draw both identically (conformance case `charts-gantt-sankey`); the PDF draws them as vectors. Designer: "gantt" and "sankey" in the chart type list with End and Target fields. Features `chart.gantt` and `chart.sankey` are implemented.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

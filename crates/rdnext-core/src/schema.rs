@@ -179,6 +179,8 @@ pub enum Item {
         #[serde(default, skip_serializing_if = "Option::is_none")] title: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")] min: Option<f64>,
         #[serde(default, skip_serializing_if = "Option::is_none")] max: Option<f64>,
+        #[serde(default, rename = "endExpression", skip_serializing_if = "Option::is_none")] end_expression: Option<String>,
+        #[serde(default, rename = "targetField", skip_serializing_if = "Option::is_none")] target_field: Option<String>,
     },
     Subreport {
         #[serde(flatten)] base: ItemBase,

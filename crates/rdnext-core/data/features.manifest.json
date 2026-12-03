@@ -142,7 +142,7 @@
     "chart.gantt": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Gantt chart"
     },
     "chart.histogram": {
@@ -166,7 +166,7 @@
     "chart.sankey": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Sankey diagram"
     },
     "chart.waterfall": {

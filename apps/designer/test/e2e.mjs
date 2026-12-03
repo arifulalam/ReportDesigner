@@ -562,6 +562,17 @@ try {
     await page.getByTestId('p-charttype').selectOption('pie');
     await settle();
     assert.notEqual(await svg.innerHTML(), before, 'chart follows its type');
+    await page.getByTestId('p-charttype').selectOption('gantt');
+    await page.getByTestId('p-gantt-end').fill('Max(Amount)');
+    await page.getByTestId('p-gantt-end').blur();
+    await page.getByTestId('p-charttype').selectOption('sankey');
+    await page.getByTestId('p-sankey-target').selectOption({ index: 1 });
+    await settle();
+    await page.getByTestId('side-json').click();
+    const json = await page.getByTestId('json-text').inputValue();
+    assert.ok(json.includes('"chartType": "sankey"') && json.includes('"endExpression": "Max(Amount)"') && json.includes('"targetField"'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('p-charttype').selectOption('pie');
   });
 
   await t('new empty report, then add a data source with rows and see its fields', async () => {

@@ -99,8 +99,8 @@ export function chartSvg(item: ChartItem, ctx: EvalContext, opts: SvgOpts): stri
     case 'treemap': return treemapSvg(data, W, H, title);
     case 'scatter': return scatterSvg(data, W, H, title);
     case 'histogram': return histogramSvg(data, W, H, title);
-    case 'gantt': case 'sankey':
-      return placeholderSvg(W, H, `${item.chartType} chart (roadmap)`, title);
+    case 'gantt': return ganttSvg(data, chartData({ ...item, valueExpression: item.endExpression ?? item.valueExpression, seriesField: undefined }, ctx), W, H, title);
+    case 'sankey': return sankeySvg(item, ctx, W, H, title);
     default: return barSvg(data, W, H, title);
   }
 }
@@ -368,6 +368,102 @@ function treemapSvg(data: ChartData, W: number, H: number, title: string): strin
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
 }
 
+/** one bar per task from its start (`valueExpression`) to its end (`endExpression`); values above 1e11 are read as epoch milliseconds and labelled as dates */
+function ganttSvg(starts: ChartData, ends: ChartData, W: number, H: number, title: string): string {
+  const s = starts.series[0]?.values ?? [], e = ends.series[0]?.values ?? [];
+  const n = starts.categories.length;
+  let g = header(title, W);
+  if (!n) return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+  const m = { top: title ? 24 : 10, right: 12, bottom: 22, left: 70 };
+  const iw = Math.max(10, W - m.left - m.right), ih = Math.max(10, H - m.top - m.bottom);
+  const hi0 = (i: number) => Math.max(s[i] ?? 0, e[i] ?? 0), lo0 = (i: number) => Math.min(s[i] ?? 0, e[i] ?? 0);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < n; i++) { lo = Math.min(lo, lo0(i)); hi = Math.max(hi, hi0(i)); }
+  const span = Math.max(hi - lo, 1e-9);
+  const isDate = Math.abs(hi) > 1e11;
+  const label = (v: number) => (isDate ? new Date(v).toISOString().slice(0, 10) : fmtTick(v));
+  const px = (v: number) => m.left + ((v - lo) / span) * iw;
+  const row = ih / n, bh = Math.min(18, row * 0.6);
+  const ticks = Math.max(1, Math.min(4, Math.floor(iw / (isDate ? 64 : 40))));
+  for (let t = 0; t <= ticks; t++) {
+    const v = lo + (span / ticks) * t, x = q(px(v));
+    g += `<line x1="${x}" y1="${m.top}" x2="${x}" y2="${m.top + ih}" stroke="#e5e5e5"/>`;
+    g += `<text x="${x}" y="${m.top + ih + 12}" text-anchor="middle" font-size="8" fill="#444">${label(v)}</text>`;
+  }
+  starts.categories.forEach((c, i) => {
+    const y = m.top + i * row + (row - bh) / 2;
+    g += `<text x="${m.left - 4}" y="${q(y + bh / 2 + 3)}" text-anchor="end" font-size="8" fill="#444">${esc(c)}</text>`;
+    g += `<rect x="${q(px(lo0(i)))}" y="${q(y)}" width="${q(Math.max(1, px(hi0(i)) - px(lo0(i))))}" height="${q(bh)}" fill="${PALETTE[i % PALETTE.length]}"/>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
+/** flows from `categoryField` (source) to `targetField` (target), sized by `valueExpression`; nodes sit in columns by their longest path from a source */
+function sankeySvg(item: ChartItem, ctx: EvalContext, W: number, H: number, title: string): string {
+  let g = header(title, W);
+  const empty = () => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+  const pick = (field: string, r: Record<string, unknown>) => (field.includes('(') ? evaluate(field, { ...ctx, row: r }) : getPath(r, field));
+  const names: string[] = [], at = new Map<string, number>();
+  const node = (name: string) => { let i = at.get(name); if (i === undefined) { i = names.length; at.set(name, i); names.push(name); } return i; };
+  const links: { s: number; t: number; v: number }[] = [], pair = new Map<string, number>();
+  for (const r of ctx.rows ?? []) {
+    const src = String(pick(item.categoryField, r) ?? ''), tgt = String(pick(item.targetField ?? '', r) ?? '');
+    const raw = item.valueExpression.includes('(') ? evaluate(item.valueExpression, { ...ctx, row: r, rows: [r] }) : getPath(r, item.valueExpression);
+    const v = Number(raw);
+    if (!(v > 0) || src === tgt) continue;
+    const s = node(src), t = node(tgt), key = s + ':' + t, k = pair.get(key);
+    if (k === undefined) { pair.set(key, links.length); links.push({ s, t, v }); } else links[k]!.v += v;
+  }
+  const N = names.length;
+  if (!N) return empty();
+  const level = new Array<number>(N).fill(0);
+  for (let pass = 0; pass < N; pass++) {
+    let moved = false;
+    for (const l of links) if (level[l.t]! < level[l.s]! + 1 && level[l.s]! + 1 < N) { level[l.t] = level[l.s]! + 1; moved = true; }
+    if (!moved) break;
+  }
+  const inSum = new Array<number>(N).fill(0), outSum = new Array<number>(N).fill(0);
+  for (const l of links) { outSum[l.s]! += l.v; inSum[l.t]! += l.v; }
+  const size = names.map((_, i) => Math.max(inSum[i]!, outSum[i]!));
+  const cols = Math.max(...level) + 1, gap = 6, nodeW = 10;
+  const m = { top: title ? 24 : 10, bottom: 10, left: 10, right: 10 };
+  const ih = Math.max(10, H - m.top - m.bottom), iw = Math.max(10, W - m.left - m.right);
+  let scale = Infinity;
+  for (let c = 0; c < cols; c++) {
+    let tot = 0, cnt = 0;
+    names.forEach((_, i) => { if (level[i] === c) { tot += size[i]!; cnt++; } });
+    scale = Math.min(scale, Math.max(ih - gap * (cnt - 1), 1) / tot);
+  }
+  const ny = new Array<number>(N).fill(0), nx = new Array<number>(N).fill(0);
+  for (let c = 0; c < cols; c++) {
+    let y = m.top;
+    names.forEach((_, i) => {
+      if (level[i] !== c) return;
+      ny[i] = y; nx[i] = m.left + (cols > 1 ? (c * (iw - nodeW)) / (cols - 1) : 0);
+      y += size[i]! * scale + gap;
+    });
+  }
+  const outOff = new Array<number>(N).fill(0), inOff = new Array<number>(N).fill(0);
+  for (const l of links) {
+    const th = l.v * scale;
+    const x0 = nx[l.s]! + nodeW, x1 = nx[l.t]!, y0 = ny[l.s]! + outOff[l.s]!, y1 = ny[l.t]! + inOff[l.t]!;
+    outOff[l.s]! += th; inOff[l.t]! += th;
+    const top: string[] = [], bot: string[] = [];
+    for (let k = 0; k <= 12; k++) {
+      const u = k / 12, e = u * u * (3 - 2 * u), x = q(x0 + (x1 - x0) * u);
+      top.push(`${x} ${q(y0 + (y1 - y0) * e)}`); bot.push(`${x} ${q(y0 + th + (y1 - y0) * e)}`);
+    }
+    g += `<path d="M ${top.join(' L ')} L ${bot.reverse().join(' L ')} Z" fill="${PALETTE[l.s % PALETTE.length]}" opacity="0.4"/>`;
+  }
+  names.forEach((name, i) => {
+    g += `<rect x="${q(nx[i]!)}" y="${q(ny[i]!)}" width="${nodeW}" height="${q(Math.max(1, size[i]! * scale))}" fill="${PALETTE[i % PALETTE.length]}"/>`;
+    const mid = q(ny[i]! + (size[i]! * scale) / 2 + 3);
+    if (level[i] === cols - 1 && cols > 1) g += `<text x="${q(nx[i]! - 3)}" y="${mid}" text-anchor="end" font-size="8" fill="#333">${esc(name)}</text>`;
+    else g += `<text x="${q(nx[i]! + nodeW + 3)}" y="${mid}" font-size="8" fill="#333">${esc(name)}</text>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${g}</svg>`;
+}
+
 /** x = the category read as a number (its position when it is not one), y = the value; one dot colour per series */
 function scatterSvg(data: ChartData, W: number, H: number, title: string): string {
   const m = { top: title ? 24 : 10, right: 12, bottom: 34, left: 46 };
@@ -423,12 +519,6 @@ function legendSvg(names: string[], x: number, y: number): string {
   ).join('');
 }
 
-function placeholderSvg(W: number, H: number, label: string, title: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="#fafafa" stroke="#ccc"/>
-  ${header(title, W)}
-  <text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="10" fill="#999">${esc(label)}</text></svg>`;
-}
 
 function fmtTick(v: number): string {
   if (Math.abs(v) >= 1_000_000) return (v / 1_000_000).toFixed(1) + 'M';

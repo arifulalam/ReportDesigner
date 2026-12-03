@@ -349,3 +349,9 @@ A parameter can take its list from a data source: `{ "name": "City", "type": "st
 ## Template gallery
 
 `templates/` holds five starting points: `invoice`, `receipt` (80 mm roll, also valid for ESC/POS), `payslip`, `certificate` (A4 landscape) and `id-card` (CR80). `templates/index.json` lists them with a name, size and description. Each file is an ordinary report definition with an `inline` data source of sample rows, so it renders as it is. To use one, copy the file, edit it in the designer (**Templates** menu, or Open), and swap the `inline` data source for a `memory` one (or SQL/REST through your host callback) with the same field names. The invoice, payslip and ID card keep their heading blocks in the page header or the detail band, so they repeat on every page or card.
+
+## Gantt and Sankey charts
+
+**gantt**: `{ "chartType": "gantt", "categoryField": "Task", "valueExpression": "Min(Start)", "endExpression": "Max(End)" }` draws one bar per task from its start to its end. Use `Min`/`Max` when a task has several rows. If the values are dates (epoch milliseconds, above 1e11) the axis is labelled `yyyy-MM-dd`; plain numbers (days, hours) are labelled as numbers.
+
+**sankey**: `{ "chartType": "sankey", "categoryField": "Source", "targetField": "Target", "valueExpression": "Sum(Amount)" }` draws the flow from each source to each target as a ribbon whose width is the amount. A node's height is the larger of what flows in and out, nodes sit in columns by their longest path from a source, and flows that repeat are added up. Rows with a value of zero or less, or whose source equals the target, are skipped. The chart is meant for a handful of nodes; labels do not avoid each other.

@@ -839,6 +839,12 @@
         "max": {
           "type": "number"
         },
+        "endExpression": {
+          "type": "string"
+        },
+        "targetField": {
+          "type": "string"
+        },
         "report": {
           "anyOf": [
             {

@@ -546,6 +546,36 @@ cases.push({
   } as unknown as ReportDef,
   memoryData: { d: sales },
 });
+const d0 = Date.UTC(2026, 0, 5);
+cases.push({
+  name: 'charts-gantt-sankey',
+  report: {
+    version: '1.0', name: 'Charts 3', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    pageSetup: { size: 'A4', orientation: 'landscape', margins: { top: 20, right: 20, bottom: 20, left: 20 } },
+    sections: {
+      reportHeader: { height: 290, items: [
+        chart('gantt', { categoryField: 'Task', valueExpression: 'Min(Start)', endExpression: 'Max(End)' }),
+        { ...chart('gantt', { categoryField: 'Task', valueExpression: 'Min(Day)', endExpression: 'Max(Day) + 3', title: undefined }), x: 230 },
+        { ...chart('gantt', { categoryField: 'Task', valueExpression: 'Min(Start)' }), x: 460 },
+        { ...chart('gantt', { categoryField: 'Task', valueExpression: 'Sum(Missing)', endExpression: 'Sum(Missing)' }), x: 690 },
+        { ...chart('sankey', { categoryField: 'Src', targetField: 'Dst', valueExpression: 'Sum(Amt)' }), x: 0, y: 140, width: 330 },
+        { ...chart('sankey', { categoryField: 'Src', targetField: 'Dst', valueExpression: 'Amt', title: undefined }), x: 340, y: 140, width: 330 },
+        { ...chart('sankey', { categoryField: 'Src', targetField: 'Task', valueExpression: 'Sum(Missing)' }), x: 690, y: 140 },
+        { ...chart('sankey', { categoryField: 'Src', targetField: 'Src', valueExpression: 'Sum(Amt)' }), x: 460, y: 280, height: 60 },
+      ] },
+      details: { height: 16, items: [f('Task'), f('Src', 100), f('Dst', 200), f('Amt', 300)] },
+    },
+  } as unknown as ReportDef,
+  memoryData: { d: [
+    { Task: 'Design', Start: d0, End: d0 + 6 * 864e5, Day: 1, Src: 'Ads', Dst: 'Site', Amt: 120 },
+    { Task: 'Build', Start: d0 + 5 * 864e5, End: d0 + 20 * 864e5, Day: 4, Src: 'Search', Dst: 'Site', Amt: 200 },
+    { Task: 'Test', Start: d0 + 18 * 864e5, End: d0 + 26 * 864e5, Day: 9, Src: 'Site', Dst: 'Cart', Amt: 150.5 },
+    { Task: 'Launch', Start: d0 + 27 * 864e5, End: d0 + 28 * 864e5, Day: 12, Src: 'Site', Dst: 'Exit', Amt: 169.5 },
+    { Task: 'Design', Start: d0 + 1 * 864e5, End: d0 + 9 * 864e5, Day: 2, Src: 'Cart', Dst: 'Paid', Amt: 90 },
+    { Task: 'Review', Start: d0 + 8 * 864e5, End: d0 + 12 * 864e5, Day: 7, Src: 'Cart', Dst: 'Site', Amt: 20 },
+    { Task: 'Review', Start: d0 + 9 * 864e5, End: d0 + 11 * 864e5, Day: 8, Src: 'Ads', Dst: 'Site', Amt: -5 },
+  ] },
+});
 cases.push({
   name: 'charts-scatter-histogram',
   report: {

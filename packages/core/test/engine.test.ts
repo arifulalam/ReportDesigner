@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parameterOptions, evaluate, safeLink, drillHref, itemLink, MAX_EXPRESSION_LENGTH, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
+  chartSvg, parameterOptions, evaluate, safeLink, drillHref, itemLink, MAX_EXPRESSION_LENGTH, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
   type ReportDef,
 } from '../src/index.ts';
 import { mergedStyle, fieldDisplayText } from '../src/draw.ts';
@@ -388,7 +388,6 @@ test('culture on the report reaches field formats and Now()', async () => {
 });
 
 test('scatter and histogram charts draw data instead of a placeholder', async () => {
-  const { chartSvg } = await import('../src/index.ts');
   const rows = Array.from({ length: 10 }, (_, i) => ({ X: i, Y: i * i }));
   const ctx = { rows } as any;
   const base = { type: 'chart', x: 0, y: 0, width: 200, height: 120, categoryField: 'X', valueExpression: 'Sum(Y)' } as any;
@@ -544,4 +543,33 @@ test('every shipped template validates and renders to HTML and PDF with its own 
     assert.ok(renderHtml(res).includes('<div class="rdn-page"'), t.id);
     assert.ok(Buffer.from(renderPdf(res)).toString('latin1').startsWith('%PDF'), t.id);
   }
+});
+
+// ---------- gantt and sankey charts (step 68) ----------
+
+const flowRows = [
+  { T: 'A', S: 10, E: 20, Src: 'Ads', Dst: 'Site', V: 5 }, { T: 'B', S: 15, E: 40, Src: 'Site', Dst: 'Cart', V: 3 },
+  { T: 'C', S: 30, E: 35, Src: 'Ads', Dst: 'Site', V: 2 }, { T: 'D', S: 0, E: 0, Src: 'X', Dst: 'X', V: 9 },
+];
+const chartAt = (extra: object) => ({ type: 'chart', x: 0, y: 0, width: 300, height: 150, categoryField: 'T', valueExpression: 'Sum(S)', ...extra }) as never;
+
+test('gantt draws one bar per task between its start and end', () => {
+  const svg = chartSvg(chartAt({ chartType: 'gantt', endExpression: 'Sum(E)' }), { rows: flowRows } as never, { width: 300, height: 150 });
+  assert.equal((svg.match(/<rect /g) ?? []).length, 4);
+  assert.ok(svg.includes('>A</text>') && svg.includes('>D</text>'));
+  const dates = chartSvg(chartAt({ chartType: 'gantt', valueExpression: 'Sum(D0)', endExpression: 'Sum(D1)' }),
+    { rows: [{ T: 'A', D0: Date.UTC(2026, 0, 1), D1: Date.UTC(2026, 0, 9) }] } as never, { width: 300, height: 150 });
+  assert.ok(dates.includes('2026-01-01') && dates.includes('2026-01-09'));
+});
+
+test('sankey merges repeated flows, skips self-loops and non-positive values, and survives cycles', () => {
+  const opts = { width: 300, height: 150 };
+  const svg = chartSvg(chartAt({ chartType: 'sankey', categoryField: 'Src', targetField: 'Dst', valueExpression: 'V' }), { rows: flowRows } as never, opts);
+  assert.equal((svg.match(/<path /g) ?? []).length, 2); // Ads->Site (merged) and Site->Cart; X->X skipped
+  assert.equal((svg.match(/<rect /g) ?? []).length, 3);
+  const cyc = chartSvg(chartAt({ chartType: 'sankey', categoryField: 'Src', targetField: 'Dst', valueExpression: 'V' }),
+    { rows: [{ Src: 'a', Dst: 'b', V: 1 }, { Src: 'b', Dst: 'a', V: 1 }] } as never, opts);
+  assert.equal((cyc.match(/<path /g) ?? []).length, 2);
+  const none = chartSvg(chartAt({ chartType: 'sankey', categoryField: 'Src', targetField: 'Dst', valueExpression: 'V' }), { rows: [] } as never, opts);
+  assert.ok(!none.includes('<path'));
 });
