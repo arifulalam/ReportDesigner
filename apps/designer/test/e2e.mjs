@@ -239,6 +239,11 @@ try {
     assert.ok((await page.getByTestId('json-text').inputValue()).includes('"drawer": true'));
     await page.getByTestId('side-props').click();
     await page.getByTestId('r-pos-drawer').uncheck();
+    await page.getByTestId('r-pos-raster').uncheck();
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"raster": "off"'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('r-pos-raster').check();
     await page.getByTestId('side-json').click();
     assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('"pos"'));
     await page.getByTestId('side-props').click();

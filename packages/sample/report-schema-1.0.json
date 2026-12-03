@@ -188,6 +188,12 @@
         },
         "drawer": {
           "type": "boolean"
+        },
+        "raster": {
+          "enum": [
+            "auto",
+            "off"
+          ]
         }
       }
     },

@@ -361,6 +361,12 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - `chartType: "sankey"`: flows from `categoryField` (source) to the new `targetField` (target), sized by `valueExpression` (an aggregate like `Sum(Amount)` or a plain field per row). Repeated flows are merged, self-loops and values of zero or less are skipped, nodes are placed in columns by their longest path from a source, and cycles are tolerated.
 - TS and Rust draw both identically (conformance case `charts-gantt-sankey`); the PDF draws them as vectors. Designer: "gantt" and "sankey" in the chart type list with End and Target fields. Features `chart.gantt` and `chart.sankey` are implemented.
 
+## 0.5.27 — ESC/POS raster mode
+
+- `format: "escpos"` now prints what the 8-bit code page cannot: text in Bangla and other shaped scripts (drawn from the fonts registered with `addFont`), QR codes, barcodes, charts, shapes and PNG pictures are sent as `GS v 0` raster bitmaps at 203 dpi (grays are dithered). Plain text rows stay text, so ordinary receipts are unchanged and small. Without a registered font the Latin fallback (`?`) still applies. JPEG pictures are skipped.
+- `pos.raster: "off"` restores the text-only output. The TypeScript schema and JSON schema accept the new property.
+- Designer: "Print graphics and Bangla as bitmaps" in the receipt printer options.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

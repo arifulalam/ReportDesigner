@@ -107,7 +107,7 @@ fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<Host
         Format::Xlsx => crate::export_xlsx::render_xlsx(&result).map(Output::Xlsx),
         Format::Docx => crate::export_docx::render_docx(&result).map(Output::Docx),
         Format::Csv => crate::export_csv::render_csv(&result).map(Output::Csv),
-        Format::Escpos => crate::export_escpos::render_escpos(&result).map(Output::Escpos),
+        Format::Escpos => crate::export_escpos::render_escpos(&result, &fonts).map(Output::Escpos),
         Format::Options => unreachable!(),
     }
 }

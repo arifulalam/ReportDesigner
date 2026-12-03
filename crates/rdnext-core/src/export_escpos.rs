@@ -7,6 +7,8 @@
 //! become `Tk` and `Rs`). Pictures, charts, barcodes and Bangla or other complex scripts are not printed.
 use crate::draw::page_metrics;
 use crate::layout::LayoutResult;
+use crate::escpos_raster::{self as rs, Bitmap, DOTS_PER_PT};
+use crate::fonts::FontRegistry;
 use crate::scene::{build, Raw, Role, SText, Vis};
 
 /// printer dots per column (font A) and dots per point at 203 dpi
@@ -60,9 +62,15 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
     lines
 }
 
-enum Row<'a> { Rule(char), Texts(Vec<&'a SText>) }
+enum Row<'a> { Rule(char), Texts(Vec<&'a SText>), Raster }
 
-pub fn render_escpos(result: &LayoutResult) -> Result<Vec<u8>, String> {
+fn encodable(c: char) -> bool {
+    let mut v = Vec::new();
+    encode_char(c, &mut v);
+    c == '?' || v != b"?" || c.is_whitespace() || c.is_control() || cols_of(c) == 0 && (c as u32) < 0x370
+}
+
+pub fn render_escpos(result: &LayoutResult, fonts: &FontRegistry) -> Result<Vec<u8>, String> {
     let scene = build(result).map_err(|e| e.0)?;
     let m = page_metrics(&result.def);
     let pos = result.def.pos.clone().unwrap_or_default();
@@ -91,9 +99,11 @@ pub fn render_escpos(result: &LayoutResult) -> Result<Vec<u8>, String> {
             }
         }
         rows.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+        if pos.raster.as_deref() != Some("off") { rows = rasterize(page, rows, fonts, pi, last); }
         for (top, bottom, row) in rows { items.push((pi, top, bottom, row)); }
     }
 
+    let dots = (columns * 12).div_ceil(8) * 8;
     let mut out: Vec<u8> = vec![0x1b, b'@', 0x1b, b't', 19];
     if pos.drawer == Some(true) { out.extend_from_slice(&[0x1b, b'p', 0, 25, 250]); }
     let (mut prev_page, mut prev_bottom) = (usize::MAX, 0.0f64);
@@ -104,6 +114,24 @@ pub fn render_escpos(result: &LayoutResult) -> Result<Vec<u8>, String> {
         }
         (prev_page, prev_bottom) = (*pi, *bottom);
         match row {
+            Row::Raster => {
+                let page = &scene.pages[*pi];
+                let (x0, y0) = (m.margin_left, *top);
+                let mut bm = Bitmap::new(dots);
+                bm.ensure(((bottom - top) * DOTS_PER_PT).ceil() as usize + 48);
+                let inside = |a: f64, b: f64| b > *top - 0.01 && a < *bottom + 0.01;
+                for r in page.rects.iter().filter(|r| inside(r.y, r.y + r.h)) { rs::draw_rect(&mut bm, r, x0, y0); }
+                for s in page.polys.iter().filter(|s| s.pts.iter().any(|p| inside(p.1, p.1))) { rs::draw_poly(&mut bm, s, x0, y0); }
+                for l in page.lines.iter().filter(|l| inside(l.y1.min(l.y2), l.y1.max(l.y2))) { rs::draw_sline(&mut bm, l, x0, y0); }
+                for im in page.images.iter().filter(|i| inside(i.y, i.y + i.h)) { rs::draw_image(&mut bm, im, x0, y0); }
+                let mut height = ((bottom - top) * DOTS_PER_PT).ceil();
+                for t in page.texts.iter().filter(|t| t.vis == Vis::All && !t.text.is_empty() && inside(t.y, t.y + t.h) && rs::font_for(fonts, t).is_some()
+                    && !(t.role == Role::PageHeader && *pi > 0) && !(t.role == Role::PageFooter && *pi != last)) {
+                    height = height.max(rs::draw_text(&mut bm, fonts, t, x0, y0).ceil());
+                }
+                bm.truncate(height as usize);
+                bm.emit(&mut out);
+            }
             Row::Rule(c) => { out.extend(std::iter::repeat_n(*c as u8, columns)); out.push(b'\n'); }
             Row::Texts(texts) => {
                 let big = texts.iter().any(|t| t.size >= BIG_PT);
@@ -146,4 +174,48 @@ pub fn render_escpos(result: &LayoutResult) -> Result<Vec<u8>, String> {
     }
     if cut { out.extend_from_slice(&[0x1b, b'd', 3, 0x1d, b'V', 66, 0]); } else { out.extend_from_slice(&[0x1b, b'd', 3]); }
     Ok(out)
+}
+
+/// Replace the rows that need a bitmap (text the code page cannot show, dark shapes, QR codes, barcodes, pictures) and everything
+/// that overlaps them with one `Row::Raster` per cluster. Texts the registered fonts cannot draw stay ordinary rows.
+fn rasterize<'a>(page: &'a crate::scene::ScenePage, rows: Vec<(f64, f64, Row<'a>)>, fonts: &FontRegistry, pi: usize, last: usize) -> Vec<(f64, f64, Row<'a>)> {
+    let _ = (pi, last);
+    // (top, bottom, needs a bitmap, index into rows)
+    let mut els: Vec<(f64, f64, bool, Option<usize>)> = Vec::new();
+    for (i, (top, bottom, row)) in rows.iter().enumerate() {
+        let trigger = match row {
+            Row::Texts(ts) => !fonts.is_empty() && ts.iter().any(|t| t.text.chars().any(|c| !encodable(c)) && rs::font_for(fonts, t).is_some()),
+            _ => false,
+        };
+        els.push((*top, *bottom, trigger, Some(i)));
+    }
+    for r in &page.rects { if r.fill.as_deref().and_then(rs::paint_of).is_some() { els.push((r.y, r.y + r.h, true, None)); } }
+    for s in &page.polys {
+        let ys = s.pts.iter().map(|p| p.1);
+        let (lo, hi) = (ys.clone().fold(f64::INFINITY, f64::min), ys.fold(f64::NEG_INFINITY, f64::max));
+        if lo.is_finite() && (s.fill.as_deref().and_then(rs::paint_of).is_some() || s.stroke.is_some()) { els.push((lo, hi, true, None)); }
+    }
+    for im in &page.images { if im.png && rs::decode_png(&im.data).is_some() { els.push((im.y, im.y + im.h, true, None)); } }
+    els.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    // clusters of vertically overlapping elements
+    let mut clusters: Vec<(f64, f64, bool, Vec<usize>)> = Vec::new();
+    for (top, bottom, trigger, row) in els {
+        match clusters.last_mut() {
+            Some(c) if top < c.1 - 0.01 => { c.1 = c.1.max(bottom); c.2 |= trigger; if let Some(r) = row { c.3.push(r); } }
+            _ => clusters.push((top, bottom, trigger, row.into_iter().collect())),
+        }
+    }
+    let mut rows: Vec<Option<(f64, f64, Row<'a>)>> = rows.into_iter().map(Some).collect();
+    let mut out: Vec<(f64, f64, Row<'a>)> = Vec::new();
+    for (top, bottom, trigger, members) in clusters {
+        if !trigger { continue; }
+        for i in members {
+            let keep_text = match rows[i].as_ref().map(|r| &r.2) { Some(Row::Texts(ts)) => ts.iter().any(|t| rs::font_for(fonts, t).is_none()), _ => false };
+            if !keep_text { rows[i] = None; }
+        }
+        out.push((top, bottom, Row::Raster));
+    }
+    out.extend(rows.into_iter().flatten());
+    out.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap().then_with(|| matches!(b.2, Row::Raster).cmp(&matches!(a.2, Row::Raster))));
+    out
 }

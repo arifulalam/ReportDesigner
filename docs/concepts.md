@@ -102,9 +102,12 @@ device, or WebUSB / Web Serial in a browser). It works with Epson TM and the man
   inside the item's box; text wraps inside its box (numbers and dates are cut to it). A horizontal line at least 40 % of the width prints as a row of
   `-` (`=` when it is 2 pt or thicker). Bold and underline are kept, and a line whose text is 18 pt or larger prints in double width and height
   (so keep a line's items within half the columns). The page header prints once, the page footer once at the end, and pages run together as one receipt.
-- **Options** (`pos`): `cut` (default true) feeds and cuts after the last line; `drawer` (default false) opens the cash drawer first.
+- **Options** (`pos`): `cut` (default true) feeds and cuts after the last line; `drawer` (default false) opens the cash drawer first; `raster` (`"auto"` default, or `"off"`) controls bitmap printing.
 - **Characters**: code page 858 (Western European and the euro sign). `৳` prints as `Tk`, `₹` as `Rs`, and anything else the printer lacks as `?`.
-  Bangla and other complex scripts, pictures, charts and barcodes are not printed (a raster mode is planned).
+  Everything else is printed as a bitmap (`GS v 0`, 203 dpi, dithered grays): text with characters the code page lacks (Bangla, Arabic, Hindi and
+  other shaped scripts, using the fonts registered with `addFont`), QR codes, barcodes, charts, shapes and PNG pictures. Lines the code page can print
+  stay plain text; neighbouring graphics are grouped into one bitmap per band of rows. JPEG pictures are skipped. Set `"pos": { "raster": "off" }`
+  for text-only output (unprintable characters become `?`, graphics are left out), which is also the safest choice for very old printers.
 
 ## CSV export
 

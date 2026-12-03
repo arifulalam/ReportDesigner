@@ -331,6 +331,8 @@ pub struct PosDef {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub columns: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub cut: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub drawer: Option<bool>,
+    /// "auto" (default): text the code page cannot show (Bangla, ...), QR codes, barcodes, shapes and PNG pictures print as bitmaps; "off": text only
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub raster: Option<String>,
 }
 
 /// report-level locale, currency and time zone (see culture.rs)
