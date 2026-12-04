@@ -13,7 +13,7 @@ fn font_name(f: Option<&str>) -> String {
     match first.to_lowercase().as_str() { "" | "helvetica" | "sans-serif" | "arial" => "Arial".into(), "times" | "times-roman" | "serif" => "Times New Roman".into(), "courier" | "monospace" => "Courier New".into(), _ => first.to_string() }
 }
 
-struct Ids { id: u32, z: u32, media: Vec<(String, bool, std::sync::Arc<Vec<u8>>)> }
+struct Ids { id: u32, z: u32, media: Vec<(String, bool, std::sync::Arc<Vec<u8>>)>, links: Vec<String> }
 
 impl Ids {
     /// relationship index (1-based) of an embedded picture, de-duplicated by source
@@ -107,6 +107,11 @@ fn paragraph(page: &ScenePage, ids: &mut Ids, first: bool) -> String {
             if i > 0 { runs.push_str(&format!("<w:r><w:rPr>{rpr}</w:rPr><w:br/></w:r>")); }
             runs.push_str(&format!("<w:r><w:rPr>{rpr}</w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>", line.trim_end_matches('\r')));
         }
+        // external links become Word hyperlinks; a `#bookmark` link has no target in the Word export
+        if !t.link.is_empty() && !t.link.starts_with('#') {
+            ids.links.push(t.link.clone());
+            runs = format!("<w:hyperlink r:id=\"rIdL{}\">{runs}</w:hyperlink>", ids.links.len());
+        }
         let para = format!("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"{}\" w:lineRule=\"exact\"/><w:jc w:val=\"{jc}\"/></w:pPr>{runs}</w:p>", twips(t.size * 1.35));
         let fill = t.fill.as_deref().map(solid).unwrap_or_else(|| "<a:noFill/>".into());
         // non-wrapping fields get generous height so a long value never spills into a second visual line
@@ -118,7 +123,7 @@ fn paragraph(page: &ScenePage, ids: &mut Ids, first: bool) -> String {
 
 pub fn render_docx(result: &LayoutResult) -> Result<Vec<u8>, String> {
     let scene = build(result).map_err(|e| e.0)?;
-    let mut ids = Ids { id: 0, z: 0, media: Vec::new() };
+    let mut ids = Ids { id: 0, z: 0, media: Vec::new(), links: Vec::new() };
     let mut body = String::new();
     for (i, page) in scene.pages.iter().enumerate() { body.push_str(&paragraph(page, &mut ids, i == 0)); }
     if scene.pages.is_empty() { body.push_str("<w:p/>"); }
@@ -136,12 +141,15 @@ pub fn render_docx(result: &LayoutResult) -> Result<Vec<u8>, String> {
     z.add("_rels/.rels", b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/></Relationships>");
     z.add("docProps/core.xml", format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>{}</dc:title></cp:coreProperties>", xml_escape(&scene.title)).as_bytes());
     z.add("word/document.xml", doc.as_bytes());
-    if !ids.media.is_empty() {
+    if !ids.media.is_empty() || !ids.links.is_empty() {
         let mut rels = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
         for (i, (_, png, data)) in ids.media.iter().enumerate() {
             let name = format!("image{}.{}", i + 1, if *png { "png" } else { "jpeg" });
             rels.push_str(&format!("<Relationship Id=\"rId{}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/{name}\"/>", i + 1));
             z.add(&format!("word/media/{name}"), data.as_slice());
+        }
+        for (i, l) in ids.links.iter().enumerate() {
+            rels.push_str(&format!("<Relationship Id=\"rIdL{}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"{}\" TargetMode=\"External\"/>", i + 1, xml_escape(l)));
         }
         rels.push_str("</Relationships>");
         z.add("word/_rels/document.xml.rels", rels.as_bytes());

@@ -155,8 +155,8 @@ empty after filling in is skipped. Excel and Word output ignore bookmarks.
 Any item can carry `"link"`, a URL template filled from the row like text is: `"https://example.com/orders/{OrderId}"`, `"mailto:{Email}"`,
 `"tel:{Phone}"` (designer: *Hyperlink*). HTML wraps the item in an `<a href>`; PDF adds a clickable link rectangle over the item's box
 (`width` x `height`, default 100 wide and one text line high). A link that is empty after filling in (a missing field) is dropped. In the PDF the
-target is written as an ASCII URI, with spaces and non-ASCII characters as `%XX` (UTF-8). Excel and Word output carry the text but not
-the link yet; bookmarks and drill-through to other reports are planned.
+target is written as an ASCII URI, with spaces and non-ASCII characters as `%XX` (UTF-8). In Excel and Word, text items with an external link
+(and drill-through links) become clickable hyperlinks; `#bookmark` links stay plain text there because those formats have no matching target.
 
 ## Running totals
 

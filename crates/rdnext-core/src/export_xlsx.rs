@@ -30,7 +30,7 @@ fn excel_format(fmt: &str, date: bool) -> String { if date { fmt.to_lowercase() 
 
 fn serial(ms: f64) -> f64 { ms / 86_400_000.0 + 25_569.0 }
 
-struct Cell { col: usize, text: String, raw: Raw, style: usize, span_to: usize }
+struct Cell { col: usize, text: String, raw: Raw, style: usize, span_to: usize, link: String }
 
 pub fn render_xlsx(result: &LayoutResult) -> Result<Vec<u8>, String> {
     let scene = build(result).map_err(|e| e.0)?;
@@ -95,7 +95,7 @@ pub fn render_xlsx(result: &LayoutResult) -> Result<Vec<u8>, String> {
             let mut span_to = c;
             // only wrapping text needs a merged range; other text overflows into empty neighbours by itself, and merged cells would get in the way of sorting and filtering
             while t.wrap && span_to + 1 < col_x.len() && col_x[span_to + 1] < right - COL_TOL && !row.iter().any(|o| col_of(o.x) == span_to + 1) { span_to += 1; }
-            cells.push(Cell { col: c, text: t.text.clone(), raw: t.raw.clone(), style, span_to });
+            cells.push(Cell { col: c, text: t.text.clone(), raw: t.raw.clone(), style, span_to, link: if t.link.starts_with('#') { String::new() } else { t.link.clone() } });
         }
         cells.sort_by_key(|c| c.col);
         for c in &cells { if c.span_to > c.col { merges.push(format!("{}{}:{}{}", col_letters(c.col), ri + 1, col_letters(c.span_to), ri + 1)); } }
@@ -111,7 +111,7 @@ pub fn render_xlsx(result: &LayoutResult) -> Result<Vec<u8>, String> {
     }).collect();
 
     // ---- XML parts
-    let mut sheet = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+    let mut sheet = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">");
     sheet.push_str("<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>");
     let last_col = col_x.len().max(1) - 1;
     sheet.push_str(&format!("<dimension ref=\"A1:{}{}\"/>", col_letters(last_col), sheet_rows.len().max(1)));
@@ -142,6 +142,20 @@ pub fn render_xlsx(result: &LayoutResult) -> Result<Vec<u8>, String> {
         sheet.push_str(&format!("<mergeCells count=\"{}\">", merges.len()));
         for m in &merges { sheet.push_str(&format!("<mergeCell ref=\"{m}\"/>")); }
         sheet.push_str("</mergeCells>");
+    }
+    // external hyperlinks (relationship ids rIdL1, rIdL2, ...); internal #bookmark links have no target in a sheet
+    let mut link_rels = String::new();
+    {
+        let mut hl = String::new();
+        let mut n = 0;
+        for (ri, (_, cells)) in sheet_rows.iter().enumerate() {
+            for c in cells.iter().filter(|c| !c.link.is_empty()) {
+                n += 1;
+                hl.push_str(&format!("<hyperlink ref=\"{}{}\" r:id=\"rIdL{n}\"/>", col_letters(c.col), ri + 1));
+                link_rels.push_str(&format!("<Relationship Id=\"rIdL{n}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"{}\" TargetMode=\"External\"/>", xml_escape(&c.link)));
+            }
+        }
+        if n > 0 { sheet.push_str(&format!("<hyperlinks>{hl}</hyperlinks>")); }
     }
     let landscape = scene.width > scene.height;
     sheet.push_str(&format!("<pageMargins left=\"0.5\" right=\"0.5\" top=\"0.6\" bottom=\"0.6\" header=\"0.3\" footer=\"0.3\"/><pageSetup orientation=\"{}\" fitToWidth=\"1\" fitToHeight=\"0\"/></worksheet>", if landscape { "landscape" } else { "portrait" }));
@@ -192,5 +206,8 @@ pub fn render_xlsx(result: &LayoutResult) -> Result<Vec<u8>, String> {
     z.add("xl/_rels/workbook.xml.rels", b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>");
     z.add("xl/styles.xml", styles.as_bytes());
     z.add("xl/worksheets/sheet1.xml", sheet.as_bytes());
+    if !link_rels.is_empty() {
+        z.add("xl/worksheets/_rels/sheet1.xml.rels", format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">{link_rels}</Relationships>").as_bytes());
+    }
     Ok(z.finish())
 }

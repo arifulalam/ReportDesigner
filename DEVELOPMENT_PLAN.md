@@ -301,6 +301,7 @@ Still open:
 - [x] Step 66 — Dynamic parameters (query-backed and cascading value lists, `format: "options"`)
 - [x] Step 67 — Template gallery (`templates/`: invoice, receipt, payslip, certificate, ID card) and designer Templates menu
 - [x] Step 68 — Gantt and Sankey charts (`endExpression`, `targetField`)
+- [x] Step 70 — Hyperlinks (`link`, `drill`) in Excel and Word exports
 - [x] Step 69 — ESC/POS raster mode: Bangla text, QR/barcodes, charts and PNG pictures as `GS v 0` bitmaps (`pos.raster`)
 - [x] Step 61 — Page variants: first/even headers and footers, mirrored margins
 - [x] Step 60 — Scatter and histogram charts; exact JSON float parsing in Rust

@@ -216,3 +216,36 @@ fn the_sample_receipt_renders() {
     assert!(text.contains("TOTAL") && text.contains("600.50"), "{text:?}");
     assert_eq!(text.matches("Item").count(), 1, "page header once: {text:?}");
 }
+
+const LINKS: &str = r##"{"report":{"version":"1.0","name":"L","dataSource":"d","dataSources":[{"name":"d","type":"memory"}],
+ "sections":{"details":{"height":18,"items":[
+  {"type":"field","x":0,"y":0,"width":120,"height":14,"value":"{Name}","link":"https://example.com/p?name={Name}&x=1"},
+  {"type":"text","x":150,"y":0,"width":80,"height":14,"text":"Open","drill":{"report":"detail.json","parameters":{"id":"{Id}"}}},
+  {"type":"text","x":260,"y":0,"width":80,"height":14,"text":"Top","link":"#top"},
+  {"type":"text","x":360,"y":0,"width":80,"height":14,"text":"Evil","link":"javascript:alert(1)"}]}}},
+ "data":{"d":[{"Name":"Tea","Id":7},{"Name":"Cake","Id":8}]},"format":"FORMAT"}"##;
+
+fn make_links(fmt: &str) -> HashMap<String, Vec<u8>> {
+    match render(&LINKS.replace("FORMAT", fmt), Arc::new(FontRegistry::new())).expect("render") { Output::Xlsx(b) | Output::Docx(b) => unzip(&b), _ => panic!("wrong output kind") }
+}
+fn text(f: &HashMap<String, Vec<u8>>, k: &str) -> String { String::from_utf8(f[k].clone()).unwrap() }
+
+#[test]
+fn excel_cells_carry_external_hyperlinks_only() {
+    let f = make_links("xlsx");
+    let (sheet, rels) = (text(&f, "xl/worksheets/sheet1.xml"), text(&f, "xl/worksheets/_rels/sheet1.xml.rels"));
+    assert_eq!(sheet.matches("<hyperlink ").count(), 4, "two rows x (link + drill); #top and javascript: are left out");
+    assert!(sheet.contains("xmlns:r="));
+    assert!(rels.contains("TargetMode=\"External\"") && rels.contains("https://example.com/p?name=Tea&amp;x=1"));
+    assert!(rels.contains("report=detail.json&amp;id=7") && !rels.contains("javascript"));
+    well_formed(&f);
+}
+
+#[test]
+fn word_text_becomes_hyperlinks_with_relationships() {
+    let f = make_links("docx");
+    let (doc, rels) = (text(&f, "word/document.xml"), text(&f, "word/_rels/document.xml.rels"));
+    assert_eq!(doc.matches("<w:hyperlink ").count(), 4);
+    assert!(rels.contains("https://example.com/p?name=Cake&amp;x=1") && rels.contains("report=detail.json&amp;id=8") && !rels.contains("javascript"));
+    well_formed(&f);
+}

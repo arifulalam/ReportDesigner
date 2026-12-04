@@ -367,6 +367,10 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - `pos.raster: "off"` restores the text-only output. The TypeScript schema and JSON schema accept the new property.
 - Designer: "Print graphics and Bangla as bitmaps" in the receipt printer options.
 
+## 0.5.28 — Hyperlinks in Excel and Word
+
+- Excel (`<hyperlinks>`) and Word (`w:hyperlink`) exports now carry the item `link` and `drill` targets of text and field items as clickable links, with the same allowlist as HTML and PDF (`javascript:` and similar are dropped). `#bookmark` links stay plain text in these formats.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

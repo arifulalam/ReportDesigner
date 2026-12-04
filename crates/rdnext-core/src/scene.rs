@@ -35,6 +35,8 @@ pub struct SText {
     pub vis: Vis,
     /// degrees clockwise about the box centre (Word only)
     pub rot: f64,
+    /// target of the item's `link` / `drill` (empty = none); internal `#bookmark` links included
+    pub link: String,
 }
 #[derive(Clone, Debug)]
 pub struct SRect { pub x: f64, pub y: f64, pub w: f64, pub h: f64, pub fill: Option<String>, pub stroke: Option<String>, pub stroke_w: f64 }
@@ -111,7 +113,7 @@ impl Walk {
                     let rad = rot * std::f64::consts::PI / 180.0;
                     let (cx, cy) = (ex + vx * rad.cos() - vy * rad.sin(), ey + vx * rad.sin() + vy * rad.cos());
                     self.page.texts.push(SText { x: cx - w / 2.0, y: cy - h / 2.0, w, h, text, raw: Raw::Str, format: None, size, bold, italic: false, underline: false,
-                        color: Some(color), fill: None, family: None, align, wrap: false, bordered: false, role, band: bid, vis: Vis::DocOnly, rot });
+                        color: Some(color), fill: None, family: None, align, wrap: false, bordered: false, role, band: bid, vis: Vis::DocOnly, rot, link: String::new() });
                 }
             }
         }
@@ -120,7 +122,7 @@ impl Walk {
     #[allow(clippy::too_many_arguments)]
     fn note_vis(&mut self, label: &str, x: f64, y: f64, h: f64, band: usize, role: Role, vis: Vis) {
         self.page.texts.push(SText { x: x + 4.0, y: y + h / 2.0 - 4.0, w: 200.0, h: 10.0, text: label.into(), raw: Raw::Str, format: None, size: 7.0, bold: false, italic: false, underline: false,
-            color: Some("737373".into()), fill: None, family: None, align: 'l', wrap: false, bordered: false, role, band, vis, rot: 0.0 });
+            color: Some("737373".into()), fill: None, family: None, align: 'l', wrap: false, bordered: false, role, band, vis, rot: 0.0, link: String::new() });
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -154,7 +156,7 @@ impl Walk {
                     size, bold: font_is_bold(stp), italic: stp.and_then(|s| s.font_style.as_deref()) == Some("italic"),
                     underline: stp.and_then(|s| s.text_decoration.as_deref()).is_some_and(|d| d.contains("underline")),
                     color: hex6(stp.and_then(|s| s.color.as_deref())), fill: hex6(stp.and_then(|s| s.background_color.as_deref()).filter(|c| !c.is_empty())),
-                    family: stp.and_then(|s| s.font_family.clone()), align, wrap: is_text, bordered, role, band: bid, vis: Vis::All, rot: 0.0,
+                    family: stp.and_then(|s| s.font_family.clone()), align, wrap: is_text, bordered, role, band: bid, vis: Vis::All, rot: 0.0, link: crate::expression::item_link(base, ctx)?,
                 });
             }
             Item::Line { direction, .. } => {
@@ -195,7 +197,7 @@ impl Walk {
                         let raw = match c.num { Some(v) => Raw::Num(v), None => Raw::Str };
                         self.page.texts.push(SText { x: x + pad, y: y + (rh - size * 1.35) / 2.0, w: cw - 2.0 * pad, h: size * 1.35, text: c.text.clone(), raw, format: None, size,
                             bold: matches!(c.font, crate::pdf::PdfFont::HelveticaBold), italic: false, underline: false, color: None, fill: None, family: None,
-                            align: if c.right { 'r' } else { 'l' }, wrap: false, bordered: true, role, band: bid, vis: Vis::All, rot: 0.0 });
+                            align: if c.right { 'r' } else { 'l' }, wrap: false, bordered: true, role, band: bid, vis: Vis::All, rot: 0.0, link: String::new() });
                         x += cw;
                     }
                 }
@@ -247,7 +249,7 @@ impl Walk {
                 let ih = base.height.unwrap_or(24.0);
                 for (rx, rw) in barcode::rects(&s, ix, iw).map_err(EvalError)? { self.page.rects.push(SRect { x: rx, y: iy, w: rw, h: ih, fill: Some("000000".into()), stroke: None, stroke_w: 0.0 }); }
                 self.page.texts.push(SText { x: ix, y: iy + ih + 1.0, w: iw, h: 8.0, text: s, raw: Raw::Str, format: None, size: 6.0, bold: false, italic: false, underline: false,
-                    color: Some("333333".into()), fill: None, family: None, align: 'c', wrap: false, bordered: false, role, band: bid, vis: Vis::All, rot: 0.0 });
+                    color: Some("333333".into()), fill: None, family: None, align: 'c', wrap: false, bordered: false, role, band: bid, vis: Vis::All, rot: 0.0, link: String::new() });
             }
             Item::Qrcode(b) => {
                 let ih = base.height.unwrap_or(30.0);
