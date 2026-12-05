@@ -442,7 +442,7 @@
     "text.complex-scripts": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Embedded fonts, complex-script shaping, RTL and bidi"
     },
     "import.rpt": {
@@ -496,7 +496,7 @@
     "export.label-printers": {
       "tier": "pro",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "ZPL/EPL label printer output"
     },
     "viewer.winforms": {
@@ -526,13 +526,13 @@
     "designer.field-explorer": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Field explorer, report explorer, property grid"
     },
     "designer.undo-redo": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Undo/redo, copy-paste across reports, format painter"
     },
     "designer.wizards": {
@@ -544,7 +544,7 @@
     "designer.validation": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
+      "status": "implemented",
       "description": "Report validation and linting"
     },
     "designer.debugger": {

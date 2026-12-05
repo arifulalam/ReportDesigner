@@ -49,6 +49,10 @@ namespace ReportDesigner
         public byte[] RenderDocx(ReportRequest request) => RenderDocx(request.ToJson());
         /// <summary>ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged).</summary>
         public byte[] RenderEscpos(ReportRequest request) => RenderEscpos(request.ToJson());
+        /// <summary>Zebra ZPL II bytes for a label printer (one ^XA...^XZ block per page).</summary>
+        public byte[] RenderZpl(ReportRequest request) => RenderZpl(request.ToJson());
+        /// <summary>Eltron/Zebra EPL2 bytes for a label printer (one N...P1 block per page).</summary>
+        public byte[] RenderEpl(ReportRequest request) => RenderEpl(request.ToJson());
         /// <summary>CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601).</summary>
         public string RenderCsv(ReportRequest request) => RenderCsv(request.ToJson());
 
@@ -58,6 +62,8 @@ namespace ReportDesigner
         public byte[] RenderXlsx(string requestJson) => Render(requestJson, 2);
         public byte[] RenderDocx(string requestJson) => Render(requestJson, 3);
         public byte[] RenderEscpos(string requestJson) => Render(requestJson, 5);
+        public byte[] RenderZpl(string requestJson) => Render(requestJson, 7);
+        public byte[] RenderEpl(string requestJson) => Render(requestJson, 8);
         /// <summary>The value list of a query-backed or cascading parameter as JSON (<c>[{"label":..,"value":..}]</c>); the request names it in <c>"parameter"</c> and <c>"parameters"</c> holds the values chosen so far.</summary>
         public string ParameterOptions(string requestJson) => Encoding.UTF8.GetString(Render(requestJson, 6));
         public string RenderCsv(string requestJson) => Encoding.UTF8.GetString(Render(requestJson, 4));

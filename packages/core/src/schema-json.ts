@@ -78,6 +78,7 @@ export const REPORT_SCHEMA_V1 = {
     },
     filter: { type: 'string' },
     pos: { type: 'object', additionalProperties: false, properties: { columns: { type: 'integer', minimum: 16, maximum: 96 }, cut: { type: 'boolean' }, drawer: { type: 'boolean' }, raster: { enum: ['auto', 'off'] } } },
+    label: { type: 'object', additionalProperties: false, properties: { dpi: { type: 'integer', minimum: 72, maximum: 600 } } },
     culture: { type: 'object', additionalProperties: false, properties: { locale: { type: 'string' }, currency: { type: 'string' }, timeZone: { type: 'string' } } },
     styles: { type: 'object', additionalProperties: { $ref: '#/$defs/style' } },
     scripts: {

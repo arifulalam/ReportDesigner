@@ -92,6 +92,10 @@ export class ReportEngine {
   renderDocx(request) { return this.#render(request, 3); }
   /** @returns {Buffer} ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged) */
   renderEscpos(request) { return this.#render(request, 5); }
+  /** @returns {Buffer} Zebra ZPL II bytes for a label printer */
+  renderZpl(request) { return this.#render(request, 7); }
+  /** @returns {Buffer} Eltron/Zebra EPL2 bytes for a label printer */
+  renderEpl(request) { return this.#render(request, 8); }
   /**
    * The value list of a query-backed or cascading parameter (`dynamicValues` in the report).
    * @param {object} request  the usual request; `parameters` holds the values chosen so far (the parents of a cascade)

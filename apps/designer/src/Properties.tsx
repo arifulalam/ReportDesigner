@@ -268,6 +268,10 @@ function ReportProps({ s, dispatch, fields }: P) {
         <Row label="Open cash drawer"><Check testid="r-pos-drawer" value={def.pos?.drawer ?? false} onChange={(v) => rset({ pos: posWith(def, { drawer: v || undefined }) }, 'pos-drawer')} /></Row>
         <Row label="Print graphics and Bangla as bitmaps"><Check testid="r-pos-raster" value={def.pos?.raster !== 'off'} onChange={(v) => rset({ pos: posWith(def, { raster: v ? undefined : 'off' }) }, 'pos-raster')} /></Row>
       </Section>
+      <Section title="Label printer (ZPL/EPL)">
+        <Row label="Printer DPI"><Pick testid="r-label-dpi" value={String(def.label?.dpi ?? 203)} options={['203', '300']}
+          onChange={(v) => rset({ label: Number(v) === 203 ? undefined : { dpi: Number(v) } }, 'label-dpi')} /></Row>
+      </Section>
       <Section title="Page">
         <Row label="Size"><Pick testid="p-pagesize" value={ps.size ?? 'A4'} options={['A4', 'A3', 'Letter', 'Legal']} onChange={(v) => pset({ size: v }, 'size')} /></Row>
         <Row label="Orientation"><Pick testid="p-orient" value={ps.orientation ?? 'portrait'} options={['portrait', 'landscape']} onChange={(v) => pset({ orientation: v }, 'or')} /></Row>

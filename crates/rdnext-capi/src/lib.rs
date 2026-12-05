@@ -67,7 +67,7 @@ unsafe fn guard(out: *mut RdBuffer, f: impl FnOnce() -> Result<Vec<u8>, (c_int, 
         let e = e.as_ref().ok_or((BAD_ARG, "engine is null".to_string()))?;
         let req = cstr(request).ok_or((BAD_ARG, "request is null or not UTF-8".to_string()))?;
         let mut v: serde_json::Value = serde_json::from_str(req).map_err(|er| (ERR, format!("bad request: {er}")))?;
-        v["format"] = serde_json::Value::String(match format { 0 => "html", 1 => "pdf", 2 => "xlsx", 3 => "docx", 4 => "csv", 5 => "escpos", 6 => "options", _ => return Err((BAD_ARG, format!("unknown format {format}"))) }.into());
+        v["format"] = serde_json::Value::String(match format { 0 => "html", 1 => "pdf", 2 => "xlsx", 3 => "docx", 4 => "csv", 5 => "escpos", 6 => "options", 7 => "zpl", 8 => "epl", _ => return Err((BAD_ARG, format!("unknown format {format}"))) }.into());
         let req = v.to_string();
         let host = |ds: &rdnext_core::schema::DataSourceDef, params: &indexmap::IndexMap<String, rdnext_core::Value>| -> Result<Vec<serde_json::Value>, String> {
             let cb = cb.ok_or_else(|| format!("data source '{}' needs a host data callback", ds.name))?;
@@ -81,7 +81,7 @@ unsafe fn guard(out: *mut RdBuffer, f: impl FnOnce() -> Result<Vec<u8>, (c_int, 
         let host_opt: Option<api::HostData> = if cb.is_some() { Some(&host) } else { None };
         match api::render_with(&req, e.fonts.clone(), host_opt) {
             Ok(Output::Html(h) | Output::Csv(h) | Output::Json(h)) => Ok(h.into_bytes()),
-            Ok(Output::Pdf(b) | Output::Xlsx(b) | Output::Docx(b) | Output::Escpos(b)) => Ok(b),
+            Ok(Output::Pdf(b) | Output::Xlsx(b) | Output::Docx(b) | Output::Escpos(b) | Output::Zpl(b) | Output::Epl(b)) => Ok(b),
             Err(m) => Err((ERR, m)),
         }
     })

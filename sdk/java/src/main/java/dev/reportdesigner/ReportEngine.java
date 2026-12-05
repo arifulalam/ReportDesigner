@@ -35,6 +35,8 @@ public final class ReportEngine implements AutoCloseable {
     public static final int FORMAT_CSV = 4;
     public static final int FORMAT_ESCPOS = 5;
     public static final int FORMAT_OPTIONS = 6;
+    public static final int FORMAT_ZPL = 7;
+    public static final int FORMAT_EPL = 8;
 
     // held in a field for the engine's whole life: JNA callbacks must not be garbage collected while native code may call them
     private final Rd.DataCallback callback;
@@ -80,6 +82,12 @@ public final class ReportEngine implements AutoCloseable {
 
     /** ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged). */
     public byte[] renderEscpos(String requestJson) { return render(requestJson, FORMAT_ESCPOS); }
+
+    /** Zebra ZPL II bytes for a label printer (one ^XA...^XZ block per page). */
+    public byte[] renderZpl(String requestJson) { return render(requestJson, FORMAT_ZPL); }
+
+    /** Eltron/Zebra EPL2 bytes for a label printer (one N...P1 block per page). */
+    public byte[] renderEpl(String requestJson) { return render(requestJson, FORMAT_EPL); }
 
     /** The value list of a query-backed or cascading parameter as JSON ({@code [{"label":..,"value":..}]}); the request names it in {@code "parameter"} and {@code "parameters"} holds the values chosen so far. */
     public String parameterOptions(String requestJson) { return new String(render(requestJson, FORMAT_OPTIONS), StandardCharsets.UTF_8); }

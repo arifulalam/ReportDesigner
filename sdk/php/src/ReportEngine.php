@@ -123,6 +123,18 @@ H;
         return $this->render($request, 5);
     }
 
+    /** @param string|array $request  @return string Zebra ZPL II bytes for a label printer (one ^XA...^XZ block per page) */
+    public function renderZpl($request): string
+    {
+        return $this->render($request, 7);
+    }
+
+    /** @param string|array $request  @return string Eltron/Zebra EPL2 bytes for a label printer (one N...P1 block per page) */
+    public function renderEpl($request): string
+    {
+        return $this->render($request, 8);
+    }
+
     /** The value list of a query-backed or cascading parameter; `parameters` in the request holds the values chosen so far. @param string|array $request  @return array<int, array{label: string, value: mixed}> */
     public function parameterOptions($request, string $parameter): array
     {

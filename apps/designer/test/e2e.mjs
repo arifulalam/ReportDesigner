@@ -249,6 +249,18 @@ try {
     await page.getByTestId('side-props').click();
   });
 
+  await t('label printer DPI is stored and cleared at the default', async () => {
+    await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
+    await page.getByTestId('r-label-dpi').selectOption('300');
+    await page.getByTestId('side-json').click();
+    assert.ok((await page.getByTestId('json-text').inputValue()).includes('"dpi": 300'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('r-label-dpi').selectOption('203');
+    await page.getByTestId('side-json').click();
+    assert.ok(!(await page.getByTestId('json-text').inputValue()).includes('"dpi"'));
+    await page.getByTestId('side-props').click();
+  });
+
   await t('adding a group adds group sections', async () => {
     await page.keyboard.press('Escape'); await page.locator('.canvas-scroll').click({ position: { x: 5, y: 5 } });
     await page.getByTestId('props-report').waitFor();

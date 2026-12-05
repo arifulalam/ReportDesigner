@@ -326,6 +326,12 @@ pub struct Scripts {
 }
 
 /// thermal-printer output (`format: "escpos"`): characters per line (default from the page width), cut after the last line (default true), open the cash drawer first
+/// label-printer output (`format: "zpl"` or `"epl"`): dots per inch the printer is set to (default 203)
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct LabelDef {
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub dpi: Option<u32>,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct PosDef {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub columns: Option<u32>,
@@ -360,6 +366,7 @@ pub struct ReportDef {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub filter: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub culture: Option<CultureDef>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub pos: Option<PosDef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub label: Option<LabelDef>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub styles: Option<IndexMap<String, Style>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub scripts: Option<Scripts>,
 }

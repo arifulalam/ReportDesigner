@@ -109,6 +109,15 @@ device, or WebUSB / Web Serial in a browser). It works with Epson TM and the man
   stay plain text; neighbouring graphics are grouped into one bitmap per band of rows. JPEG pictures are skipped. Set `"pos": { "raster": "off" }`
   for text-only output (unprintable characters become `?`, graphics are left out), which is also the safest choice for very old printers.
 
+## Label printers (`format: "zpl"` / `"epl"`)
+
+`format: "zpl"` renders Zebra ZPL II for label printers; `format: "epl"` renders the older Eltron/Zebra EPL2 dialect. Each report page becomes
+one label: the whole page is rasterized at the printer's resolution (so every item — text in any script the registered fonts can shape, shapes,
+QR codes, barcodes, charts and PNG pictures — prints pixel for pixel like the PDF), wrapped in `^XA`...`^XZ` (ZPL) or `N`...`P1` (EPL). The
+page's size in points becomes the label size in dots. `"label": { "dpi": 300 }` matches a printer set to 300 dpi; the default is 203, the
+resolution of most desktop label printers. ZPL sends the raster as a `^GFA` ASCII-hex graphic field; EPL sends it as a binary `GW` graphic.
+JPEG pictures are skipped, as with ESC/POS.
+
 ## CSV export
 
 `"format": "csv"` (Node `renderCsv`, Python `render_csv`, Java `renderCsv`, .NET `RenderCsv`, PHP `renderCsv`, Rust `render_csv`, WASM `renderCsv`)

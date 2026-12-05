@@ -139,6 +139,14 @@ class ReportEngine:
         """ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged)."""
         return self._render(report, 5, options)
 
+    def render_zpl(self, report: Union[str, Mapping[str, Any]], **options: Any) -> bytes:
+        """Zebra ZPL II bytes for a label printer (one ^XA...^XZ block per page)."""
+        return self._render(report, 7, options)
+
+    def render_epl(self, report: Union[str, Mapping[str, Any]], **options: Any) -> bytes:
+        """Eltron/Zebra EPL2 bytes for a label printer (one N...P1 block per page)."""
+        return self._render(report, 8, options)
+
     def parameter_options(self, report: Union[str, Mapping[str, Any]], parameter: str, **options: Any) -> List[Dict[str, Any]]:
         """The value list of a query-backed or cascading parameter; `parameters=` holds the values chosen so far."""
         return json.loads(self._render(report, 6, {**options, "parameter": parameter}).decode("utf-8"))
@@ -152,9 +160,9 @@ class ReportEngine:
         `fmt` is "html" or "csv" (str), or "pdf", "xlsx", "docx", "escpos" (bytes)."""
         req = dict(request)
         report = req.pop("report")
-        if fmt not in ("html", "pdf", "xlsx", "docx", "csv", "escpos"):
+        if fmt not in ("html", "pdf", "xlsx", "docx", "csv", "escpos", "zpl", "epl"):
             raise ValueError(f"unknown format {fmt!r}")
-        return {"html": self.render_html, "pdf": self.render_pdf, "xlsx": self.render_xlsx, "docx": self.render_docx, "csv": self.render_csv, "escpos": self.render_escpos}[fmt](report, **req)
+        return {"html": self.render_html, "pdf": self.render_pdf, "xlsx": self.render_xlsx, "docx": self.render_docx, "csv": self.render_csv, "escpos": self.render_escpos, "zpl": self.render_zpl, "epl": self.render_epl}[fmt](report, **req)
 
     def close(self) -> None:
         h, self._h = self._h, None

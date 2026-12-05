@@ -9,6 +9,7 @@ pub mod dates;
 pub mod draw;
 pub mod export_csv;
 pub mod escpos_raster;
+pub mod export_label;
 pub mod export_escpos;
 pub mod export_docx;
 pub mod export_xlsx;

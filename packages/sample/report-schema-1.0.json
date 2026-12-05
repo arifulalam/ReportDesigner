@@ -197,6 +197,17 @@
         }
       }
     },
+    "label": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dpi": {
+          "type": "integer",
+          "minimum": 72,
+          "maximum": 600
+        }
+      }
+    },
     "culture": {
       "type": "object",
       "additionalProperties": false,

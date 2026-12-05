@@ -371,6 +371,16 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 
 - Excel (`<hyperlinks>`) and Word (`w:hyperlink`) exports now carry the item `link` and `drill` targets of text and field items as clickable links, with the same allowlist as HTML and PDF (`javascript:` and similar are dropped). `#bookmark` links stay plain text in these formats.
 
+## 0.5.29 — Label printer output (ZPL/EPL)
+
+- `format: "zpl"` (Zebra ZPL II) and `format: "epl"` (Eltron/Zebra EPL2) render each report page as one printer label: the page is
+  rasterized at the printer's resolution (`"label": { "dpi": 300 }`, default 203) so text in any shaped script, shapes, QR codes,
+  barcodes, charts and PNG pictures all print like the PDF. Rust-only, Pro tier (`export.label-printers`); native format codes 7 and 8,
+  and `renderZpl`/`renderEpl` (or `render_zpl`/`render_epl`) in every SDK.
+- Designer: "Printer DPI" in a new "Label printer (ZPL/EPL)" section.
+- Feature manifest: `designer.undo-redo`, `designer.field-explorer`, `designer.validation` and `text.complex-scripts` were already
+  built in earlier steps and are now marked implemented.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

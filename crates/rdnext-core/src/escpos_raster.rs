@@ -34,16 +34,22 @@ impl Bitmap {
         while y < self.h {
             let rows = (self.h - y).min(128);
             out.extend_from_slice(&[0x1d, b'v', b'0', 0, (bytes & 255) as u8, (bytes >> 8) as u8, (rows & 255) as u8, (rows >> 8) as u8]);
-            for r in y..y + rows {
-                for b in 0..bytes {
-                    let mut v = 0u8;
-                    for k in 0..8 { let x = b * 8 + k; if x < self.w && self.px[r * self.w + x] != 0 { v |= 0x80 >> k; } }
-                    out.push(v);
-                }
-            }
+            self.emit_rows_range(out, y, y + rows);
             y += rows;
         }
     }
+    fn emit_rows_range(&self, out: &mut Vec<u8>, y0: usize, y1: usize) {
+        let bytes = self.w.div_ceil(8);
+        for r in y0..y1 {
+            for b in 0..bytes {
+                let mut v = 0u8;
+                for k in 0..8 { let x = b * 8 + k; if x < self.w && self.px[r * self.w + x] != 0 { v |= 0x80 >> k; } }
+                out.push(v);
+            }
+        }
+    }
+    /// the packed 1-bpp rows with no header, MSB first, rows padded to a byte boundary (for label printers' own graphic commands)
+    pub fn emit_rows(&self, out: &mut Vec<u8>) { self.emit_rows_range(out, 0, self.h); }
 }
 
 pub fn luminance(hex: &str) -> f64 {

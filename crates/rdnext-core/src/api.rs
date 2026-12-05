@@ -48,10 +48,10 @@ struct Request {
 #[serde(rename_all = "camelCase")]
 pub struct Limits { max_rows: Option<usize> }
 
-pub enum Output { Html(String), Pdf(Vec<u8>), Xlsx(Vec<u8>), Docx(Vec<u8>), Csv(String), Escpos(Vec<u8>), Json(String) }
+pub enum Output { Html(String), Pdf(Vec<u8>), Xlsx(Vec<u8>), Docx(Vec<u8>), Csv(String), Escpos(Vec<u8>), Zpl(Vec<u8>), Epl(Vec<u8>), Json(String) }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Format { Html, Pdf, Xlsx, Docx, Csv, Escpos, Options }
+enum Format { Html, Pdf, Xlsx, Docx, Csv, Escpos, Zpl, Epl, Options }
 
 fn parse(req: &str) -> Result<Request, String> { serde_json::from_str(req).map_err(|e| format!("bad request: {e}")) }
 
@@ -108,6 +108,8 @@ fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<Host
         Format::Docx => crate::export_docx::render_docx(&result).map(Output::Docx),
         Format::Csv => crate::export_csv::render_csv(&result).map(Output::Csv),
         Format::Escpos => crate::export_escpos::render_escpos(&result, &fonts).map(Output::Escpos),
+        Format::Zpl => crate::export_label::render_zpl(&result, &fonts).map(Output::Zpl),
+        Format::Epl => crate::export_label::render_epl(&result, &fonts).map(Output::Epl),
         Format::Options => unreachable!(),
     }
 }
@@ -119,7 +121,7 @@ pub fn render(req_json: &str, fonts: Arc<FontRegistry>) -> Result<Output, String
 pub fn render_with(req_json: &str, fonts: Arc<FontRegistry>, host: Option<HostData>) -> Result<Output, String> {
     let v: serde_json::Value = serde_json::from_str(req_json).map_err(|e| format!("bad request: {e}"))?;
     let format = match v.get("format").and_then(|f| f.as_str()) {
-        None | Some("html") => Format::Html, Some("pdf") => Format::Pdf, Some("xlsx") => Format::Xlsx, Some("docx") => Format::Docx, Some("csv") => Format::Csv, Some("escpos") => Format::Escpos, Some("options") => Format::Options,
+        None | Some("html") => Format::Html, Some("pdf") => Format::Pdf, Some("xlsx") => Format::Xlsx, Some("docx") => Format::Docx, Some("csv") => Format::Csv, Some("escpos") => Format::Escpos, Some("zpl") => Format::Zpl, Some("epl") => Format::Epl, Some("options") => Format::Options,
         Some(o) => return Err(format!("bad request: unknown format '{o}'")),
     };
     run(parse(req_json)?, format, fonts, host)

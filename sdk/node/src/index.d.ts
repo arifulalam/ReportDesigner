@@ -24,6 +24,10 @@ export class ReportEngine {
   renderDocx(request: ReportRequest): Buffer;
   /** ESC/POS bytes for a thermal receipt printer (code page 858; send them to the printer unchanged) */
   renderEscpos(request: ReportRequest): Buffer;
+  /** Zebra ZPL II bytes for a label printer (one `^XA`...`^XZ` block per page) */
+  renderZpl(request: ReportRequest): Buffer;
+  /** Eltron/Zebra EPL2 bytes for a label printer (one `N`...`P1` block per page) */
+  renderEpl(request: ReportRequest): Buffer;
   /** The value list of a query-backed or cascading parameter; `request.parameters` holds the values chosen so far */
   parameterOptions(request: ReportRequest, parameter: string): { label: string; value: unknown }[];
   /** CSV text (UTF-8, starts with a byte-order mark; numbers raw, dates ISO-8601) */

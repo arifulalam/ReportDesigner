@@ -301,6 +301,8 @@ export interface ReportDef {
   /** locale-aware numbers/dates, currency and time zone (see docs/concepts.md); absent = plain, locale-free output */
   /** thermal receipt output (format "escpos"): characters per line (default from the page width), cut after the last line (default true), open the cash drawer first, raster "off" keeps the output text-only (default: Bangla and other scripts, QR codes, barcodes, pictures and charts print as bitmaps, Rust engine) */
   pos?: { columns?: number; cut?: boolean; drawer?: boolean; raster?: 'auto' | 'off' };
+  /** label printer output (format "zpl"/"epl"): dots per inch the printer is set to (default 203) */
+  label?: { dpi?: number };
   culture?: { locale?: string; currency?: string; timeZone?: string };
   filter?: string;
 

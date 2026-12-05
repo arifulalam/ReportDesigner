@@ -59,6 +59,20 @@ impl Engine {
         match api::render(&req, self.fonts.clone()) { Ok(Output::Escpos(b)) => Ok(b), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
     }
 
+    /// Render a request document to Zebra ZPL II bytes for a label printer.
+    #[wasm_bindgen(js_name = renderZpl)]
+    pub fn render_zpl(&self, request: &str) -> Result<Vec<u8>, JsError> {
+        let req = with_format(request, "zpl")?;
+        match api::render(&req, self.fonts.clone()) { Ok(Output::Zpl(b)) => Ok(b), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
+    }
+
+    /// Render a request document to Eltron/Zebra EPL2 bytes for a label printer.
+    #[wasm_bindgen(js_name = renderEpl)]
+    pub fn render_epl(&self, request: &str) -> Result<Vec<u8>, JsError> {
+        let req = with_format(request, "epl")?;
+        match api::render(&req, self.fonts.clone()) { Ok(Output::Epl(b)) => Ok(b), Ok(_) => Err(JsError::new("unexpected output")), Err(e) => Err(JsError::new(&e)) }
+    }
+
     /// The value list of a query-backed or cascading parameter as JSON text; the request names it in `parameter`.
     #[wasm_bindgen(js_name = parameterOptions)]
     pub fn parameter_options(&self, request: &str) -> Result<String, JsError> {
