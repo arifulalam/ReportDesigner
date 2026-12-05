@@ -17,7 +17,8 @@ const REQ: &str = r##"{"report":{"version":"1.0","name":"L","dataSource":"d","da
  "sections":{"reportHeader":{"height":100,"items":[
    {"type":"text","x":10,"y":10,"width":260,"height":24,"text":"SKU 12345","style":{"fontSize":16,"fontWeight":"bold"}},
    {"type":"box","x":10,"y":40,"width":100,"height":50,"style":{"backgroundColor":"#000000"}},
-   {"type":"qrcode","x":150,"y":40,"width":60,"height":60,"value":"'https://example.com/12345'"}]},
+   {"type":"qrcode","x":150,"y":40,"width":60,"height":60,"value":"'https://example.com/12345'"},
+   {"type":"image","x":220,"y":40,"width":40,"height":40,"source":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAYABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDwDS9C6fJ+ldVpehdPk/Sup0vQenyfpXV6XoPT5P0r6THZ3vqY8L8RfDqctpehdPk/SivU9L0Hp8n6UV8tWzv3tz96y3iL9wtRul6D0+T9K6vS9B6fJ+lFFfM47F1ddT+IeF8dW93U6rS9B6fJ+lFFFfK1sXV5tz96y3HVvYLU/9k="}]},
   "details":{"height":0,"items":[]}}},
  "data":{"d":[{}]},"format":"FORMAT"}"##;
 

@@ -208,9 +208,27 @@ pub fn decode_png(data: &[u8]) -> Option<(usize, usize, Vec<f64>)> {
     Some((w, h, out))
 }
 
+/// a baseline/progressive JPEG decoded to luminance 0..1 per pixel (no alpha channel to blend)
+pub fn decode_jpeg(data: &[u8]) -> Option<(usize, usize, Vec<f64>)> {
+    use zune_jpeg::zune_core::{colorspace::ColorSpace, bytestream::ZCursor};
+    let mut dec = zune_jpeg::JpegDecoder::new(ZCursor::new(data));
+    let pixels = dec.decode().ok()?;
+    let info = dec.info()?;
+    let (w, h) = (info.width as usize, info.height as usize);
+    if w == 0 || h == 0 || w * h > 16_000_000 { return None; }
+    let nc = dec.output_colorspace().unwrap_or(ColorSpace::RGB).num_components().max(1);
+    if pixels.len() < w * h * nc { return None; }
+    let mut out = Vec::with_capacity(w * h);
+    for i in 0..w * h {
+        let p = &pixels[i * nc..i * nc + nc];
+        let l = if nc == 1 { p[0] as f64 } else { 0.299 * p[0] as f64 + 0.587 * p[1] as f64 + 0.114 * p[2] as f64 };
+        out.push(l / 255.0);
+    }
+    Some((w, h, out))
+}
+
 pub fn draw_image(bm: &mut Bitmap, im: &SImage, x0: f64, y0: f64) {
-    if !im.png { return; }
-    let Some((sw, sh, lum)) = decode_png(&im.data) else { return };
+    let Some((sw, sh, lum)) = (if im.png { decode_png(&im.data) } else { decode_jpeg(&im.data) }) else { return };
     let (dx, dy) = ((im.x - x0) * DOTS_PER_PT, (im.y - y0) * DOTS_PER_PT);
     let (dw, dh) = ((im.w * DOTS_PER_PT).round().max(1.0), (im.h * DOTS_PER_PT).round().max(1.0));
     let (cl, ct, cr, cb) = (im.crop[0], im.crop[1], im.crop[2], im.crop[3]);

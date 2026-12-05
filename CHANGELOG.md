@@ -381,6 +381,12 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Feature manifest: `designer.undo-redo`, `designer.field-explorer`, `designer.validation` and `text.complex-scripts` were already
   built in earlier steps and are now marked implemented.
 
+## 0.5.30 — JPEG pictures in ESC/POS and label output
+
+- ESC/POS (`format: "escpos"`) and the label-printer formats (`format: "zpl"`/`"epl"`) now decode and dither JPEG pictures the same
+  way they already did PNG, instead of skipping them. No schema or SDK change; this only affects the bitmap these formats send to
+  the printer.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

@@ -195,7 +195,7 @@ fn rasterize<'a>(page: &'a crate::scene::ScenePage, rows: Vec<(f64, f64, Row<'a>
         let (lo, hi) = (ys.clone().fold(f64::INFINITY, f64::min), ys.fold(f64::NEG_INFINITY, f64::max));
         if lo.is_finite() && (s.fill.as_deref().and_then(rs::paint_of).is_some() || s.stroke.is_some()) { els.push((lo, hi, true, None)); }
     }
-    for im in &page.images { if im.png && rs::decode_png(&im.data).is_some() { els.push((im.y, im.y + im.h, true, None)); } }
+    for im in &page.images { if (if im.png { rs::decode_png(&im.data) } else { rs::decode_jpeg(&im.data) }).is_some() { els.push((im.y, im.y + im.h, true, None)); } }
     els.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
     // clusters of vertically overlapping elements
     let mut clusters: Vec<(f64, f64, bool, Vec<usize>)> = Vec::new();

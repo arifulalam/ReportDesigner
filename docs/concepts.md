@@ -105,18 +105,18 @@ device, or WebUSB / Web Serial in a browser). It works with Epson TM and the man
 - **Options** (`pos`): `cut` (default true) feeds and cuts after the last line; `drawer` (default false) opens the cash drawer first; `raster` (`"auto"` default, or `"off"`) controls bitmap printing.
 - **Characters**: code page 858 (Western European and the euro sign). `৳` prints as `Tk`, `₹` as `Rs`, and anything else the printer lacks as `?`.
   Everything else is printed as a bitmap (`GS v 0`, 203 dpi, dithered grays): text with characters the code page lacks (Bangla, Arabic, Hindi and
-  other shaped scripts, using the fonts registered with `addFont`), QR codes, barcodes, charts, shapes and PNG pictures. Lines the code page can print
-  stay plain text; neighbouring graphics are grouped into one bitmap per band of rows. JPEG pictures are skipped. Set `"pos": { "raster": "off" }`
+  other shaped scripts, using the fonts registered with `addFont`), QR codes, barcodes, charts, shapes and PNG/JPEG pictures. Lines the code page can print
+  stay plain text; neighbouring graphics are grouped into one bitmap per band of rows. Set `"pos": { "raster": "off" }`
   for text-only output (unprintable characters become `?`, graphics are left out), which is also the safest choice for very old printers.
 
 ## Label printers (`format: "zpl"` / `"epl"`)
 
 `format: "zpl"` renders Zebra ZPL II for label printers; `format: "epl"` renders the older Eltron/Zebra EPL2 dialect. Each report page becomes
 one label: the whole page is rasterized at the printer's resolution (so every item — text in any script the registered fonts can shape, shapes,
-QR codes, barcodes, charts and PNG pictures — prints pixel for pixel like the PDF), wrapped in `^XA`...`^XZ` (ZPL) or `N`...`P1` (EPL). The
+QR codes, barcodes, charts and PNG/JPEG pictures — prints pixel for pixel like the PDF), wrapped in `^XA`...`^XZ` (ZPL) or `N`...`P1` (EPL). The
 page's size in points becomes the label size in dots. `"label": { "dpi": 300 }` matches a printer set to 300 dpi; the default is 203, the
 resolution of most desktop label printers. ZPL sends the raster as a `^GFA` ASCII-hex graphic field; EPL sends it as a binary `GW` graphic.
-JPEG pictures are skipped, as with ESC/POS.
+
 
 ## CSV export
 
