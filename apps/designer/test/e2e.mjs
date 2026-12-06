@@ -608,6 +608,11 @@ try {
   await t('the template gallery loads a ready-made report', async () => {
     page.once('dialog', (d) => d.accept());
     await page.getByTestId('templates').click();
+    // regression: the toolbar (.top) scrolls (overflow-x: auto, which computes overflow-y to auto too) and is a
+    // fixed 44px tall, so a menu positioned as its descendant gets silently clipped out of view; the menu must be
+    // portaled straight onto <body> instead, where no ancestor's overflow can hide it.
+    assert.equal(await page.evaluate(() => document.querySelector('[data-testid="tpl-menu"]')?.parentElement === document.body), true);
+    assert.equal(await page.getByTestId('tpl-menu').isVisible(), true);
     assert.equal(await page.locator('[data-testid^="tpl-"]:not([data-testid="tpl-menu"])').count(), 5);
     await page.getByTestId('tpl-payslip').click();
     await page.getByTestId('side-json').click();

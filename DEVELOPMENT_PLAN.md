@@ -301,6 +301,7 @@ Still open:
 - [x] Step 66 — Dynamic parameters (query-backed and cascading value lists, `format: "options"`)
 - [x] Step 67 — Template gallery (`templates/`: invoice, receipt, payslip, certificate, ID card) and designer Templates menu
 - [x] Step 68 — Gantt and Sankey charts (`endExpression`, `targetField`)
+- [x] Step 74 — Fixed: designer Templates menu was clipped/hidden by the toolbar's own scroll overflow; now portaled to the document body
 - [x] Step 73 — Rust SDK gained render_zpl/render_epl; examples/ refreshed (hyperlinks, receipt-printer formats, version bumps)
 - [x] Step 72 — JPEG pictures in ESC/POS and label (ZPL/EPL) raster output
 - [x] Step 71 — Label printer output: Zebra ZPL II and Eltron/Zebra EPL2 (`format: "zpl"`/`"epl"`, `label.dpi`)

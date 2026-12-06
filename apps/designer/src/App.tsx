@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ReportDef } from '@rdnext/core';
 import { canRedo, canUndo, copyItems, deleteItems, duplicateItems, fieldsFor, getSection, moveItems, pasteItems, type ClipItem, type ItemRef, type SectionPath } from '@rdnext/designer-model';
 import { Canvas } from './Canvas.tsx';
@@ -32,6 +33,8 @@ export default function App() {
   const [engine, setEngine] = useState<Engine | null>(null);
   const [side, setSide] = useState<'props' | 'data' | 'json'>('props');
   const [tplOpen, setTplOpen] = useState(false);
+  const tplBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [tplPos, setTplPos] = useState({ top: 0, left: 0 });
   const [note, setNote] = useState('');
   const sRef = useRef(s); sRef.current = s;
   const clip = useRef<{ items: ClipItem[]; n: number }>({ items: [], n: 0 });
@@ -112,6 +115,15 @@ export default function App() {
     if (dir && st.sel.length) { e.preventDefault(); const refs = st.sel; dispatch({ type: 'edit', fn: (d) => moveItems(d, refs, dir[0]!, dir[1]!), key: 'nudge' }); }
   }, []);
   useEffect(() => { window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey); }, [onKey]);
+  useEffect(() => {
+    if (!tplOpen) return;
+    // the menu is portaled to <body> so the toolbar's own overflow can't clip it; keep it pinned under the button.
+    const place = () => { const r = tplBtnRef.current?.getBoundingClientRect(); if (r) setTplPos({ top: r.bottom, left: r.left }); };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, [tplOpen]);
 
   function openFile(file: File) {
     file.text().then((text) => {
@@ -144,11 +156,11 @@ export default function App() {
         <span className="grow" />
         {show('new') && <button data-testid="new" onClick={() => { if (!canUndo(s.h) || confirm('Discard the current report?')) dispatch({ type: 'load', report: emptyReport() }); }}>New</button>}
         {show('new') && <span className="tplwrap">
-          <button data-testid="templates" aria-expanded={tplOpen} onClick={() => setTplOpen((o) => !o)}>Templates</button>
-          {tplOpen && <div className="tplmenu" role="menu" data-testid="tpl-menu">
+          <button ref={tplBtnRef} data-testid="templates" aria-expanded={tplOpen} onClick={() => setTplOpen((o) => !o)}>Templates</button>
+          {tplOpen && createPortal(<div className="tplmenu" role="menu" data-testid="tpl-menu" style={{ position: 'fixed', top: tplPos.top, left: tplPos.left }}>
             {TEMPLATES.map((t) => <button key={t.id} role="menuitem" data-testid={`tpl-${t.id}`} onClick={() => { setTplOpen(false); if (!canUndo(s.h) || confirm('Discard the current report?')) dispatch({ type: 'load', report: templateReport(t) }); }}>
               <strong>{t.name}</strong> <em>{t.size}</em><span>{t.description}</span></button>)}
-          </div>}
+          </div>, document.body)}
         </span>}
         {show('open') && <label className="btn">Open<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} /></label>}
         {show('save') && <button data-testid="save" onClick={() => { if (embedded && peer.current) peer.current.post('rd:save', snapshot()); else download(s.fileName.endsWith('.json') ? s.fileName : `${s.fileName}.json`, JSON.stringify(def, null, 2), 'application/json'); }}>Save</button>}

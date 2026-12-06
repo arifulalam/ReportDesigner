@@ -395,6 +395,13 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   language's example also renders a second report (`examples/shared/receipt.report.json`, the receipt template) as
   ESC/POS, ZPL and EPL. Dependency pins bumped to 0.6.1.
 
+## 0.5.32 — Fixed: Templates menu hidden behind the toolbar
+
+- Designer: the toolbar (`.top`) scrolls horizontally on narrow windows (`overflow-x: auto`), which per the CSS spec also
+  clips it vertically — silently hiding the "Templates" dropdown, which opens below the toolbar's own bottom edge.
+  The menu now renders in a portal at the document root, positioned under the button with `position: fixed`, so no
+  ancestor's overflow or stacking context can clip or bury it.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.
