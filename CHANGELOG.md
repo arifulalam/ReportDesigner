@@ -387,6 +387,14 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   way they already did PNG, instead of skipping them. No schema or SDK change; this only affects the bitmap these formats send to
   the printer.
 
+## 0.5.31 — Label printer methods in the Rust SDK; examples refreshed
+
+- The `reportdesigner` Rust crate was missing `render_zpl`/`render_epl` (added for every other SDK in the label-printer
+  step); added now, mirroring `render_escpos`.
+- `examples/`: the sales register demo now links the customer field to a per-row URL (Excel/Word hyperlinks), and every
+  language's example also renders a second report (`examples/shared/receipt.report.json`, the receipt template) as
+  ESC/POS, ZPL and EPL. Dependency pins bumped to 0.6.1.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

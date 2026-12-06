@@ -9,6 +9,11 @@ fn main() -> Result<(), reportdesigner::Error> {
 
     let report = fs::read_to_string("../shared/sales.report.json").expect("report");
     let rows = fs::read_to_string("../shared/sales.data.json").expect("data");
+    // a thermal/label printer has nothing to do with the sales register above; it's a second, self-contained report
+    // (examples/shared/receipt.report.json, the same one templates/receipt.report.json ships as a starting point)
+    let receipt_report = fs::read_to_string("../shared/receipt.report.json").expect("receipt");
+    let receipt_json = format!(r#"{{"report":{receipt_report},"now":"2026-11-30T09:00:00Z"}}"#);
+    let receipt_request = Request::from_json(&receipt_json)?;
     // the request is one JSON document; Request::new(..).parameter(..).data(..) (see docs/rust.md) is the typed alternative
     let json = format!(
         r#"{{"report":{report},"parameters":{{"Region":"{region}","MinAmount":{min}}},"data":{{"sales":{rows}}},"now":"2026-11-30T09:00:00Z"}}"#
@@ -26,5 +31,10 @@ fn main() -> Result<(), reportdesigner::Error> {
     save("sales.xlsx", engine.render_xlsx(&request)?);
     save("sales.docx", engine.render_docx(&request)?);
     save("sales.csv", engine.render_csv(&request)?.into_bytes());
+
+    // receipt printer formats: a thermal receipt (ESC/POS) and two label-printer dialects (Zebra ZPL, Eltron EPL)
+    save("receipt.escpos", engine.render_escpos(&receipt_request)?);
+    save("receipt.zpl", engine.render_zpl(&receipt_request)?);
+    save("receipt.epl", engine.render_epl(&receipt_request)?);
     Ok(())
 }

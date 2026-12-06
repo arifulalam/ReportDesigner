@@ -11,6 +11,10 @@ public class Render {
         Path shared = Path.of("..", "shared");
         String report = Files.readString(shared.resolve("sales.report.json"));
         String rows = Files.readString(shared.resolve("sales.data.json"));
+        // a thermal/label printer has nothing to do with the sales register above; it's a second, self-contained report
+        // (examples/shared/receipt.report.json, the same one templates/receipt.report.json ships as a starting point)
+        String receiptReport = Files.readString(shared.resolve("receipt.report.json"));
+        String receiptRequest = "{\"report\":" + receiptReport + ",\"now\":\"2026-11-30T09:00:00Z\"}";
         String region = args.length > 0 ? args[0] : "";                    // plain names only (no quotes), as this builds JSON by hand
         double min = args.length > 1 ? Double.parseDouble(args[1]) : 500;
 
@@ -28,6 +32,11 @@ public class Render {
             write(out.resolve("sales.xlsx"), engine.renderXlsx(request));
             write(out.resolve("sales.docx"), engine.renderDocx(request));
             write(out.resolve("sales.csv"), engine.renderCsv(request).getBytes(StandardCharsets.UTF_8));
+
+            // receipt printer formats: a thermal receipt (ESC/POS) and two label-printer dialects (Zebra ZPL, Eltron EPL)
+            write(out.resolve("receipt.escpos"), engine.renderEscpos(receiptRequest));
+            write(out.resolve("receipt.zpl"), engine.renderZpl(receiptRequest));
+            write(out.resolve("receipt.epl"), engine.renderEpl(receiptRequest));
         }
     }
 

@@ -3,6 +3,6 @@
   "require": {
     "php": ">=8.0",
     "ext-ffi": "*",
-    "reportdesigner/reportdesigner": "0.6.0"
+    "reportdesigner/reportdesigner": "0.6.1"
   }
 }

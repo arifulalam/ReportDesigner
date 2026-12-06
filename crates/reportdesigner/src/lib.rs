@@ -191,6 +191,14 @@ impl Engine {
     pub fn render_escpos(&self, request: &Request) -> Result<Vec<u8>, Error> {
         match self.run(request, "escpos")? { Output::Escpos(b) => Ok(b), _ => Err("engine returned the wrong format".into()) }
     }
+    /// Zebra ZPL II bytes for a label printer (one `^XA`...`^XZ` block per page).
+    pub fn render_zpl(&self, request: &Request) -> Result<Vec<u8>, Error> {
+        match self.run(request, "zpl")? { Output::Zpl(b) => Ok(b), _ => Err("engine returned the wrong format".into()) }
+    }
+    /// Eltron/Zebra EPL2 bytes for a label printer (one `N`...`P1` block per page).
+    pub fn render_epl(&self, request: &Request) -> Result<Vec<u8>, Error> {
+        match self.run(request, "epl")? { Output::Epl(b) => Ok(b), _ => Err("engine returned the wrong format".into()) }
+    }
 
     /// The value list of a query-backed or cascading parameter (`[{"label":..,"value":..}]`); the request's parameters are the values chosen so far.
     pub fn parameter_options(&self, request: &Request, parameter: &str) -> Result<Vec<Json>, Error> {

@@ -222,6 +222,7 @@
      "width": 150,
      "height": 14,
      "value": "{Customer}",
+     "link": "'https://example.com/customers/' + {Customer}",
      "style": {
       "fontSize": 9
      }

@@ -7,6 +7,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="ReportDesigner" Version="0.6.0" />
+    <PackageReference Include="ReportDesigner" Version="0.6.1" />
   </ItemGroup>
 </Project>

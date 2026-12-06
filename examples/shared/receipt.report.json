@@ -1,0 +1,162 @@
+{
+  "version": "1.0",
+  "name": "Receipt",
+  "dataSource": "sale",
+  "dataSources": [
+    {
+      "name": "sale",
+      "type": "inline",
+      "rows": [
+        {
+          "Item": "Cappuccino",
+          "Qty": 2,
+          "Amount": 360
+        },
+        {
+          "Item": "Chocolate croissant",
+          "Qty": 1,
+          "Amount": 240.5
+        },
+        {
+          "Item": "Mineral water",
+          "Qty": 1,
+          "Amount": 40
+        }
+      ]
+    }
+  ],
+  "pageSetup": {
+    "width": 204,
+    "height": 800,
+    "margins": {
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "left": 0
+    }
+  },
+  "pos": {
+    "cut": true,
+    "drawer": false
+  },
+  "sections": {
+    "reportHeader": {
+      "height": 44,
+      "items": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 0,
+          "width": 204,
+          "height": 24,
+          "text": "SYNC CAFE",
+          "style": {
+            "fontSize": 20,
+            "fontWeight": "bold",
+            "horizontalAlign": "center"
+          }
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 28,
+          "width": 204,
+          "height": 12,
+          "text": "12 Station Road, Chittagong",
+          "style": {
+            "horizontalAlign": "center"
+          }
+        }
+      ]
+    },
+    "pageHeader": {
+      "height": 16,
+      "items": [
+        {
+          "type": "text",
+          "x": 0,
+          "y": 2,
+          "width": 204,
+          "height": 12,
+          "text": "Item                              Amount",
+          "style": {
+            "fontWeight": "bold"
+          }
+        }
+      ]
+    },
+    "details": {
+      "height": 14,
+      "items": [
+        {
+          "type": "field",
+          "x": 0,
+          "y": 0,
+          "width": 130,
+          "height": 12,
+          "value": "{Qty} + ' x ' + {Item}"
+        },
+        {
+          "type": "field",
+          "x": 136,
+          "y": 0,
+          "width": 68,
+          "height": 12,
+          "value": "{Amount}",
+          "style": {
+            "horizontalAlign": "right",
+            "format": "#,##0.00"
+          }
+        }
+      ]
+    },
+    "reportFooter": {
+      "height": 56,
+      "items": [
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": 2,
+          "x2": 204,
+          "y2": 2
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 6,
+          "width": 100,
+          "height": 16,
+          "text": "TOTAL",
+          "style": {
+            "fontSize": 18,
+            "fontWeight": "bold"
+          }
+        },
+        {
+          "type": "field",
+          "x": 100,
+          "y": 6,
+          "width": 104,
+          "height": 16,
+          "value": "FormatNumber(Sum(Amount), '#,##0.00')",
+          "style": {
+            "fontSize": 18,
+            "fontWeight": "bold",
+            "horizontalAlign": "right"
+          }
+        },
+        {
+          "type": "text",
+          "x": 0,
+          "y": 34,
+          "width": 204,
+          "height": 12,
+          "text": "Thank you! Please come again.",
+          "style": {
+            "horizontalAlign": "center"
+          }
+        }
+      ]
+    }
+  }
+}
