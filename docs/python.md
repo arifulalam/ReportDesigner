@@ -55,6 +55,18 @@ rows = df.to_dict("records")
 ```
 A custom callback: `ReportEngine(data_source=lambda ds, params: rows)`; `ds` is the source definition dict.
 
+Ready-made REST source:
+
+```python
+from reportdesigner import ReportEngine, RestProvider
+rest = RestProvider({"main": "https://api.example.com/"})
+engine = ReportEngine(data_source=rest)
+```
+`query` is a path joined onto the base URL (or a full URL), with `@Name` tokens replaced by the URL-encoded report
+parameter `Name` (missing -> empty string, via stdlib `urllib`). The response body must be JSON: an array, or an
+object with exactly one array-valued property (so `{"data": [...]}` works too). Pass a callable
+`lambda url, params: rows` as a connection instead for auth headers, another method, pagination, or `requests`.
+
 ## Fonts
 
 ```python

@@ -71,6 +71,18 @@ engine.Connections.CommandTimeoutSeconds = 60;
 `System.Data.SqlClient` (.NET Framework) works the same: any `DbConnection` factory. For other source types, or your own
 rules, implement `IDataSourceProvider` and assign `engine.DataSources`.
 
+Ready-made REST source (`HttpClient`):
+
+```csharp
+engine.DataSources = new HttpDataSourceProvider().Register("main", "https://api.example.com/");
+```
+`query` is a path joined onto the base URL (or a full URL), with `@Name` tokens replaced by the URL-encoded report
+parameter `Name` (missing -> empty string). The response body must be JSON: an array, or an object with exactly one
+array-valued property (so `{"data": [...]}` works too). Register a `HttpDataSourceProvider.Fetch` delegate instead of a
+URL for auth headers, another method, pagination, or a mock in tests. A report with both `sql` and `rest` sources needs
+its own small `IDataSourceProvider` that dispatches on `request.Type` to a `DbDataSourceProvider`/`HttpDataSourceProvider`
+of its own.
+
 ## Fonts (Bengali, Arabic, CJK, brand fonts)
 
 ```csharp

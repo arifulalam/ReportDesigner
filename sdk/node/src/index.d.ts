@@ -44,3 +44,8 @@ export type SqlConnection = { prepare(sql: string): { all(...values: unknown[]):
 export function sqlProvider(connections: Record<string, SqlConnection>): DataSourceFn;
 /** rewrites `@Name` (outside quotes/comments) to `?`; returns the text and the names in order */
 export function bindNamed(text: string, placeholder?: (index: number) => string): { text: string; names: string[] };
+
+/** a connection: a base URL (a GET is made for you) or a synchronous (url, params) => rows function */
+export type RestConnection = string | ((url: string, params: Record<string, unknown>) => object[]);
+/** ready-made `dataSource` for `rest` sources; `@Name` in `query` is URL-encoded from report parameters, `connection` picks from the registry (first one is the default) */
+export function restProvider(connections: Record<string, RestConnection>): DataSourceFn;

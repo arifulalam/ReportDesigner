@@ -4,14 +4,17 @@ declare(strict_types=1);
 require __DIR__ . '/../src/ReportException.php';
 require __DIR__ . '/../src/ReportEngine.php';
 require __DIR__ . '/../src/SqlProvider.php';
+require __DIR__ . '/../src/RestProvider.php';
 
 use ReportDesigner\ReportEngine;
 use ReportDesigner\ReportException;
 use ReportDesigner\SqlProvider;
+use ReportDesigner\RestProvider;
 
 $fx = __DIR__ . '/../../fixtures/';
 $invoice = file_get_contents($fx . 'invoice-request.json');
 $sql = file_get_contents($fx . 'sql-request.json');
+$rest = file_get_contents($fx . 'rest-request.json');
 $failed = 0;
 function t(string $name, callable $f): void { global $failed; try { $f(); echo "ok   $name\n"; } catch (\Throwable $e) { $failed++; echo "FAIL $name: " . $e->getMessage() . "\n"; } }
 function eq($a, $b, string $m = ''): void { if ($a !== $b) throw new \Exception("not equal $m"); }
@@ -81,5 +84,61 @@ t('SqlProvider factory and errors', function () use ($sql) {
     catch (\InvalidArgumentException $x) { ok(str_contains($x->getMessage(), 'only "sql"')); }
     $bad = json_decode($sql, true); $bad['report']['dataSources'][0]['query'] = 'select nope from nowhere';
     throws(fn() => (new ReportEngine(new SqlProvider(['main' => fn() => memdb()])))->renderHtml($bad), 'nowhere');
+});
+// a PHP built-in server, as a child process, responding from a tiny router script keyed by query string
+function withServer(string $router, callable $f): void
+{
+    $dir = sys_get_temp_dir() . '/rd-php-rest-' . bin2hex(random_bytes(4));
+    mkdir($dir);
+    file_put_contents($dir . '/router.php', $router);
+    $port = random_int(20000, 60000);
+    $cmd = sprintf('php -S 127.0.0.1:%d %s > /dev/null 2>&1 & echo $!', $port, escapeshellarg($dir . '/router.php'));
+    $pid = (int)trim(shell_exec($cmd));
+    $url = "http://127.0.0.1:$port/";
+    // wait for the server to accept connections
+    for ($i = 0; $i < 50; $i++) {
+        $ctx = stream_context_create(['http' => ['ignore_errors' => true, 'timeout' => 1]]);
+        if (@file_get_contents($url, false, $ctx) !== false) { break; }
+        usleep(50000);
+    }
+    try { $f($url); } finally { posix_kill($pid, SIGTERM); @unlink($dir . '/router.php'); @rmdir($dir); }
+}
+
+t('RestProvider binds report parameters into the URL', function () use ($rest) {
+    $router = '<?php $q = $_SERVER["QUERY_STRING"] ?? ""; header("Content-Type: application/json");'
+        . ' if (str_contains($q, "region=EU")) { echo \'[{"Name":"Ada"},{"Name":"Linus"}]\'; }'
+        . ' elseif (str_contains($q, "region=US")) { echo \'[{"Name":"Grace"}]\'; } else { echo "[]"; }';
+    withServer($router, function (string $url) use ($rest) {
+        $e = new ReportEngine(new RestProvider(['main' => $url]));
+        $h = $e->renderHtml($rest);
+        ok(str_contains($h, 'Ada') && str_contains($h, 'Linus') && !str_contains($h, 'Grace'));
+        $r = json_decode($rest, true); $r['parameters'] = ['Region' => 'US'];
+        ok(str_contains($e->renderHtml($r), 'Grace'));
+    });
+});
+t('RestProvider unwraps a single array property and reports HTTP errors', function () use ($rest) {
+    $router = '<?php header("Content-Type: application/json"); echo \'{"data":[{"Name":"Ada"}]}\';';
+    withServer($router, function (string $url) use ($rest) {
+        $e = new ReportEngine(new RestProvider(['main' => $url]));
+        ok(str_contains($e->renderHtml($rest), 'Ada'));
+    });
+    $router500 = '<?php http_response_code(500); echo "oops";';
+    withServer($router500, function (string $url) use ($rest) {
+        $p = new RestProvider(['main' => $url]);
+        try { $p(['name' => 'q', 'type' => 'rest', 'query' => 'x'], []); throw new \Exception('no exception'); }
+        catch (\RuntimeException $x) { ok(str_contains($x->getMessage(), 'HTTP 500')); }
+    });
+});
+t('RestProvider errors and custom connection', function () {
+    $p = new RestProvider(['a' => 'http://127.0.0.1:1']);
+    try { $p(['name' => 'q', 'type' => 'rest', 'connection' => 'zzz', 'query' => 'x'], []); throw new \Exception('no exception'); }
+    catch (\InvalidArgumentException $x) { ok(str_contains($x->getMessage(), '"zzz" is not registered')); }
+    try { $p(['name' => 'q', 'type' => 'sql'], []); throw new \Exception('no exception'); }
+    catch (\InvalidArgumentException $x) { ok(str_contains($x->getMessage(), 'only "rest"')); }
+    $c = new RestProvider(['x' => fn(string $url, array $params) => [['url' => $url, 'region' => $params['Region'] ?? null]]]);
+    eq($c(['name' => 'q', 'type' => 'rest', 'query' => 'people?r=@Region'], ['Region' => 'EU']), [['url' => 'people?r=EU', 'region' => 'EU']]);
+});
+t('RestProvider::substitute skips quoted strings', function () {
+    eq(RestProvider::substitute("a/@Name/'@no'/b", ['Name' => 'A B']), 'a/A%20B/\'@no\'/b');
 });
 exit($failed ? 1 : 0);

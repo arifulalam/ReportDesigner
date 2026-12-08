@@ -6,6 +6,7 @@ import { ReportEngine, ReportError, featuresUsed, nativeVersion } from '../src/i
 const fx = f => readFileSync(new URL(`../../fixtures/${f}`, import.meta.url));
 const invoice = JSON.parse(fx('invoice-request.json'));
 const sql = JSON.parse(fx('sql-request.json'));
+const rest = JSON.parse(fx('rest-request.json'));
 
 test('invoice HTML is byte-identical to the golden file', () => {
   const e = new ReportEngine();
@@ -122,4 +123,62 @@ test('sqlProvider errors are clear', () => {
   const f = sqlProvider({ x: (text, values, names) => [{ text, values, names, big: 5n }] });
   const rows = f({ name: 'q', type: 'sql', query: 'select @A' }, { A: true });
   assert.deepEqual(rows[0].values, [1]); assert.equal(rows[0].big, 5);
+});
+
+import { Worker } from 'node:worker_threads';
+import { restProvider } from '../src/index.js';
+
+// the restProvider test calls block this (main) thread synchronously (that's the point: the engine's
+// dataSource callback is synchronous), so the mock server must run on its own thread with its own event
+// loop, or the main thread blocking on its own request would deadlock against itself
+function withServer(handle) {
+  const workerCode = `
+    const { createServer } = require('node:http');
+    const { parentPort } = require('node:worker_threads');
+    const handle = ${handle.toString()};
+    const server = createServer((req, res) => {
+      const { status, body } = handle(req.url);
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(body);
+    });
+    server.listen(0, '127.0.0.1', () => parentPort.postMessage(server.address().port));
+  `;
+  const worker = new Worker(workerCode, { eval: true });
+  return new Promise((resolve) => worker.once('message', (port) => resolve({ server: worker, url: `http://127.0.0.1:${port}/` })));
+}
+
+test('restProvider binds report parameters into the URL', async () => {
+  const { server, url } = await withServer((u) => u.includes('region=EU')
+    ? { status: 200, body: '[{"Name":"Ada"},{"Name":"Linus"}]' }
+    : u.includes('region=US') ? { status: 200, body: '[{"Name":"Grace"}]' } : { status: 200, body: '[]' });
+  try {
+    const e = new ReportEngine({ dataSource: restProvider({ main: url }) });
+    const html = e.renderHtml(rest);
+    assert.match(html, /Ada/); assert.match(html, /Linus/); assert.doesNotMatch(html, /Grace/);
+    assert.match(e.renderHtml({ ...rest, parameters: { Region: 'US' } }), /Grace/);
+  } finally { await server.terminate(); }
+});
+
+test('restProvider unwraps a single array property and reports HTTP errors', async () => {
+  const { server, url } = await withServer(() => ({ status: 200, body: '{"data":[{"Name":"Ada"}]}' }));
+  try {
+    const e = new ReportEngine({ dataSource: restProvider({ main: url }) });
+    assert.match(e.renderHtml(rest), /Ada/);
+  } finally { await server.terminate(); }
+});
+
+test('restProvider errors are clear', async () => {
+  const { server, url } = await withServer(() => ({ status: 500, body: 'oops' }));
+  try {
+    const p = restProvider({ a: url });
+    assert.throws(() => p({ name: 'q', type: 'rest', connection: 'zzz', query: 'x' }, {}), /"zzz" is not registered.*a/);
+    assert.throws(() => p({ name: 'q', type: 'sql' }, {}), /only "rest"/);
+    assert.throws(() => p({ name: 'q', type: 'rest', query: 'x' }, {}), /HTTP 500/);
+  } finally { await server.terminate(); }
+});
+
+test('restProvider supports a custom synchronous fetch function', () => {
+  const p = restProvider({ x: (url, params) => [{ url, region: params.Region }] });
+  const rows = p({ name: 'q', type: 'rest', query: 'people?r=@Region' }, { Region: 'EU' });
+  assert.deepEqual(rows, [{ url: 'people?r=EU', region: 'EU' }]);
 });

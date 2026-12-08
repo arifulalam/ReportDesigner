@@ -69,6 +69,19 @@ The report's `connection` picks the entry (empty = the first); `@Name` binds the
 The engine is synchronous, so from async code either load the rows first and pass them with `Request::data` (simplest), or call
 `tokio::runtime::Handle::current().block_on(...)` inside `tokio::task::block_in_place` / `spawn_blocking`.
 
+Ready-made REST source (feature `rest`, a blocking HTTP GET):
+
+```rust
+use reportdesigner::{Engine, RestProvider};
+let mut engine = Engine::new();
+engine.data_source(RestProvider::new().base("main", "https://api.example.com/").into_data_source());
+```
+The report's `connection` picks the entry (empty = the first); `query` is a path joined onto the base URL (or a full
+URL), with `@Name` tokens replaced by the URL-encoded report parameter `Name` (missing = empty string). The response
+body must be JSON: an array, or an object with exactly one array-valued property (so `{"data": [...]}` works too).
+For auth headers, another HTTP method, pagination, or a mock in tests, register a closure instead of a URL with
+`.custom("main", |url, _headers| { ... })`.
+
 ## Fonts
 
 ```rust

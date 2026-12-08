@@ -37,6 +37,24 @@ Same behaviour in every language, so reports are portable:
 - Rows come back as objects keyed by column label; dates as text, decimals as numbers (exact where the language allows),
   binary as base64.
 
+### The REST provider convention
+
+Same behaviour in every language:
+
+- A registry of named connections (a base URL, or a callback that fetches the JSON body itself); the first registered is
+  the default; the report's `connection` selects one; an unknown name fails with `connection "x" is not registered ...
+  registered: a, b`.
+- Only `type: "rest"`; anything else fails with `... handles only "rest" sources`.
+- `query` is a path joined onto the base URL (or a full URL, detected by an `http://`/`https://` prefix, used as-is).
+  `@Name` tokens in it are replaced with the URL-encoded value of the report parameter of the same name (missing/null ->
+  empty string); the tokenizer skips `'strings'` and `"strings"` and only treats `@` as a parameter when not preceded by a
+  word character (reuse `substitute` in Node/Python/Rust, `RestProvider::substitute` in PHP, `RestDataSourceProvider.substitute`
+  in Java, `HttpDataSourceProvider.Substitute` in .NET, and copy their test cases).
+- A GET is made with no extra dependency where the language's standard library allows one (`HttpURLConnection` in Java,
+  `HttpClient` in .NET, `urllib` in Python, stdlib streams in PHP); Node shells out to `curl` because its engine callback is
+  synchronous. The body must be JSON: an array, or an object with exactly one array-valued property (so `{"data": [...]}`
+  envelopes work); anything else, or a non-2xx status, is a clear error naming the URL.
+
 ## Tests every binding must pass
 
 Put them in the SDK's own test suite and in CI (`.github/workflows/ci.yml`), using `sdk/fixtures`:

@@ -12,8 +12,9 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Union
 
 from .sql import SqlProvider, bind_named  # noqa: E402
+from .rest import RestProvider, substitute  # noqa: E402
 
-__all__ = ["ReportEngine", "ReportError", "SqlProvider", "bind_named", "features_used", "native_version"]
+__all__ = ["ReportEngine", "ReportError", "SqlProvider", "bind_named", "RestProvider", "substitute", "features_used", "native_version"]
 _ABI = 1
 
 

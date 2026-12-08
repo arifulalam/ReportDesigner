@@ -55,6 +55,18 @@ $engine = new ReportEngine(new SqlProvider([
 The report's `connection` picks the entry (empty = the first). `@Name` in the query binds the report parameter `Name`.
 Or pass rows you already have in `data`. A custom callback: `new ReportEngine(fn(array $ds, array $params): array => $rows)`.
 
+Ready-made REST source (stdlib only, via `file_get_contents`/streams — no ext-curl required):
+
+```php
+use ReportDesigner\{ReportEngine, RestProvider};
+
+$engine = new ReportEngine(new RestProvider(['main' => 'https://api.example.com/']));
+```
+`query` is a path joined onto the base URL (or a full URL), with `@Name` tokens replaced by the URL-encoded report
+parameter `Name` (missing -> empty string). The response body must be JSON: an array, or an object with exactly one
+array-valued property (so `{"data": [...]}` works too). Pass a callable `fn(string $url, array $params): array`
+as a connection instead for auth headers, another method, pagination, or `ext-curl`/Guzzle.
+
 ## Fonts
 
 ```php

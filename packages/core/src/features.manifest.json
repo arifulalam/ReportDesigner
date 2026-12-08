@@ -196,14 +196,14 @@
     "datasource.sql": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "SQL via host driver (SQL Server and SQLite first)"
+      "status": "implemented",
+      "description": "SQL via host driver: ready-made providers in every SDK (ADO.NET .NET, JDBC Java, node:sqlite/better-sqlite3 Node, DB-API Python, PDO PHP, SQLite Rust), any host callback besides"
     },
     "datasource.rest": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "REST source"
+      "status": "implemented",
+      "description": "REST source: ready-made providers in every SDK (HttpClient .NET, HttpURLConnection Java, curl Node, urllib Python, streams PHP, reqwest Rust), any host callback besides"
     },
     "datasource.graphql": {
       "tier": "community",

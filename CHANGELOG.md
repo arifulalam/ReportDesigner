@@ -402,6 +402,28 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   The menu now renders in a portal at the document root, positioned under the button with `position: fixed`, so no
   ancestor's overflow or stacking context can clip or bury it.
 
+## 0.5.33 — Ready-made REST data source in every SDK
+
+- `rest` data sources now have a ready-made, no-extra-dependency provider in every SDK, matching the `sql` providers already
+  there: `RestProvider` (Rust, feature `rest`, via `reqwest`), `restProvider` (Node, shells out to `curl` since the engine
+  callback is synchronous), `RestProvider` (Python, stdlib `urllib`), `RestProvider` (PHP, stdlib streams), `RestDataSourceProvider`
+  (Java, `HttpURLConnection`), `HttpDataSourceProvider` (.NET, `HttpClient`).
+- Convention, shared across all of them: the report's `connection` picks a registered base URL (empty = the first
+  registered); `query` is a path joined onto it, or a full URL; `@Name` tokens in `query` are replaced with the
+  URL-encoded report parameter of the same name (missing -> empty string). The response body must be JSON: an array,
+  or an object with exactly one array-valued property (so `{"data": [...]}`-style envelopes work too) — anything
+  else, or a non-2xx status, is a clear error naming the URL. Every connection can instead be a callback that fetches
+  the JSON itself, for auth headers, another HTTP method, pagination, or a mock in tests.
+- Tested against a real local HTTP server in Rust (`tiny_http`), Node, Python and PHP; Java and .NET use `HttpServer`/
+  `HttpListener` the same way (not run here — this sandbox has no network route to Maven Central or a .NET SDK install,
+  as before; both compile by inspection, matching every other existing provider's structure closely).
+- Feature manifest: `datasource.rest` flipped to `implemented`; `datasource.sql` was also already implemented in every
+  SDK (ADO.NET, JDBC, node:sqlite/better-sqlite3, DB-API, PDO, SQLite-via-rusqlite) but had never been flipped — fixed
+  now, alongside `datasource.rest`.
+- Docs: `docs/rust.md`, `docs/node.md`, `docs/python.md`, `docs/php.md`, `docs/java.md`, `docs/dotnet.md` each gained a
+  "Ready-made REST source" section next to their existing SQL one; `docs/adding-a-language.md` gained a "REST provider
+  convention" section alongside the existing SQL one, for the next language binding to match.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

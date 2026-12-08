@@ -19,11 +19,15 @@
 mod sql;
 #[cfg(feature = "sqlite")]
 mod sqlite;
+#[cfg(feature = "rest")]
+mod rest;
 
 pub use rdnext_core as core;
 pub use sql::bind_named;
 #[cfg(feature = "sqlite")]
 pub use sqlite::SqliteProvider;
+#[cfg(feature = "rest")]
+pub use rest::RestProvider;
 
 use indexmap::IndexMap;
 use rdnext_core::api::{self, Output};

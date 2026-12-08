@@ -51,6 +51,18 @@ const pdf = engine.renderPdf({ report, parameters: { Region: region }, data: { i
 For a custom sync source: `new ReportEngine({ dataSource: (ds, params) => rows })`, where `ds` is `{ name, type, connection, query }`.
 `sqlProvider` also accepts a plain function `(sql, values) => rows` as a connection (`@Name` is rewritten to `?`).
 
+Ready-made REST source:
+
+```js
+import { ReportEngine, restProvider } from '@syncmachine/reportdesigner';
+const engine = new ReportEngine({ dataSource: restProvider({ main: 'https://api.example.com/' }) });
+```
+`query` is a path joined onto the base URL (or a full URL), with `@Name` tokens replaced by the URL-encoded report
+parameter `Name` (missing -> empty string). The response body must be JSON: an array, or an object with exactly one
+array-valued property (so `{"data": [...]}` works too). The built-in GET shells out to `curl` (present on every
+supported OS) since the engine's callback is synchronous; pass a plain function `(url, params) => rows` as a
+connection instead for auth headers, another method, pagination, or a mock in tests.
+
 ## Fonts
 
 ```js

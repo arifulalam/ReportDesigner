@@ -1,6 +1,6 @@
 //! Same checks as every other SDK: the golden invoice renders byte-identically, a SQL source reaches the host
 //! callback with defaulted parameters, and the ready-made SQLite provider works.
-use reportdesigner::{bind_named, features_used, Engine, Error, Request, SqliteProvider};
+use reportdesigner::{bind_named, features_used, Engine, Error, Request, RestProvider, SqliteProvider};
 use serde_json::json;
 use std::path::PathBuf;
 
@@ -74,6 +74,73 @@ fn sqlite_provider_errors_are_clear() {
     engine.data_source(SqliteProvider::new().path("other", &path).into_data_source());
     let e = engine.render_html(&request("sql-request.json")).unwrap_err().to_string();
     assert!(e.contains("\"main\" is not registered") && e.contains("other"), "{e}");
+}
+
+/// a tiny loopback JSON server; the handler decides the body from the request path+query, the server shuts
+/// down when the guard drops
+fn json_server<F>(handle: F) -> (String, impl Drop)
+where F: Fn(&str) -> (u16, String) + Send + 'static {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let addr = server.server_addr().to_ip().unwrap();
+    let url = format!("http://{addr}/");
+    struct Guard(std::sync::Arc<tiny_http::Server>);
+    impl Drop for Guard { fn drop(&mut self) { self.0.unblock(); } }
+    let server = std::sync::Arc::new(server);
+    let guard = Guard(server.clone());
+    std::thread::spawn(move || {
+        for req in server.incoming_requests() {
+            let (status, body) = handle(req.url());
+            let header = tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap();
+            let _ = req.respond(tiny_http::Response::from_string(body).with_status_code(status).with_header(header));
+        }
+    });
+    (url, guard)
+}
+
+#[test]
+fn rest_provider_binds_report_parameters_into_the_url() {
+    let (url, _guard) = json_server(|path| {
+        if path.contains("region=EU") {
+            (200, r#"[{"Name":"Ada"},{"Name":"Linus"}]"#.into())
+        } else if path.contains("region=US") {
+            (200, r#"[{"Name":"Grace"}]"#.into())
+        } else {
+            (200, "[]".into())
+        }
+    });
+    let mut engine = Engine::new();
+    engine.data_source(RestProvider::new().base("main", &url).into_data_source());
+    let html = engine.render_html(&request("rest-request.json")).unwrap();
+    assert!(html.contains("Ada") && html.contains("Linus") && !html.contains("Grace"), "default Region=EU");
+    let us = engine.render_html(&request("rest-request.json").parameter("Region", "US")).unwrap();
+    assert!(us.contains("Grace") && !us.contains("Ada"));
+}
+
+#[test]
+fn rest_provider_unwraps_a_single_array_property() {
+    let (url, _guard) = json_server(|_| (200, r#"{"data":[{"Name":"Ada"}]}"#.into()));
+    let mut engine = Engine::new();
+    engine.data_source(RestProvider::new().base("main", &url).into_data_source());
+    let html = engine.render_html(&request("rest-request.json")).unwrap();
+    assert!(html.contains("Ada"));
+}
+
+#[test]
+fn rest_provider_errors_are_clear() {
+    let (url, _guard) = json_server(|_| (500, "oops".into()));
+    let mut engine = Engine::new();
+    engine.data_source(RestProvider::new().base("other", &url).into_data_source());
+    let e = engine.render_html(&request("rest-request.json")).unwrap_err().to_string();
+    assert!(e.contains("\"main\" is not registered") && e.contains("other"), "{e}");
+}
+
+#[test]
+fn rest_provider_reports_http_errors() {
+    let (url, _guard) = json_server(|_| (500, "oops".into()));
+    let mut engine = Engine::new();
+    engine.data_source(RestProvider::new().base("main", &url).into_data_source());
+    let e = engine.render_html(&request("rest-request.json")).unwrap_err().to_string();
+    assert!(e.contains("500"), "{e}");
 }
 
 #[test]

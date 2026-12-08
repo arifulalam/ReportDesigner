@@ -55,6 +55,17 @@ The factory is called per query and the connection is closed afterwards: return 
 Or pass rows you already have in `data`. A custom callback implements `ReportEngine.DataSourceProvider`
 (`String loadRowsJson(String dataSourceJson, String paramsJson)`, returning a JSON array).
 
+Ready-made REST source (stdlib only, via `HttpURLConnection` — no extra dependency):
+
+```java
+RestDataSourceProvider rest = new RestDataSourceProvider().register("main", "https://api.example.com/");
+ReportEngine engine = new ReportEngine(rest);
+```
+`query` is a path joined onto the base URL (or a full URL), with `@Name` tokens replaced by the URL-encoded report
+parameter `Name` (missing -> empty string). The response body must be JSON: an array, or an object with exactly one
+array-valued property (so `{"data": [...]}` works too). Register `.register("main", url -> json)` (a
+`RestDataSourceProvider.Fetch`) instead of a URL for auth headers, another method, pagination, or a mock in tests.
+
 ## Fonts
 
 ```java

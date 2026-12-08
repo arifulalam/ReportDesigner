@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.IO;
+using System.Linq;
+using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -88,6 +90,172 @@ namespace ReportDesigner
                 rows.Add(row);
             }
             return rows;
+        }
+    }
+
+    /// <summary>
+    /// Ready-made provider for <c>rest</c> data sources: an HTTP GET to a JSON endpoint, via <see cref="HttpClient"/>.
+    /// </summary>
+    /// <example>
+    /// var rest = new HttpDataSourceProvider().Register("main", "https://api.example.com/");
+    /// var engine = new ReportEngine(rest);
+    /// </example>
+    public sealed class HttpDataSourceProvider : IDataSourceProvider
+    {
+        /// <summary>Fetches the JSON response body yourself (auth headers, another method, pagination, a mock in tests, ...).
+        /// <paramref name="url"/> is the resolved request URL (query already substituted).</summary>
+        public delegate string Fetch(string url, IReadOnlyDictionary<string, object?> parameters);
+
+        private readonly Dictionary<string, object> _connections = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase); // string base URL, or a Fetch
+        private string? _default;
+        private readonly HttpClient _http;
+
+        /// <param name="httpClient">Reused for every request; pass your own for custom headers/handlers/timeouts, or omit for a default one.</param>
+        public HttpDataSourceProvider(HttpClient? httpClient = null)
+        {
+            _http = httpClient ?? new HttpClient();
+        }
+
+        /// <summary>Register a connection's base URL. <c>query</c> is joined onto it unless <c>query</c> is itself an absolute URL.
+        /// The first connection registered is the default for sources without a <c>connection</c>.</summary>
+        public HttpDataSourceProvider Register(string name, string baseUrl)
+        {
+            _connections[name] = baseUrl ?? throw new ArgumentNullException(nameof(baseUrl));
+            _default ??= name;
+            return this;
+        }
+
+        /// <summary>Register a connection that fetches the JSON body itself.</summary>
+        public HttpDataSourceProvider Register(string name, Fetch fetch)
+        {
+            _connections[name] = fetch ?? throw new ArgumentNullException(nameof(fetch));
+            _default ??= name;
+            return this;
+        }
+
+        public IEnumerable<IDictionary<string, object?>> Load(DataSourceRequest r)
+        {
+            if (!string.Equals(r.Type, "rest", StringComparison.OrdinalIgnoreCase))
+                throw new NotSupportedException("data source '" + r.Name + "': type '" + r.Type + "' is not supported by HttpDataSourceProvider");
+            if (string.IsNullOrEmpty(r.Query)) throw new InvalidOperationException("data source '" + r.Name + "' has no query");
+            var conn = r.Connection ?? _default;
+            if (conn == null || !_connections.TryGetValue(conn, out var entry))
+                throw new InvalidOperationException("data source '" + r.Name + "': connection '" + (conn ?? "(default)") + "' is not registered (Register)");
+
+            var path = Substitute(r.Query!, r.Parameters);
+            string body;
+            if (entry is Fetch fetch)
+            {
+                body = fetch(path, r.Parameters);
+            }
+            else
+            {
+                var url = Join((string)entry, path);
+                var resp = _http.GetAsync(url).GetAwaiter().GetResult();
+                body = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                if (!resp.IsSuccessStatusCode) throw new HttpRequestException("GET " + url + ": HTTP " + (int)resp.StatusCode);
+            }
+
+            using var doc = JsonDocument.Parse(body);
+            return RowsOf(doc.RootElement, r.Name);
+        }
+
+        private static string Join(string baseUrl, string path)
+        {
+            if (string.IsNullOrEmpty(path)) return baseUrl;
+            if (Uri.IsWellFormedUriString(path, UriKind.Absolute)) return path;
+            return baseUrl.TrimEnd('/') + "/" + path.TrimStart('/');
+        }
+
+        private static List<IDictionary<string, object?>> RowsOf(JsonElement root, string source)
+        {
+            JsonElement arr;
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                arr = root;
+            }
+            else if (root.ValueKind == JsonValueKind.Object)
+            {
+                JsonElement? found = null;
+                foreach (var prop in root.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        if (found != null) throw new InvalidOperationException("source '" + source + "': REST response is a JSON object with more than one array property; return the array directly or narrow it to one");
+                        found = prop.Value;
+                    }
+                }
+                if (found == null) throw new InvalidOperationException("source '" + source + "': REST response is a JSON object with no array property");
+                arr = found.Value;
+            }
+            else
+            {
+                throw new InvalidOperationException("source '" + source + "': REST response is not a JSON array");
+            }
+            var rows = new List<IDictionary<string, object?>>();
+            foreach (var item in arr.EnumerateArray())
+            {
+                var row = new Dictionary<string, object?>();
+                if (item.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var p in item.EnumerateObject()) row[p.Name] = FromJson(p.Value);
+                }
+                rows.Add(row);
+            }
+            return rows;
+        }
+
+        private static object? FromJson(JsonElement e)
+        {
+            switch (e.ValueKind)
+            {
+                case JsonValueKind.String: return e.GetString();
+                case JsonValueKind.True: return true;
+                case JsonValueKind.False: return false;
+                case JsonValueKind.Number: return e.TryGetInt64(out var l) ? (object)l : e.GetDouble();
+                case JsonValueKind.Null: return null;
+                case JsonValueKind.Object:
+                    {
+                        var o = new Dictionary<string, object?>();
+                        foreach (var p in e.EnumerateObject()) o[p.Name] = FromJson(p.Value);
+                        return o;
+                    }
+                case JsonValueKind.Array:
+                    return e.EnumerateArray().Select(FromJson).ToList();
+                default: return e.GetRawText();
+            }
+        }
+
+        /// <summary>Replaces <c>@Name</c> (outside quoted strings) with the URL-encoded value of <c>Parameters[Name]</c> (missing/null -&gt; "").</summary>
+        public static string Substitute(string text, IReadOnlyDictionary<string, object?> parameters)
+        {
+            var sb = new StringBuilder();
+            int i = 0, n = text.Length;
+            while (i < n)
+            {
+                char c = text[i];
+                if (c == '\'' || c == '"')
+                {
+                    int j = i + 1;
+                    while (j < n && text[j] != c) j++;
+                    int e = Math.Min(j + 1, n);
+                    sb.Append(text, i, e - i);
+                    i = e;
+                }
+                else if (c == '@' && i + 1 < n && (char.IsLetter(text[i + 1]) || text[i + 1] == '_')
+                    && !(i > 0 && (text[i - 1] == '@' || char.IsLetterOrDigit(text[i - 1]) || text[i - 1] == '_')))
+                {
+                    int j = i + 1;
+                    while (j < n && (char.IsLetterOrDigit(text[j]) || text[j] == '_')) j++;
+                    var name = text.Substring(i + 1, j - i - 1);
+                    object? val = null;
+                    foreach (var kv in parameters) if (string.Equals(kv.Key, name, StringComparison.OrdinalIgnoreCase)) { val = kv.Value; break; }
+                    sb.Append(val == null ? "" : Uri.EscapeDataString(Convert.ToString(val, System.Globalization.CultureInfo.InvariantCulture) ?? ""));
+                    i = j;
+                }
+                else { sb.Append(c); i++; }
+            }
+            return sb.ToString();
         }
     }
 
