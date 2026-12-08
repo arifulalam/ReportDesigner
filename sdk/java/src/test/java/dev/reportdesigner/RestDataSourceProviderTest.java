@@ -62,7 +62,7 @@ class RestDataSourceProviderTest {
     void unwrapsASingleArrayProperty() throws Exception {
         String base = start((ex) -> respond(ex, 200, "{\"data\":[{\"Name\":\"Ada\"}],\"meta\":{\"n\":1}}"));
         RestDataSourceProvider p = new RestDataSourceProvider().register("main", base);
-        String json = p.loadRowsJson("{\"name\":\"q\",\"type\":\"rest\",\"query\":\"\"}", "{}");
+        String json = p.loadRowsJson("{\"name\":\"q\",\"type\":\"rest\",\"query\":\"x\"}", "{}");
         eq(json, "[{\"Name\":\"Ada\"}]", "unwrapped rows");
     }
 

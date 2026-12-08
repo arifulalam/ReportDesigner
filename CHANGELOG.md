@@ -424,6 +424,13 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   "Ready-made REST source" section next to their existing SQL one; `docs/adding-a-language.md` gained a "REST provider
   convention" section alongside the existing SQL one, for the next language binding to match.
 
+## 0.5.34 — Fixed: Java/.NET REST provider test used an invalid empty query
+
+- `RestDataSourceProviderTest.unwrapsASingleArrayProperty` (Java) and `RestDataSourceProviderTests.Unwraps_a_single_array_property`
+  (.NET) passed an empty-string `query`, which `RestDataSourceProvider`/`HttpDataSourceProvider` correctly reject (every
+  provider in every SDK requires a non-empty query) — so the test itself, not the provider, was wrong. Fixed to pass a
+  non-empty query that the test's own fake server ignores anyway. No production code changed.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

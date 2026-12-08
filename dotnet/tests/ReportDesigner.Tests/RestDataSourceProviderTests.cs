@@ -83,7 +83,7 @@ namespace ReportDesigner.Tests
         {
             var baseUrl = Start(_ => (200, "{\"data\":[{\"Name\":\"Ada\"}],\"meta\":{\"n\":1}}"));
             var p = new HttpDataSourceProvider().Register("main", baseUrl);
-            var rows = p.Load(new DataSourceRequest { Name = "q", Type = "rest", Query = "" }).ToList();
+            var rows = p.Load(new DataSourceRequest { Name = "q", Type = "rest", Query = "x" }).ToList();
             Assert.Single(rows);
             Assert.Equal("Ada", rows[0]["Name"]);
         }
