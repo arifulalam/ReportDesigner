@@ -431,6 +431,13 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   provider in every SDK requires a non-empty query) — so the test itself, not the provider, was wrong. Fixed to pass a
   non-empty query that the test's own fake server ignores anyway. No production code changed.
 
+## 0.5.35 — Cache Maven dependencies in CI
+
+- `.github/workflows/ci.yml` and `release.yml`: `actions/setup-java` now caches `~/.m2/repository` (`cache: maven`).
+  Every Java-touching CI run was re-downloading the entire Maven plugin/dependency tree from Central from scratch,
+  which is what tripped a `429 Too Many Requests` from `repo.maven.apache.org` on a recent run — not a code problem,
+  but worth fixing so it stops recurring.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

@@ -301,6 +301,7 @@ Still open:
 - [x] Step 66 — Dynamic parameters (query-backed and cascading value lists, `format: "options"`)
 - [x] Step 67 — Template gallery (`templates/`: invoice, receipt, payslip, certificate, ID card) and designer Templates menu
 - [x] Step 68 — Gantt and Sankey charts (`endExpression`, `targetField`)
+- [x] Step 77 — CI: cache Maven dependencies (`actions/setup-java` `cache: maven`) so Java jobs stop re-downloading from Central every run, which caused a transient 429
 - [x] Step 76 — Fixed: Java/.NET REST provider tests used an invalid empty query (CI caught it); no production code changed
 - [x] Step 75 — Ready-made REST data source provider in every SDK (RestProvider/restProvider/RestDataSourceProvider/HttpDataSourceProvider); fixed datasource.sql/datasource.rest manifest mislabeling (both already implemented)
 - [x] Step 74 — Fixed: designer Templates menu was clipped/hidden by the toolbar's own scroll overflow; now portaled to the document body
