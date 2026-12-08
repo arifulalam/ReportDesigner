@@ -438,6 +438,14 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   which is what tripped a `429 Too Many Requests` from `repo.maven.apache.org` on a recent run — not a code problem,
   but worth fixing so it stops recurring.
 
+## 0.5.36 — Fixed: missing shared fixture broke REST provider tests in CI
+
+- `sdk/fixtures/rest-request.json` — the shared fixture the Rust, Node, Python and PHP REST-provider tests all read —
+  was never actually delivered with step 75 (a packaging oversight on my part: I zipped the provider source and test
+  files but missed this one shared support file). That's why the Rust tests failed with a plain `NotFound` and PHP
+  failed on `file_get_contents`, in CI only, while everything passed in my own sandbox where the file already existed.
+  No code changed; this just adds the missing file.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.
