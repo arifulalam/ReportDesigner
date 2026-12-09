@@ -82,6 +82,20 @@ body must be JSON: an array, or an object with exactly one array-valued property
 For auth headers, another HTTP method, pagination, or a mock in tests, register a closure instead of a URL with
 `.custom("main", |url, _headers| { ... })`.
 
+Ready-made GraphQL source (feature `graphql`, a blocking HTTP POST):
+
+```rust
+use reportdesigner::{Engine, GraphqlProvider};
+let mut engine = Engine::new();
+engine.data_source(GraphqlProvider::new().endpoint("main", "https://api.example.com/graphql").into_data_source());
+```
+The report's `connection` picks the entry (empty = the first); `query` is the GraphQL query text itself (not a URL).
+Report parameters are sent as GraphQL `variables`, matched by name. The response must be `{"data": {...}}` with no
+(or an empty) top-level `errors` array; `data` must have exactly one field (the query's result), which must be an
+array, or an object with exactly one array-valued property (one level deep, for Relay-style
+`{"people": {"nodes": [...]}}` wrappers). For auth headers or a mock in tests, register a closure instead of a URL
+with `.custom("main", |body| { ... })`.
+
 ## Fonts
 
 ```rust

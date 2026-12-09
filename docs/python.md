@@ -67,6 +67,19 @@ parameter `Name` (missing -> empty string, via stdlib `urllib`). The response bo
 object with exactly one array-valued property (so `{"data": [...]}` works too). Pass a callable
 `lambda url, params: rows` as a connection instead for auth headers, another method, pagination, or `requests`.
 
+Ready-made GraphQL source:
+
+```python
+from reportdesigner import ReportEngine, GraphqlProvider
+gql = GraphqlProvider({"main": "https://api.example.com/graphql"})
+engine = ReportEngine(data_source=gql)
+```
+`query` is the GraphQL query text itself (not a URL); report parameters are sent as GraphQL `variables`, matched by
+name (via stdlib `urllib`). The response must be `{"data": {...}}` with no (or an empty) top-level `errors` array;
+`data` must have exactly one field (the query's result), which must be an array, or an object with exactly one
+array-valued property (one level deep, for Relay-style `{"people": {"nodes": [...]}}` wrappers). Pass a callable
+`lambda body: response` as a connection instead for auth headers, a mock in tests, or `requests`.
+
 ## Fonts
 
 ```python

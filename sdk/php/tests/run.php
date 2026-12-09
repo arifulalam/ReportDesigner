@@ -5,16 +5,19 @@ require __DIR__ . '/../src/ReportException.php';
 require __DIR__ . '/../src/ReportEngine.php';
 require __DIR__ . '/../src/SqlProvider.php';
 require __DIR__ . '/../src/RestProvider.php';
+require __DIR__ . '/../src/GraphqlProvider.php';
 
 use ReportDesigner\ReportEngine;
 use ReportDesigner\ReportException;
 use ReportDesigner\SqlProvider;
 use ReportDesigner\RestProvider;
+use ReportDesigner\GraphqlProvider;
 
 $fx = __DIR__ . '/../../fixtures/';
 $invoice = file_get_contents($fx . 'invoice-request.json');
 $sql = file_get_contents($fx . 'sql-request.json');
 $rest = file_get_contents($fx . 'rest-request.json');
+$gql = file_get_contents($fx . 'graphql-request.json');
 $failed = 0;
 function t(string $name, callable $f): void { global $failed; try { $f(); echo "ok   $name\n"; } catch (\Throwable $e) { $failed++; echo "FAIL $name: " . $e->getMessage() . "\n"; } }
 function eq($a, $b, string $m = ''): void { if ($a !== $b) throw new \Exception("not equal $m"); }
@@ -140,5 +143,57 @@ t('RestProvider errors and custom connection', function () {
 });
 t('RestProvider::substitute skips quoted strings', function () {
     eq(RestProvider::substitute("a/@Name/'@no'/b", ['Name' => 'A B']), 'a/A%20B/\'@no\'/b');
+});
+
+t('GraphqlProvider sends variables and returns the single list field', function () use ($gql) {
+    $router = '<?php $b = json_decode(file_get_contents("php://input"), true); $r = $b["variables"]["Region"] ?? null;'
+        . ' header("Content-Type: application/json");'
+        . ' if ($r === "EU") { echo \'{"data":{"people":[{"Name":"Ada"},{"Name":"Linus"}]}}\'; }'
+        . ' elseif ($r === "US") { echo \'{"data":{"people":[{"Name":"Grace"}]}}\'; } else { echo \'{"data":{"people":[]}}\'; }';
+    withServer($router, function (string $url) use ($gql) {
+        $e = new ReportEngine(new GraphqlProvider(['main' => $url]));
+        $h = $e->renderHtml($gql);
+        ok(str_contains($h, 'Ada') && str_contains($h, 'Linus') && !str_contains($h, 'Grace'));
+        $r = json_decode($gql, true); $r['parameters'] = ['Region' => 'US'];
+        ok(str_contains($e->renderHtml($r), 'Grace'));
+    });
+});
+t('GraphqlProvider unwraps a Relay-style nodes wrapper and surfaces GraphQL/HTTP errors', function () use ($gql) {
+    $router = '<?php header("Content-Type: application/json"); echo \'{"data":{"people":{"nodes":[{"Name":"Ada"}]}}}\';';
+    withServer($router, function (string $url) use ($gql) {
+        $e = new ReportEngine(new GraphqlProvider(['main' => $url]));
+        ok(str_contains($e->renderHtml($gql), 'Ada'));
+    });
+    $routerErr = '<?php header("Content-Type: application/json"); echo \'{"errors":[{"message":"bad field"}]}\';';
+    withServer($routerErr, function (string $url) use ($gql) {
+        $e = new ReportEngine(new GraphqlProvider(['main' => $url]));
+        throws(fn() => $e->renderHtml($gql), 'bad field');
+    });
+    $router500 = '<?php http_response_code(500); echo "oops";';
+    withServer($router500, function (string $url) {
+        $p = new GraphqlProvider(['main' => $url]);
+        try { $p(['name' => 'q', 'type' => 'graphql', 'query' => 'x'], []); throw new \Exception('no exception'); }
+        catch (\RuntimeException $x) { ok(str_contains($x->getMessage(), 'HTTP 500')); }
+    });
+});
+t('GraphqlProvider errors and custom connection', function () {
+    $p = new GraphqlProvider(['a' => 'http://127.0.0.1:1']);
+    try { $p(['name' => 'q', 'type' => 'graphql', 'connection' => 'zzz', 'query' => 'x'], []); throw new \Exception('no exception'); }
+    catch (\InvalidArgumentException $x) { ok(str_contains($x->getMessage(), '"zzz" is not registered')); }
+    try { $p(['name' => 'q', 'type' => 'rest'], []); throw new \Exception('no exception'); }
+    catch (\InvalidArgumentException $x) { ok(str_contains($x->getMessage(), 'only "graphql"')); }
+    try { $p(['name' => 'q', 'type' => 'graphql'], []); throw new \Exception('no exception'); }
+    catch (\InvalidArgumentException $x) { ok(str_contains($x->getMessage(), 'has no query')); }
+    $c = new GraphqlProvider(['x' => fn(array $body) => ['data' => ['people' => [['q' => $body['query'], 'r' => $body['variables']['Region'] ?? null]]]]]);
+    eq($c(['name' => 'q', 'type' => 'graphql', 'query' => 'query($Region: String) { people(region: $Region) { Name } }'], ['Region' => 'EU']),
+        [['q' => 'query($Region: String) { people(region: $Region) { Name } }', 'r' => 'EU']]);
+});
+t('GraphqlProvider requires data to have exactly one field', function () {
+    $router = '<?php header("Content-Type: application/json"); echo \'{"data":{"a":1,"b":2}}\';';
+    withServer($router, function (string $url) {
+        $p = new GraphqlProvider(['main' => $url]);
+        try { $p(['name' => 'q', 'type' => 'graphql', 'query' => 'x'], []); throw new \Exception('no exception'); }
+        catch (\UnexpectedValueException $x) { ok(str_contains($x->getMessage(), 'exactly one field') && str_contains($x->getMessage(), 'has 2')); }
+    });
 });
 exit($failed ? 1 : 0);

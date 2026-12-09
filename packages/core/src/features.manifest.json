@@ -208,8 +208,8 @@
     "datasource.graphql": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "GraphQL source"
+      "status": "implemented",
+      "description": "GraphQL source: ready-made providers in every SDK (HttpClient .NET, HttpURLConnection Java, curl Node, urllib Python, streams PHP, reqwest Rust), any host callback besides"
     },
     "layout.groups": {
       "tier": "community",

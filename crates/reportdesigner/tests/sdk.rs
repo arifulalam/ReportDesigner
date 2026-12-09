@@ -1,6 +1,6 @@
 //! Same checks as every other SDK: the golden invoice renders byte-identically, a SQL source reaches the host
 //! callback with defaulted parameters, and the ready-made SQLite provider works.
-use reportdesigner::{bind_named, features_used, Engine, Error, Request, RestProvider, SqliteProvider};
+use reportdesigner::{bind_named, features_used, Engine, Error, GraphqlProvider, Request, RestProvider, SqliteProvider};
 use serde_json::json;
 use std::path::PathBuf;
 
@@ -140,6 +140,83 @@ fn rest_provider_reports_http_errors() {
     let mut engine = Engine::new();
     engine.data_source(RestProvider::new().base("main", &url).into_data_source());
     let e = engine.render_html(&request("rest-request.json")).unwrap_err().to_string();
+    assert!(e.contains("500"), "{e}");
+}
+
+/// a tiny loopback JSON server for `graphql`: the handler decides the body from the POST request body (so it can
+/// inspect `variables`), the server shuts down when the guard drops
+fn graphql_server<F>(handle: F) -> (String, impl Drop)
+where F: Fn(&str) -> (u16, String) + Send + 'static {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let addr = server.server_addr().to_ip().unwrap();
+    let url = format!("http://{addr}/");
+    struct Guard(std::sync::Arc<tiny_http::Server>);
+    impl Drop for Guard { fn drop(&mut self) { self.0.unblock(); } }
+    let server = std::sync::Arc::new(server);
+    let guard = Guard(server.clone());
+    std::thread::spawn(move || {
+        for mut req in server.incoming_requests() {
+            let mut body = String::new();
+            let _ = std::io::Read::read_to_string(req.as_reader(), &mut body);
+            let (status, resp_body) = handle(&body);
+            let header = tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap();
+            let _ = req.respond(tiny_http::Response::from_string(resp_body).with_status_code(status).with_header(header));
+        }
+    });
+    (url, guard)
+}
+
+#[test]
+fn graphql_provider_sends_variables_and_returns_the_single_list_field() {
+    let (url, _guard) = graphql_server(|body| {
+        let v: serde_json::Value = serde_json::from_str(body).unwrap();
+        match v["variables"]["Region"].as_str().unwrap_or("") {
+            "EU" => (200, r#"{"data":{"people":[{"Name":"Ada"},{"Name":"Linus"}]}}"#.into()),
+            "US" => (200, r#"{"data":{"people":[{"Name":"Grace"}]}}"#.into()),
+            _ => (200, r#"{"data":{"people":[]}}"#.into()),
+        }
+    });
+    let mut engine = Engine::new();
+    engine.data_source(GraphqlProvider::new().endpoint("main", &url).into_data_source());
+    let html = engine.render_html(&request("graphql-request.json")).unwrap();
+    assert!(html.contains("Ada") && html.contains("Linus") && !html.contains("Grace"), "default Region=EU");
+    let us = engine.render_html(&request("graphql-request.json").parameter("Region", "US")).unwrap();
+    assert!(us.contains("Grace") && !us.contains("Ada"));
+}
+
+#[test]
+fn graphql_provider_unwraps_a_relay_style_nodes_wrapper() {
+    let (url, _guard) = graphql_server(|_| (200, r#"{"data":{"people":{"nodes":[{"Name":"Ada"}]}}}"#.into()));
+    let mut engine = Engine::new();
+    engine.data_source(GraphqlProvider::new().endpoint("main", &url).into_data_source());
+    let html = engine.render_html(&request("graphql-request.json")).unwrap();
+    assert!(html.contains("Ada"));
+}
+
+#[test]
+fn graphql_provider_surfaces_graphql_errors() {
+    let (url, _guard) = graphql_server(|_| (200, r#"{"errors":[{"message":"field not found"}]}"#.into()));
+    let mut engine = Engine::new();
+    engine.data_source(GraphqlProvider::new().endpoint("main", &url).into_data_source());
+    let e = engine.render_html(&request("graphql-request.json")).unwrap_err().to_string();
+    assert!(e.contains("field not found"), "{e}");
+}
+
+#[test]
+fn graphql_provider_errors_are_clear() {
+    let (url, _guard) = graphql_server(|_| (500, "oops".into()));
+    let mut engine = Engine::new();
+    engine.data_source(GraphqlProvider::new().endpoint("other", &url).into_data_source());
+    let e = engine.render_html(&request("graphql-request.json")).unwrap_err().to_string();
+    assert!(e.contains("\"main\" is not registered") && e.contains("other"), "{e}");
+}
+
+#[test]
+fn graphql_provider_reports_http_errors() {
+    let (url, _guard) = graphql_server(|_| (500, "oops".into()));
+    let mut engine = Engine::new();
+    engine.data_source(GraphqlProvider::new().endpoint("main", &url).into_data_source());
+    let e = engine.render_html(&request("graphql-request.json")).unwrap_err().to_string();
     assert!(e.contains("500"), "{e}");
 }
 

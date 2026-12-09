@@ -49,3 +49,8 @@ export function bindNamed(text: string, placeholder?: (index: number) => string)
 export type RestConnection = string | ((url: string, params: Record<string, unknown>) => object[]);
 /** ready-made `dataSource` for `rest` sources; `@Name` in `query` is URL-encoded from report parameters, `connection` picks from the registry (first one is the default) */
 export function restProvider(connections: Record<string, RestConnection>): DataSourceFn;
+
+/** a connection: an endpoint URL (a POST of {query, variables} is made for you) or a synchronous (body: {query, variables}) => response function */
+export type GraphqlConnection = string | ((body: { query: string; variables: Record<string, unknown> }) => object);
+/** ready-made `dataSource` for `graphql` sources; `query` is the GraphQL query text, report parameters become GraphQL `variables`, `connection` picks from the registry (first one is the default) */
+export function graphqlProvider(connections: Record<string, GraphqlConnection>): DataSourceFn;

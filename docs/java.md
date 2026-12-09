@@ -66,6 +66,19 @@ parameter `Name` (missing -> empty string). The response body must be JSON: an a
 array-valued property (so `{"data": [...]}` works too). Register `.register("main", url -> json)` (a
 `RestDataSourceProvider.Fetch`) instead of a URL for auth headers, another method, pagination, or a mock in tests.
 
+Ready-made GraphQL source (stdlib only, via `HttpURLConnection` — no extra dependency):
+
+```java
+GraphqlDataSourceProvider gql = new GraphqlDataSourceProvider().register("main", "https://api.example.com/graphql");
+ReportEngine engine = new ReportEngine(gql);
+```
+`query` is the GraphQL query text itself (not a URL); report parameters are sent as GraphQL `variables`, matched by
+name. The response must be `{"data": {...}}` with no (or an empty) top-level `errors` array; `data` must have
+exactly one field (the query's result), which must be an array, or an object with exactly one array-valued property
+(one level deep, for Relay-style `{"people": {"nodes": [...]}}` wrappers). Register
+`.register("main", bodyJson -> responseJson)` (a `GraphqlDataSourceProvider.Fetch`) instead of a URL for auth
+headers or a mock in tests.
+
 ## Fonts
 
 ```java

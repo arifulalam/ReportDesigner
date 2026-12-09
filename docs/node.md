@@ -63,6 +63,19 @@ array-valued property (so `{"data": [...]}` works too). The built-in GET shells 
 supported OS) since the engine's callback is synchronous; pass a plain function `(url, params) => rows` as a
 connection instead for auth headers, another method, pagination, or a mock in tests.
 
+Ready-made GraphQL source:
+
+```js
+import { ReportEngine, graphqlProvider } from '@syncmachine/reportdesigner';
+const engine = new ReportEngine({ dataSource: graphqlProvider({ main: 'https://api.example.com/graphql' }) });
+```
+`query` is the GraphQL query text itself (not a URL); report parameters are sent as GraphQL `variables`, matched by
+name. The response must be `{"data": {...}}` with no (or an empty) top-level `errors` array; `data` must have
+exactly one field (the query's result), which must be an array, or an object with exactly one array-valued property
+(one level deep, for Relay-style `{"people": {"nodes": [...]}}` wrappers). The built-in POST shells out to `curl` for
+the same synchronous-callback reason as `restProvider`; pass a plain function `(body) => response` as a connection
+instead for auth headers or a mock in tests.
+
 ## Fonts
 
 ```js

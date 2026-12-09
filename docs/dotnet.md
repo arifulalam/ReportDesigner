@@ -83,6 +83,17 @@ URL for auth headers, another method, pagination, or a mock in tests. A report w
 its own small `IDataSourceProvider` that dispatches on `request.Type` to a `DbDataSourceProvider`/`HttpDataSourceProvider`
 of its own.
 
+Ready-made GraphQL source (`HttpClient`):
+
+```csharp
+engine.DataSources = new GraphqlDataSourceProvider().Register("main", "https://api.example.com/graphql");
+```
+`query` is the GraphQL query text itself (not a URL); report parameters are sent as GraphQL `variables`, matched by
+name. The response must be `{"data": {...}}` with no (or an empty) top-level `errors` array; `data` must have
+exactly one field (the query's result), which must be an array, or an object with exactly one array-valued property
+(one level deep, for Relay-style `{"people": {"nodes": [...]}}` wrappers). Register a `GraphqlDataSourceProvider.Fetch`
+delegate instead of a URL for auth headers or a mock in tests.
+
 ## Fonts (Bengali, Arabic, CJK, brand fonts)
 
 ```csharp

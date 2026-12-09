@@ -259,6 +259,173 @@ namespace ReportDesigner
         }
     }
 
+    /// <summary>Ready-made <see cref="IDataSourceProvider"/> for <c>graphql</c> sources: a POST of
+    /// <c>{"query": ..., "variables": ...}</c> to a GraphQL endpoint.
+    ///
+    /// The report's <c>Connection</c> names a registered entry (null/empty = the first one registered).
+    /// <c>Query</c> is the GraphQL query text itself (not a URL). Report parameters are sent as GraphQL
+    /// <c>variables</c>, matched by name — the query declares which ones it wants
+    /// (<c>query($Region: String) { ... }</c>); parameters the query doesn't reference are simply ignored by the
+    /// server. The response must be <c>{"data": {...}}</c> with no (or an empty) top-level <c>errors</c> array;
+    /// <c>data</c> must have exactly one field (the query's result), which must be an array, or an object with
+    /// exactly one array-valued property (one level deep, for Relay-style <c>{"people": {"nodes": [...]}}</c>
+    /// wrappers).</summary>
+    public sealed class GraphqlDataSourceProvider : IDataSourceProvider
+    {
+        /// <summary>Sends the request yourself (auth headers, a mock in tests, ...) and returns the parsed JSON response.</summary>
+        public delegate string Fetch(string requestBodyJson);
+
+        private readonly Dictionary<string, object> _connections = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase); // string endpoint URL, or a Fetch
+        private string? _default;
+        private readonly HttpClient _http;
+
+        /// <param name="httpClient">Reused for every request; pass your own for custom headers/handlers/timeouts, or omit for a default one.</param>
+        public GraphqlDataSourceProvider(HttpClient? httpClient = null)
+        {
+            _http = httpClient ?? new HttpClient();
+        }
+
+        /// <summary>Register a connection's endpoint URL. The first connection registered is the default for sources without a <c>connection</c>.</summary>
+        public GraphqlDataSourceProvider Register(string name, string endpointUrl)
+        {
+            _connections[name] = endpointUrl ?? throw new ArgumentNullException(nameof(endpointUrl));
+            _default ??= name;
+            return this;
+        }
+
+        /// <summary>Register a connection that sends the request itself.</summary>
+        public GraphqlDataSourceProvider Register(string name, Fetch fetch)
+        {
+            _connections[name] = fetch ?? throw new ArgumentNullException(nameof(fetch));
+            _default ??= name;
+            return this;
+        }
+
+        public IEnumerable<IDictionary<string, object?>> Load(DataSourceRequest r)
+        {
+            if (!string.Equals(r.Type, "graphql", StringComparison.OrdinalIgnoreCase))
+                throw new NotSupportedException("data source '" + r.Name + "': type '" + r.Type + "' is not supported by GraphqlDataSourceProvider");
+            if (string.IsNullOrEmpty(r.Query)) throw new InvalidOperationException("data source '" + r.Name + "' has no query");
+            var conn = r.Connection ?? _default;
+            if (conn == null || !_connections.TryGetValue(conn, out var entry))
+                throw new InvalidOperationException("data source '" + r.Name + "': connection '" + (conn ?? "(default)") + "' is not registered (Register)");
+
+            string requestBodyJson;
+            using (var ms = new MemoryStream())
+            {
+                using (var w = new Utf8JsonWriter(ms))
+                {
+                    w.WriteStartObject();
+                    w.WriteString("query", r.Query);
+                    w.WritePropertyName("variables");
+                    JsonValues.WriteObject(w, r.Parameters);
+                    w.WriteEndObject();
+                }
+                requestBodyJson = Encoding.UTF8.GetString(ms.ToArray());
+            }
+
+            string body;
+            if (entry is Fetch fetch)
+            {
+                body = fetch(requestBodyJson);
+            }
+            else
+            {
+                var url = (string)entry;
+                var content = new StringContent(requestBodyJson, Encoding.UTF8, "application/json");
+                var resp = _http.PostAsync(url, content).GetAwaiter().GetResult();
+                body = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                if (!resp.IsSuccessStatusCode) throw new HttpRequestException("POST " + url + ": HTTP " + (int)resp.StatusCode);
+            }
+
+            using var doc = JsonDocument.Parse(body);
+            return DataOf(doc.RootElement, r.Name);
+        }
+
+        private static List<IDictionary<string, object?>> DataOf(JsonElement root, string source)
+        {
+            if (root.ValueKind != JsonValueKind.Object)
+                throw new InvalidOperationException("source '" + source + "': GraphQL response is not a JSON object");
+            if (root.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array && errors.GetArrayLength() > 0)
+            {
+                var first = errors.EnumerateArray().First();
+                string message = first.ValueKind == JsonValueKind.Object && first.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String
+                    ? m.GetString()!
+                    : "(no message)";
+                throw new InvalidOperationException("source '" + source + "': GraphQL errors (" + errors.GetArrayLength() + "): " + message);
+            }
+            if (!root.TryGetProperty("data", out var data))
+                throw new InvalidOperationException("source '" + source + "': GraphQL response has no \"data\"");
+            if (data.ValueKind == JsonValueKind.Null)
+                throw new InvalidOperationException("source '" + source + "': GraphQL response's \"data\" is null");
+            if (data.ValueKind != JsonValueKind.Object)
+                throw new InvalidOperationException("source '" + source + "': GraphQL response's \"data\" is not a JSON object");
+            var fields = data.EnumerateObject().ToList();
+            if (fields.Count != 1)
+                throw new InvalidOperationException("source '" + source + "': GraphQL response's \"data\" must have exactly one field (the query's result), has " + fields.Count);
+            return UnwrapRows(fields[0].Value, source);
+        }
+
+        private static List<IDictionary<string, object?>> UnwrapRows(JsonElement value, string source)
+        {
+            JsonElement arr;
+            if (value.ValueKind == JsonValueKind.Array)
+            {
+                arr = value;
+            }
+            else if (value.ValueKind == JsonValueKind.Object)
+            {
+                JsonElement? found = null;
+                foreach (var prop in value.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        if (found != null) throw new InvalidOperationException("source '" + source + "': GraphQL query result has more than one array property; narrow the query to one list field");
+                        found = prop.Value;
+                    }
+                }
+                if (found == null) throw new InvalidOperationException("source '" + source + "': GraphQL query result has no array property");
+                arr = found.Value;
+            }
+            else
+            {
+                throw new InvalidOperationException("source '" + source + "': GraphQL query result is not a list");
+            }
+            var rows = new List<IDictionary<string, object?>>();
+            foreach (var item in arr.EnumerateArray())
+            {
+                var row = new Dictionary<string, object?>();
+                if (item.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var p in item.EnumerateObject()) row[p.Name] = FromJson(p.Value);
+                }
+                rows.Add(row);
+            }
+            return rows;
+        }
+
+        private static object? FromJson(JsonElement e)
+        {
+            switch (e.ValueKind)
+            {
+                case JsonValueKind.String: return e.GetString();
+                case JsonValueKind.True: return true;
+                case JsonValueKind.False: return false;
+                case JsonValueKind.Number: return e.TryGetInt64(out var l) ? (object)l : e.GetDouble();
+                case JsonValueKind.Null: return null;
+                case JsonValueKind.Object:
+                    {
+                        var o = new Dictionary<string, object?>();
+                        foreach (var p in e.EnumerateObject()) o[p.Name] = FromJson(p.Value);
+                        return o;
+                    }
+                case JsonValueKind.Array:
+                    return e.EnumerateArray().Select(FromJson).ToList();
+                default: return e.GetRawText();
+            }
+        }
+    }
+
     internal static class DataCallbacks
     {
         // runs on the thread that called rd_render; must never throw into native code

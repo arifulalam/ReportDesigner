@@ -55,6 +55,27 @@ Same behaviour in every language:
   synchronous. The body must be JSON: an array, or an object with exactly one array-valued property (so `{"data": [...]}`
   envelopes work); anything else, or a non-2xx status, is a clear error naming the URL.
 
+### The GraphQL provider convention
+
+Same behaviour in every language:
+
+- A registry of named connections (an endpoint URL, or a callback that sends the request itself); the first
+  registered is the default; the report's `connection` selects one; an unknown name fails with `connection "x" is
+  not registered ... registered: a, b`.
+- Only `type: "graphql"`; anything else fails with `... handles only "graphql" sources`.
+- `query` is the GraphQL query text itself (not a URL, unlike `rest`); an empty/missing query fails with
+  `source "x" has no query`.
+- Report parameters are sent as GraphQL `variables` directly (no `@Name` text substitution — idiomatic GraphQL
+  variable binding instead); the query declares which ones it wants.
+- A POST of `{"query": ..., "variables": ...}` is made with no extra dependency where the language's standard
+  library allows one (`HttpURLConnection` in Java, `HttpClient` in .NET, `urllib` in Python, stdlib streams in PHP);
+  Node shells out to `curl` for the same synchronous-callback reason as `rest`.
+- The response must be `{"data": {...}}`. A non-empty top-level `errors` array fails with the first error's
+  `message` and the total count. `data` must have exactly one field (the query's result); anything else fails with
+  `"data" must have exactly one field ..., has N`. That one field's value must be an array, or an object with
+  exactly one array-valued property one level deep (so Relay-style `{"people": {"nodes": [...]}}` wrappers work);
+  anything else, or a non-2xx status, is a clear error naming the source.
+
 ## Tests every binding must pass
 
 Put them in the SDK's own test suite and in CI (`.github/workflows/ci.yml`), using `sdk/fixtures`:

@@ -143,3 +143,4 @@ export class ReportEngine {
 
 export { sqlProvider, bindNamed } from './sql.js';
 export { restProvider } from './rest.js';
+export { graphqlProvider } from './graphql.js';

@@ -21,6 +21,8 @@ mod sql;
 mod sqlite;
 #[cfg(feature = "rest")]
 mod rest;
+#[cfg(feature = "graphql")]
+mod graphql;
 
 pub use rdnext_core as core;
 pub use sql::bind_named;
@@ -28,6 +30,8 @@ pub use sql::bind_named;
 pub use sqlite::SqliteProvider;
 #[cfg(feature = "rest")]
 pub use rest::RestProvider;
+#[cfg(feature = "graphql")]
+pub use graphql::GraphqlProvider;
 
 use indexmap::IndexMap;
 use rdnext_core::api::{self, Output};

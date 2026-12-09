@@ -446,6 +446,40 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   failed on `file_get_contents`, in CI only, while everything passed in my own sandbox where the file already existed.
   No code changed; this just adds the missing file.
 
+## 0.5.37 — Ready-made GraphQL data source in every SDK
+
+- `datasource.graphql` flipped from `planned` to `implemented`: every SDK now ships a ready-made, no-extra-dependency
+  provider for `graphql` sources, the same way `datasource.rest` did in 0.5.33 — the core/schema already fully
+  supported the `graphql` source type via the host-callback architecture; this just adds the convention each host
+  language follows.
+- Convention (documented in `docs/adding-a-language.md`): a named-connections registry (first registered is the
+  default, `connection` picks one); `query` is the GraphQL query text itself (not a URL, unlike `rest`); report
+  parameters are sent as GraphQL `variables` directly (idiomatic GraphQL variable binding, not `@Name` text
+  substitution); a POST of `{"query", "variables"}`; the response must be `{"data": {...}}` with no (or empty)
+  top-level `errors` (surfaced with the first error's message and the total count); `data` must have exactly one
+  field (the query's result), which must be an array or an object with exactly one array-valued property one level
+  deep (so Relay-style `{"people": {"nodes": [...]}}` wrappers work).
+- Rust: `GraphqlProvider` (feature `graphql`, `reqwest` blocking, same dependency as `rest`), `.endpoint()`/`.custom()`
+  builders. Tested against a real local HTTP server (`tiny_http`), 5 new tests, all passing; clippy-clean.
+- Node: `graphqlProvider()`, a connection is an endpoint URL (POST via `curl`, for the same synchronous-callback
+  reason as `restProvider`) or a function `(body) => response`. Tested against a real worker-thread HTTP server.
+- Python: `GraphqlProvider` (stdlib `urllib` only). Tested against a real loopback `http.server`.
+- PHP: `GraphqlProvider` (stdlib `file_get_contents`/streams only, no ext-curl required). Tested against a real PHP
+  built-in-server child process.
+- Java: `GraphqlDataSourceProvider` (stdlib `HttpURLConnection` only, Java 8-compatible). Written and verified by
+  direct `javac` compilation against the real `ReportEngine.DataSourceProvider` interface and a manual run against a
+  real `com.sun.net.httpserver.HttpServer` loopback server (Maven/JUnit could not be exercised here: Maven Central is
+  unreachable from this sandbox, same limitation as every previous step's Java work — not run in this sandbox's CI
+  sense, but the provider logic itself was executed and checked against real HTTP responses).
+- .NET: `GraphqlDataSourceProvider` (`HttpClient`/`System.Text.Json`, mirroring `HttpDataSourceProvider`). Written and
+  a test file added (`GraphqlDataSourceProviderTests.cs`, `System.Net.HttpListener`-based, mirroring the REST
+  provider's tests); not run here — no .NET SDK is installed in this sandbox (same limitation as every previous
+  step's .NET work) — verified by careful manual review instead.
+- Designer: no changes needed — the data-source type picker, Connection/Query fields and hint text already listed
+  and handled `graphql` (the UI was ahead of the manifest status).
+- Docs: added a "Ready-made GraphQL source" section to `docs/rust.md`, `node.md`, `python.md`, `php.md`, `java.md`,
+  `dotnet.md`, and "The GraphQL provider convention" to `docs/adding-a-language.md`.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

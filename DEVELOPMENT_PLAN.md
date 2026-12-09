@@ -301,6 +301,7 @@ Still open:
 - [x] Step 66 — Dynamic parameters (query-backed and cascading value lists, `format: "options"`)
 - [x] Step 67 — Template gallery (`templates/`: invoice, receipt, payslip, certificate, ID card) and designer Templates menu
 - [x] Step 68 — Gantt and Sankey charts (`endExpression`, `targetField`)
+- [x] Step 79 — Ready-made GraphQL data source provider in every SDK (GraphqlProvider/graphqlProvider/GraphqlDataSourceProvider); datasource.graphql flipped planned → implemented
 - [x] Step 78 — Fixed: sdk/fixtures/rest-request.json (shared by the Rust/Node/Python/PHP REST provider tests) was missing from the step 75 delivery; added, no code changed
 - [x] Step 77 — CI: cache Maven dependencies (`actions/setup-java` `cache: maven`) so Java jobs stop re-downloading from Central every run, which caused a transient 429
 - [x] Step 76 — Fixed: Java/.NET REST provider tests used an invalid empty query (CI caught it); no production code changed

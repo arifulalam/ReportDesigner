@@ -67,6 +67,19 @@ parameter `Name` (missing -> empty string). The response body must be JSON: an a
 array-valued property (so `{"data": [...]}` works too). Pass a callable `fn(string $url, array $params): array`
 as a connection instead for auth headers, another method, pagination, or `ext-curl`/Guzzle.
 
+Ready-made GraphQL source (stdlib only, via `file_get_contents`/streams — no ext-curl required):
+
+```php
+use ReportDesigner\{ReportEngine, GraphqlProvider};
+
+$engine = new ReportEngine(new GraphqlProvider(['main' => 'https://api.example.com/graphql']));
+```
+`query` is the GraphQL query text itself (not a URL); report parameters are sent as GraphQL `variables`, matched by
+name. The response must be `{"data": {...}}` with no (or an empty) top-level `errors` array; `data` must have
+exactly one field (the query's result), which must be an array, or an object with exactly one array-valued property
+(one level deep, for Relay-style `{"people": {"nodes": [...]}}` wrappers). Pass a callable
+`fn(array $body): array` as a connection instead for auth headers, a mock in tests, or `ext-curl`/Guzzle.
+
 ## Fonts
 
 ```php

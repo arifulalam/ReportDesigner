@@ -7,6 +7,7 @@ const fx = f => readFileSync(new URL(`../../fixtures/${f}`, import.meta.url));
 const invoice = JSON.parse(fx('invoice-request.json'));
 const sql = JSON.parse(fx('sql-request.json'));
 const rest = JSON.parse(fx('rest-request.json'));
+const gql = JSON.parse(fx('graphql-request.json'));
 
 test('invoice HTML is byte-identical to the golden file', () => {
   const e = new ReportEngine();
@@ -181,4 +182,78 @@ test('restProvider supports a custom synchronous fetch function', () => {
   const p = restProvider({ x: (url, params) => [{ url, region: params.Region }] });
   const rows = p({ name: 'q', type: 'rest', query: 'people?r=@Region' }, { Region: 'EU' });
   assert.deepEqual(rows, [{ url: 'people?r=EU', region: 'EU' }]);
+});
+
+import { graphqlProvider } from '../src/index.js';
+
+// mirrors withServer above, but the handler sees the parsed POST body ({query, variables}) rather than the URL,
+// since GraphQL always POSTs to one endpoint and discriminates behavior by body content
+function withGraphqlServer(handle) {
+  const workerCode = `
+    const { createServer } = require('node:http');
+    const { parentPort } = require('node:worker_threads');
+    const handle = ${handle.toString()};
+    const server = createServer((req, res) => {
+      let raw = '';
+      req.on('data', (c) => { raw += c; });
+      req.on('end', () => {
+        const { status, body } = handle(JSON.parse(raw));
+        res.writeHead(status, { 'Content-Type': 'application/json' });
+        res.end(body);
+      });
+    });
+    server.listen(0, '127.0.0.1', () => parentPort.postMessage(server.address().port));
+  `;
+  const worker = new Worker(workerCode, { eval: true });
+  return new Promise((resolve) => worker.once('message', (port) => resolve({ server: worker, url: `http://127.0.0.1:${port}/` })));
+}
+
+test('graphqlProvider sends variables and returns the single list field', async () => {
+  const { server, url } = await withGraphqlServer((b) => b.variables.Region === 'EU'
+    ? { status: 200, body: '{"data":{"people":[{"Name":"Ada"},{"Name":"Linus"}]}}' }
+    : b.variables.Region === 'US' ? { status: 200, body: '{"data":{"people":[{"Name":"Grace"}]}}' } : { status: 200, body: '{"data":{"people":[]}}' });
+  try {
+    const e = new ReportEngine({ dataSource: graphqlProvider({ main: url }) });
+    const html = e.renderHtml(gql);
+    assert.match(html, /Ada/); assert.match(html, /Linus/); assert.doesNotMatch(html, /Grace/);
+    assert.match(e.renderHtml({ ...gql, parameters: { Region: 'US' } }), /Grace/);
+  } finally { await server.terminate(); }
+});
+
+test('graphqlProvider unwraps a Relay-style nodes wrapper', async () => {
+  const { server, url } = await withGraphqlServer(() => ({ status: 200, body: '{"data":{"people":{"nodes":[{"Name":"Ada"}]}}}' }));
+  try {
+    const e = new ReportEngine({ dataSource: graphqlProvider({ main: url }) });
+    assert.match(e.renderHtml(gql), /Ada/);
+  } finally { await server.terminate(); }
+});
+
+test('graphqlProvider surfaces GraphQL errors and HTTP errors', async () => {
+  const { server, url } = await withGraphqlServer(() => ({ status: 200, body: '{"errors":[{"message":"bad field"}]}' }));
+  try {
+    const e = new ReportEngine({ dataSource: graphqlProvider({ main: url }) });
+    assert.throws(() => e.renderHtml(gql), /bad field/);
+  } finally { await server.terminate(); }
+  const bad = await withGraphqlServer(() => ({ status: 500, body: 'oops' }));
+  try {
+    const p = graphqlProvider({ a: bad.url });
+    assert.throws(() => p({ name: 'q', type: 'graphql', query: 'x' }, {}), /HTTP 500/);
+  } finally { await bad.server.terminate(); }
+});
+
+test('graphqlProvider errors are clear', async () => {
+  const { server, url } = await withGraphqlServer(() => ({ status: 200, body: '{"data":{"a":1,"b":2}}' }));
+  try {
+    const p = graphqlProvider({ a: url });
+    assert.throws(() => p({ name: 'q', type: 'graphql', connection: 'zzz', query: 'x' }, {}), /"zzz" is not registered.*a/);
+    assert.throws(() => p({ name: 'q', type: 'rest' }, {}), /only "graphql"/);
+    assert.throws(() => p({ name: 'q', type: 'graphql' }, {}), /no query/);
+    assert.throws(() => p({ name: 'q', type: 'graphql', query: 'x' }, {}), /exactly one field.*has 2/);
+  } finally { await server.terminate(); }
+});
+
+test('graphqlProvider supports a custom synchronous fetch function', () => {
+  const p = graphqlProvider({ x: (body) => ({ data: { people: [{ q: body.query, r: body.variables.Region }] } }) });
+  const rows = p({ name: 'q', type: 'graphql', query: 'query($Region: String) { people(region: $Region) { Name } }' }, { Region: 'EU' });
+  assert.deepEqual(rows, [{ q: 'query($Region: String) { people(region: $Region) { Name } }', r: 'EU' }]);
 });

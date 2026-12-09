@@ -17,6 +17,8 @@ default = []
 sqlite = ["dep:rusqlite"]
 # ready-made `rest` data source (HTTP GET, JSON body)
 rest = ["dep:reqwest"]
+# ready-made `graphql` data source (HTTP POST, JSON body)
+graphql = ["dep:reqwest"]
 
 [dependencies]
 rdnext-core = { path = "../rdnext-core", version = "0.1.0" }
@@ -26,6 +28,6 @@ rusqlite = { version = "0.32", features = ["bundled"], optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"], optional = true }
 
 [dev-dependencies]
-reportdesigner = { path = ".", features = ["sqlite", "rest"] }
+reportdesigner = { path = ".", features = ["sqlite", "rest", "graphql"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 tiny_http = "0.12"
