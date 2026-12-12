@@ -10,7 +10,7 @@
  */
 
 import type { Item, ReportDef, Section, GroupDef, RunningTotalDef, SubreportItem } from './schema.ts';
-import { evaluate, str, bucketValue, type EvalContext } from './expression.ts';
+import { evaluate, runScript, str, bucketValue, type EvalContext } from './expression.ts';
 import type { DataProvider, Row } from './data.ts';
 import { DefaultDataProvider, resolveRows } from './data.ts';
 import { assertLicensed, type Entitlements } from './features.ts';
@@ -346,12 +346,23 @@ function buildLayout(
     });
   }
 
+  // one mutable "live" bag per report (or subreport) instance, read/written by script hooks via
+  // SetVar/GetVar. Every band's own ctx gets a frozen *snapshot* of it (see `snap`, below) taken at the moment
+  // that band is built, in print order — never this same live reference — so a band already laid out keeps
+  // reading the values it saw at the time, however much later a hook or the renderer evaluates its items.
+  const liveVars: Record<string, unknown> = { __reportName: def.name ?? '', __now: opts.now, __culture: def.culture };
+  const snap = (c: EvalContext): EvalContext => ({ ...c, variables: { ...liveVars } });
+  /** runs a script hook against the live bag itself, so SetVar persists for the bands that follow */
+  const runHook = (script: string | undefined, ctxBase: EvalContext): void => {
+    if (script) runScript(script, { ...ctxBase, variables: liveVars });
+  };
+
   // groups are built first: selection and top-N narrow the report's rows to the groups that survive
   let tree: GroupNode[] = [];
   if (def.groups?.length) {
     const evalBase: EvalContext = {
       parameters, scopes: { report: rows },
-      variables: { __reportName: def.name ?? '', __now: opts.now, __culture: def.culture }, groupValues: {},
+      variables: { ...liveVars }, groupValues: {},
     };
     tree = buildGroups(rows, def.groups, evalBase);
     if (narrows(def.groups)) rows = tree.flatMap(n => n.rows);
@@ -360,7 +371,7 @@ function buildLayout(
   const baseCtx: EvalContext = {
     parameters,
     scopes: { report: rows },
-    variables: { __reportName: def.name ?? '', __now: opts.now, __culture: def.culture },
+    variables: liveVars,
     groupValues: {},
   };
 
@@ -371,7 +382,8 @@ function buildLayout(
   const bands: Band[] = [];
   // report header/footer aggregate over the full (filtered) row set
   const reportScopeCtx: EvalContext = { ...baseCtx, rows };
-  for (const b of emitSection('reportHeader', def.sections.reportHeader, withRt(reportScopeCtx), {}, opts, depth)) bands.push(b);
+  runHook(def.scripts?.onReportStart, reportScopeCtx);
+  for (const b of emitSection('reportHeader', def.sections.reportHeader, withRt(snap(reportScopeCtx)), {}, opts, depth)) bands.push(b);
 
   if (!def.groups?.length) tree = buildGroups(rows, def.groups, baseCtx);
 
@@ -382,7 +394,7 @@ function buildLayout(
 
     if (level > 0) {
       rt?.enterGroup(node.name);
-      yield* emitSection('groupHeader', node.def.header, withRt(ctx), {
+      yield* emitSection('groupHeader', node.def.header, withRt(snap(ctx)), {
         groupName: node.name, groupValue: node.value, groupLevel: level,
       }, opts, depth);
     }
@@ -393,13 +405,15 @@ function buildLayout(
       // leaf: emit a details band per row
       for (const row of node.rows) {
         rt?.row(row, node.rows);
-        const detailCtx: EvalContext = withRt({ ...ctx, row, rows: node.rows });
+        const rowCtx: EvalContext = { ...ctx, row, rows: node.rows };
+        runHook(def.scripts?.onDetailFormat, rowCtx);
+        const detailCtx: EvalContext = withRt(snap(rowCtx));
         yield* emitSection('details', def.sections.details, detailCtx, {}, opts, depth);
       }
     }
 
     if (level > 0) {
-      yield* emitSection('groupFooter', node.def.footer, withRt(ctx), {
+      yield* emitSection('groupFooter', node.def.footer, withRt(snap(ctx)), {
         groupName: node.name, groupValue: node.value, groupLevel: level,
       }, opts, depth);
     }
@@ -409,7 +423,9 @@ function buildLayout(
   if (!def.groups?.length) {
     for (const row of rows) {
       rt?.row(row, rows);
-      const detailCtx: EvalContext = withRt({ ...baseCtx, row, rows });
+      const rowCtx: EvalContext = { ...baseCtx, row, rows };
+      runHook(def.scripts?.onDetailFormat, rowCtx);
+      const detailCtx: EvalContext = withRt(snap(rowCtx));
       for (const b of emitSection('details', def.sections.details, detailCtx, {}, opts, depth)) bands.push(b);
     }
   } else {
@@ -418,7 +434,8 @@ function buildLayout(
     }
   }
 
-  for (const b of emitSection('reportFooter', def.sections.reportFooter, withRt(reportScopeCtx), {}, opts, depth)) bands.push(b);
+  runHook(def.scripts?.onReportEnd, reportScopeCtx);
+  for (const b of emitSection('reportFooter', def.sections.reportFooter, withRt(snap(reportScopeCtx)), {}, opts, depth)) bands.push(b);
 
   suppressDuplicates(bands);
   return { bands, parameters, rowCount: rows.length, def };

@@ -244,8 +244,8 @@
     "script.hooks": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "JavaScript script hooks (sandboxed)"
+      "status": "implemented",
+      "description": "onReportStart/onDetailFormat/onReportEnd script hooks (SetVar/GetVar over the sandboxed expression language)"
     },
     "export.pdf": {
       "tier": "community",

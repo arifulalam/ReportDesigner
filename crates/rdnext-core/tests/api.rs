@@ -73,3 +73,71 @@ fn host_callback_supplies_sql_rows_with_defaulted_parameters() {
     // without a host, SQL sources fail clearly
     assert!(render(&req, Arc::new(FontRegistry::new())).err().unwrap().contains("needs a host provider"));
 }
+
+fn report_with_scripts() -> serde_json::Value {
+    serde_json::json!({
+        "version": "1.0", "name": "scripted", "dataSource": "rows",
+        "dataSources": [{ "name": "rows", "type": "memory" }],
+        "scripts": {
+            "onReportStart": "SetVar('RowsSeen', 0)",
+            "onDetailFormat": "SetVar('RowsSeen', GetVar('RowsSeen') + 1)",
+            "onReportEnd": "SetVar('Summary', GetVar('RowsSeen') + ' rows, total ' + GetVar('Total', 0))"
+        },
+        "pageSetup": { "size": "A4", "orientation": "portrait", "margins": { "top": 20, "right": 20, "bottom": 20, "left": 20 } },
+        "sections": {
+            "reportHeader": { "height": 14, "items": [ { "type": "field", "x": 0, "y": 0, "width": 200, "height": 14, "value": "GetVar('RowsSeen')" } ] },
+            "pageHeader": { "height": 0, "items": [] },
+            "details": { "height": 14, "items": [ { "type": "field", "x": 0, "y": 0, "width": 200, "height": 14, "value": "GetVar('RowsSeen')" } ] },
+            "pageFooter": { "height": 0, "items": [] },
+            "reportFooter": { "height": 14, "items": [ { "type": "field", "x": 0, "y": 0, "width": 200, "height": 14, "value": "GetVar('Summary')" } ] }
+        }
+    })
+}
+
+#[test]
+fn script_hooks_seed_accumulate_and_finalize_a_variable() {
+    let report = report_with_scripts();
+    let data = serde_json::json!({ "rows": [ {"n": 1}, {"n": 2}, {"n": 3}, {"n": 4} ] });
+    let req = serde_json::json!({ "report": report, "format": "html", "data": data, "now": "2026-01-01T00:00:00Z" }).to_string();
+    let Output::Html(h) = render(&req, Arc::new(FontRegistry::new())).unwrap() else { panic!() };
+    // report header is built (and its hook run) before any detail row, so it must see the seeded 0 — not the
+    // final post-loop value — even though every band is fully built, and every hook has already fully run,
+    // before any of this HTML is produced (rendering walks the finished bands lazily)
+    assert!(h.contains("rdn-report-header\" style=\"position:relative;width:555pt;min-height:14pt;\">\n      <div style=\"position:absolute;left:0pt;top:0pt;width:200pt;min-height:14pt;\">0<"), "report header must see RowsSeen as 0, not the final post-loop value; html was:\n{h}");
+    // each detail row must see the running count as of its own position, in order — not all showing the same
+    // (final) value, which is exactly the staleness bug a shared mutable context would reintroduce
+    let detail_values: Vec<&str> = h.split("rdn-band rdn-details\"").skip(1)
+        .map(|chunk| { let after = &chunk[chunk.find('>').unwrap() + 1..]; after[after.find('>').unwrap() + 1..].split('<').next().unwrap() })
+        .collect();
+    assert_eq!(detail_values, vec!["1", "2", "3", "4"], "detail rows should see the running count in order; html was:\n{h}");
+    // report footer's onReportEnd hook sees the fully-accumulated final state
+    assert!(h.contains(">4 rows, total 0<"), "report footer should see the finalized summary; html was:\n{h}");
+}
+
+#[test]
+fn subreport_gets_its_own_isolated_script_variables() {
+    let mut parent = report_with_scripts();
+    parent["scripts"]["onReportStart"] = serde_json::json!("SetVar('RowsSeen', 100)");
+    parent["sections"]["reportHeader"]["items"][0]["value"] = serde_json::json!("GetVar('RowsSeen')");
+    parent["sections"]["reportFooter"]["items"] = serde_json::json!([
+        { "type": "field", "x": 0, "y": 0, "width": 200, "height": 14, "value": "GetVar('RowsSeen')" }
+    ]);
+    parent["sections"]["details"]["items"].as_array_mut().unwrap().push(serde_json::json!({
+        "type": "subreport", "x": 210, "y": 0, "width": 200, "height": 14, "report": "child.subreport.json"
+    }));
+
+    let mut child = report_with_scripts();
+    child["scripts"]["onReportStart"] = serde_json::json!("SetVar('RowsSeen', 999)");
+    child["dataSources"] = serde_json::json!([{ "name": "rows", "type": "memory" }]);
+
+    let data = serde_json::json!({ "rows": [ {"n": 1}, {"n": 2} ] });
+    let req = serde_json::json!({
+        "report": parent, "format": "html", "data": data,
+        "subreports": { "child.subreport.json": child },
+        "now": "2026-01-01T00:00:00Z"
+    }).to_string();
+    let Output::Html(h) = render(&req, Arc::new(FontRegistry::new())).unwrap() else { panic!() };
+    // the parent's own RowsSeen (starting at 100, isolated from whatever the child subreport does with the
+    // same variable name) must still read back correctly in the parent's report footer
+    assert!(h.contains("102 rows") || h.contains(">102<"), "parent variables must not be clobbered by the subreport's own 'RowsSeen'; html was:\n{h}");
+}

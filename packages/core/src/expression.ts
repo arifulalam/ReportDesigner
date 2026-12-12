@@ -476,6 +476,17 @@ function call(name: string, args: Ast[], ctx: EvalContext): any {
     case 'totalpages': return ctx.variables?.__totalPages ?? 1;
     case 'reportname': return ctx.variables?.__reportName ?? '';
     case 'newid': return crypto.randomUUID?.() ?? Math.random().toString(36).slice(2);
+    // script hooks (onReportStart/onReportEnd/onDetailFormat) read/write a mutable bag shared by every
+    // context built from the same report (or subreport) render; SetVar returns its value so calls can be
+    // chained, GetVar falls back to its second argument (or null) when the name hasn't been set yet
+    case 'setvar': {
+      const varName = str(a(0) ?? '');
+      const value = a(1);
+      if (!ctx.variables) ctx.variables = {};
+      ctx.variables[varName] = value;
+      return value;
+    }
+    case 'getvar': return ctx.variables?.[str(a(0) ?? '')] ?? (args.length > 1 ? a(1) : null);
   }
   throw new Error(`Unknown function '${name}'`);
 }
@@ -665,6 +676,46 @@ export function evaluate(src: string, ctx: EvalContext): any {
     cache.set(src, ast);
   }
   return evalAst(ast, ctx);
+}
+
+/** script hooks may run more than one statement; keep that bounded even though each statement is already capped */
+export const MAX_SCRIPT_STATEMENTS = 50;
+
+/** splits on top-level `;` (depth 0), leaving `;` inside `'...'`/`"..."` strings, `(...)` calls and `{Field}` refs alone */
+function splitStatements(src: string): string[] {
+  const out: string[] = [];
+  let depth = 0, cur = '';
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === "'" || c === '"') {
+      let j = i + 1, s = c;
+      while (j < src.length && src[j] !== c) { s += src[j] === '\\' ? src[j] + (src[j + 1] ?? '') : src[j]; j += src[j] === '\\' ? 2 : 1; }
+      s += src[j] ?? '';
+      cur += s; i = j + 1; continue;
+    }
+    if (c === '(' || c === '{') { depth++; cur += c; i++; continue; }
+    if (c === ')' || c === '}') { depth--; cur += c; i++; continue; }
+    if (c === ';' && depth <= 0) { out.push(cur); cur = ''; i++; continue; }
+    cur += c; i++;
+  }
+  out.push(cur);
+  return out.map(s => s.trim()).filter(s => s.length > 0);
+}
+
+/**
+ * Runs a script hook (`report.scripts.onReportStart/onReportEnd/onDetailFormat`): one or more `;`-separated
+ * statements from the same sandboxed expression language `evaluate()` uses, run in order against `ctx` for their
+ * side effects (typically `SetVar`); returns the last statement's value. A hook that only reads (no `SetVar`) is
+ * legal but pointless — nothing in the host observes its return value.
+ */
+export function runScript(src: string | undefined, ctx: EvalContext): any {
+  if (!src) return undefined;
+  const statements = splitStatements(src);
+  if (statements.length > MAX_SCRIPT_STATEMENTS) throw new Error(`Script has too many statements (limit ${MAX_SCRIPT_STATEMENTS})`);
+  let result: any;
+  for (const s of statements) result = evaluate(s, ctx);
+  return result;
 }
 
 /** interpolate {Expr} inside a text literal */

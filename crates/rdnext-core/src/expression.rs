@@ -4,6 +4,8 @@ use crate::culture::{self, Culture};
 use crate::dates;
 use crate::value::{self, is_js_ws, js_trim, Map, Value};
 use indexmap::IndexMap;
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
 
 #[derive(Debug, Clone)]
@@ -26,6 +28,11 @@ pub struct EvalContext {
     pub variables: Option<Value>,
     pub group_values: Option<Value>,
     pub running: Option<Value>,
+    /// the live, mutable script-variable store — `Some` only on the context a script hook
+    /// (`report.scripts.onReportStart`/`onDetailFormat`/`onReportEnd`) runs against, so `SetVar`/`GetVar` persist
+    /// across hook calls; every other context (what bands/items actually keep) carries just the read-only
+    /// snapshot in `variables`, taken at the moment that band was built (see `layout.rs`)
+    pub script_vars: Option<Rc<RefCell<Map>>>,
 }
 
 // ---------------- lexer ----------------
@@ -666,6 +673,28 @@ fn call(name: &str, args: &[Ast], ctx: &EvalContext) -> R<Value> {
         "totalpages" => var_or(ctx, "__totalPages", Value::Num(1.0)),
         "reportname" => var_or(ctx, "__reportName", Value::str("")),
         "newid" => Value::str(&new_id()),
+        // script hooks read/write a mutable bag shared by every context built from the same report (or
+        // subreport) render; SetVar returns its value so calls can be chained, GetVar falls back to its
+        // second argument (or null) when the name hasn't been set yet. Outside a running hook (no
+        // `script_vars` on this context — every ordinary band/item context) SetVar is inert: it still
+        // returns its value but writes nowhere, and GetVar reads the frozen snapshot in `variables` instead.
+        "setvar" => {
+            let var_name = a(0)?.to_js_string();
+            let value = a(1)?;
+            if let Some(cell) = &ctx.script_vars { cell.borrow_mut().insert(var_name, value.clone()); }
+            value
+        }
+        "getvar" => {
+            let var_name = a(0)?.to_js_string();
+            let found = match &ctx.script_vars {
+                Some(cell) => cell.borrow().get(&var_name).cloned(),
+                None => ctx.variables.as_ref().map(|v| index_value(v, &var_name)),
+            };
+            match found {
+                Some(v) if !v.is_nullish() => v,
+                _ => if args.len() > 1 { a(1)? } else { Value::Null },
+            }
+        }
         _ => return err(format!("Unknown function '{}'", name)),
     })
 }
@@ -841,6 +870,63 @@ pub fn format_number(v: &Value, mask: &str, currency: &str, culture: Option<&Cul
 pub fn evaluate(src: &str, ctx: &EvalContext) -> R<Value> {
     if src.is_empty() { return Ok(Value::Undefined); }
     eval(&parse(src)?, ctx)
+}
+
+/// script hooks may run more than one statement; keep that bounded even though each statement is already capped
+pub const MAX_SCRIPT_STATEMENTS: usize = 50;
+
+/// splits on top-level `;` (depth 0), leaving `;` inside `'...'`/`"..."` strings, `(...)` calls and `{Field}` refs alone
+fn split_statements(src: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut depth: i32 = 0;
+    let mut cur = String::new();
+    let chars: Vec<char> = src.chars().collect();
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '\'' || c == '"' {
+            let quote = c;
+            cur.push(c);
+            i += 1;
+            while i < chars.len() && chars[i] != quote {
+                if chars[i] == '\\' && i + 1 < chars.len() {
+                    cur.push(chars[i]);
+                    cur.push(chars[i + 1]);
+                    i += 2;
+                } else {
+                    cur.push(chars[i]);
+                    i += 1;
+                }
+            }
+            if i < chars.len() { cur.push(chars[i]); i += 1; }
+            continue;
+        }
+        if c == '(' || c == '{' { depth += 1; cur.push(c); i += 1; continue; }
+        if c == ')' || c == '}' { depth -= 1; cur.push(c); i += 1; continue; }
+        if c == ';' && depth <= 0 { out.push(std::mem::take(&mut cur)); i += 1; continue; }
+        cur.push(c);
+        i += 1;
+    }
+    out.push(cur);
+    out.into_iter().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
+}
+
+/// Runs a script hook (`report.scripts.onReportStart/onReportEnd/onDetailFormat`): one or more `;`-separated
+/// statements from the same sandboxed expression language `evaluate()` uses, run in order against `ctx` for their
+/// side effects (typically `SetVar`); returns the last statement's value. A hook that only reads (no `SetVar`) is
+/// legal but pointless — nothing in the host observes its return value.
+pub fn run_script(src: Option<&str>, ctx: &EvalContext) -> R<Value> {
+    let Some(src) = src else { return Ok(Value::Undefined) };
+    if src.is_empty() { return Ok(Value::Undefined); }
+    let statements = split_statements(src);
+    if statements.len() > MAX_SCRIPT_STATEMENTS {
+        return err(format!("Script has too many statements (limit {MAX_SCRIPT_STATEMENTS})"));
+    }
+    let mut result = Value::Undefined;
+    for s in &statements {
+        result = evaluate(s, ctx)?;
+    }
+    Ok(result)
 }
 
 /// Replace `{Expr}` occurrences in a text literal.

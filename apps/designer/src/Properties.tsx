@@ -333,6 +333,28 @@ function ReportProps({ s, dispatch, fields }: P) {
         })}
         <button data-testid="add-rt" onClick={() => rset({ runningTotals: [...(def.runningTotals ?? []), { name: `RT${(def.runningTotals?.length ?? 0) + 1}`, value: names[0] ?? '' }] }, 'rt')}>+ Running total</button>
       </Section>
+      <Section title="Script hooks">
+        {(() => {
+          const sset = (patch: Record<string, string | undefined>) => {
+            const next = { ...def.scripts, ...patch };
+            const any = next.onReportStart || next.onDetailFormat || next.onReportEnd;
+            rset({ scripts: any ? next : undefined }, 'scripts');
+          };
+          return (
+            <>
+              <div title='Runs once before the report header; one or more ;-separated statements, e.g. SetVar("Total", value) to seed a variable'>
+                <Row label="On report start" wide><Area testid="r-script-start" rows={2} value={def.scripts?.onReportStart} onChange={(v) => sset({ onReportStart: v || undefined })} /></Row>
+              </div>
+              <div title='Runs once per detail row, before the row is laid out; read the running value back with GetVar("Name")'>
+                <Row label="On each detail" wide><Area testid="r-script-detail" rows={2} value={def.scripts?.onDetailFormat} onChange={(v) => sset({ onDetailFormat: v || undefined })} /></Row>
+              </div>
+              <div title="Runs once before the report footer, after every row has been processed">
+                <Row label="On report end" wide><Area testid="r-script-end" rows={2} value={def.scripts?.onReportEnd} onChange={(v) => sset({ onReportEnd: v || undefined })} /></Row>
+              </div>
+            </>
+          );
+        })()}
+      </Section>
       <Section title="Sorting">
         {sort.map((r, i) => (
           <div className="listrow" key={i}>

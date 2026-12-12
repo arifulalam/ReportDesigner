@@ -186,6 +186,44 @@ over the rows for which `when` is true (default: all rows). It restarts at the s
 before any row for which `resetWhen` is true; otherwise it runs through the whole report. A group header shows the value after its reset, a
 detail row the value including itself, and a group footer the value after the group's last row.
 
+## Script hooks
+
+`report.scripts` runs small pieces of logic at three points in a report's own life (designer: *Script hooks*):
+
+```json
+"scripts": {
+  "onReportStart": "SetVar(\"Total\", 0)",
+  "onDetailFormat": "SetVar(\"Total\", GetVar(\"Total\") + {Amount})",
+  "onReportEnd": "SetVar(\"Summary\", \"Grand total: \" + FormatNumber(GetVar(\"Total\"), 2))"
+}
+```
+
+- **`onReportStart`** runs once, before the report header is built.
+- **`onDetailFormat`** runs once per detail row, just before that row is built, in print order.
+- **`onReportEnd`** runs once, before the report footer is built, after every detail row.
+
+Each hook is one or more statements in the same expression language used everywhere else in a report, separated by `;` (up to 50 per hook); a
+hook's own return value is never shown anywhere — only its side effects matter. Those side effects go through two built-in functions that read
+and write a report-scoped variable bag:
+
+- **`SetVar(name, value)`** stores `value` under `name` in the bag and also returns `value`, so calls can be chained or embedded: `SetVar("n",
+  GetVar("n") + 1)`.
+- **`GetVar(name, default?)`** reads it back, falling back to `default` (or `null`) when `name` hasn't been set yet.
+
+The ordinary `{Variables.Name}` dotted-access syntax reads the same bag from anywhere else in the report — a text item, a field's `value`, a
+`suppressIf`, another hook — but only `SetVar` (and so, in practice, only a hook) can change it.
+
+**Each band sees the bag as it stood when that band was built, not as it ends up after later rows run.** A report, laid out once, builds every
+band — report header through report footer — before anything is rendered; only afterward does rendering walk those bands and read their items.
+So the variable bag is *snapshotted* into each band at the moment it's built: the report header, built before any row, always sees the bag as
+`onReportStart` left it; each detail row sees it as of its own position, after that row's own `onDetailFormat` has run but before any later
+row's; the report footer sees it after `onReportEnd`, with the benefit of every row that came before. A hook with no effect on earlier bands —
+however much later the report is actually rendered — is the whole point of this: it reads like a running commentary that unfolds down the page,
+not a value that could retroactively change what was already printed above it.
+
+A **subreport** gets its own, independent variable bag — `SetVar` inside a subreport's hooks never affects the parent report's variables of the
+same name, and vice versa — the same isolation a subreport already has for running totals and group state.
+
 ## Selecting, ordering and cutting groups
 
 Three group properties work on an aggregate of each group's rows (any aggregate expression: `Sum(Amount)`, `Count()`, `Avg(Price)` …):

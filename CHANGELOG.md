@@ -480,6 +480,33 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Docs: added a "Ready-made GraphQL source" section to `docs/rust.md`, `node.md`, `python.md`, `php.md`, `java.md`,
   `dotnet.md`, and "The GraphQL provider convention" to `docs/adding-a-language.md`.
 
+## 0.5.38 — Script hooks (`onReportStart`/`onDetailFormat`/`onReportEnd`)
+
+- `script.hooks` flipped from `planned` to `implemented`. `report.scripts.onReportStart`/`onDetailFormat`/`onReportEnd`
+  — previously inert schema placeholders — now run, each as one or more `;`-separated statements in the same
+  sandboxed expression language every other part of a report already uses (no new embedded JS engine): a bounded
+  statement count (50) on top of each statement's existing length/depth limits.
+- Two new built-in expression functions give the hooks somewhere to put state: `SetVar(name, value)` writes to a
+  report-scoped (or subreport-scoped) mutable variable bag and returns `value` so calls can be chained;
+  `GetVar(name, default?)` reads it back, falling back to `default` (or `null`) when unset. The existing
+  `{Variables.Name}` dotted-access syntax reads the same bag from anywhere in the report.
+- Snapshot semantics: a report lays out every band — header through footer — before anything is rendered, and item
+  expressions are evaluated lazily afterward. Each band freezes its own copy of the variable bag at the moment it's
+  built (the same pattern `RunningTotals` already used), so a band already laid out keeps reading the values it saw
+  at the time, whatever a later row's hook goes on to do. A subreport gets its own bag, fully isolated from its
+  parent's.
+- TypeScript (`packages/core/src/expression.ts`, `layout.ts`): `runScript`/`SetVar`/`GetVar`; `buildLayout` now carries
+  one mutable `liveVars` bag per report (or subreport) instance, snapshotted into every band's context as it's built.
+  9 new unit/integration tests (69/69 total passing).
+- Rust (`crates/rdnext-core/src/expression.rs`, `layout.rs`): `EvalContext.script_vars: Option<Rc<RefCell<Map>>>` — the
+  live, interior-mutable store, present only on the context a hook runs against; `run_script`/`"setvar"`/`"getvar"`
+  mirror the TypeScript semantics exactly. `build_layout` snapshots the bag into every band the same way. 2 new
+  integration tests (`crates/rdnext-core/tests/api.rs`) verify the header/detail/footer snapshot ordering end-to-end
+  and subreport isolation; `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` clean.
+- Designer: new *Script hooks* section in the report properties panel (three script text areas, right after
+  *Running totals*).
+- Docs: new "Script hooks" section in `docs/concepts.md`, right after "Running totals".
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

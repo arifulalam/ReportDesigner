@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  chartSvg, parameterOptions, evaluate, safeLink, drillHref, itemLink, MAX_EXPRESSION_LENGTH, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
+  chartSvg, parameterOptions, evaluate, runScript, safeLink, drillHref, itemLink, MAX_EXPRESSION_LENGTH, layout, compareValues, validateReport, subreportHeight, paginate, columnSpec, renderHtml, renderPdf,
   type ReportDef,
 } from '../src/index.ts';
 import { mergedStyle, fieldDisplayText } from '../src/draw.ts';
@@ -37,6 +37,53 @@ test('Today()/Now() use the injected clock', () => {
   assert.equal(evaluate('Year(Today())', ctx), 2026);
   assert.equal(evaluate('Month(Today())', ctx), 11);
   assert.equal(evaluate('Day(Today())', ctx), 19);
+});
+
+// ---------- script hooks (SetVar/GetVar/runScript) ----------
+
+test('SetVar writes to the shared variables bag and returns its value; GetVar reads it back', () => {
+  const ctx: Record<string, unknown> = { variables: {} };
+  assert.equal(evaluate('SetVar("Total", 41 + 1)', ctx), 42);
+  assert.equal(evaluate('GetVar("Total")', ctx), 42);
+  assert.equal(evaluate('Variables.Total', ctx), 42); // existing dotted-access path still works
+});
+
+test('GetVar falls back to its second argument, then null, when unset', () => {
+  const ctx = { variables: {} };
+  assert.equal(evaluate('GetVar("Nope", 7)', ctx), 7);
+  assert.equal(evaluate('GetVar("Nope")', ctx), null);
+});
+
+test('SetVar creates the variables bag lazily when the context has none yet', () => {
+  const ctx: Record<string, unknown> = {};
+  assert.equal(evaluate('SetVar("X", "hi")', ctx), 'hi');
+  assert.equal(evaluate('GetVar("X")', ctx), 'hi');
+});
+
+test('runScript runs ;-separated statements in order and returns the last one', () => {
+  const ctx: Record<string, unknown> = { variables: {} };
+  const result = runScript('SetVar("A", 1); SetVar("B", GetVar("A") + 1); GetVar("B")', ctx);
+  assert.equal(result, 2);
+  assert.equal((ctx.variables as Record<string, unknown>).A, 1);
+  assert.equal((ctx.variables as Record<string, unknown>).B, 2);
+});
+
+test('runScript splits on top-level ; only — not inside strings, {fields} or calls', () => {
+  const ctx: Record<string, unknown> = { variables: {} };
+  // the string literal contains a ';' and the Format() call contains a ',' — neither should split a statement
+  runScript('SetVar("Label", "a;b"); SetVar("N", Format(3.14159, "0.00"))', ctx);
+  assert.equal((ctx.variables as Record<string, unknown>).Label, 'a;b');
+  assert.equal((ctx.variables as Record<string, unknown>).N, '3.14');
+});
+
+test('runScript rejects a script with too many statements', () => {
+  const many = Array.from({ length: 51 }, (_, i) => `SetVar("v${i}", ${i})`).join('; ');
+  assert.throws(() => runScript(many, { variables: {} }), /too many statements/);
+});
+
+test('runScript on undefined/empty is a no-op', () => {
+  assert.equal(runScript(undefined, {}), undefined);
+  assert.equal(runScript('', {}), undefined);
 });
 
 // ---------- ordering ----------
@@ -131,6 +178,64 @@ test('suppressIfDuplicated hides repeated values and starts afresh at every grou
   const shown = r.bands.filter(b => b.type === 'details').map(b => b.items.map(mi => (mi.item as { value: string }).value).join(','));
   // a: 1 shown, 1 hidden, 2 shown | b (group header resets): 2 shown, 2 hidden, null shown, undefined hidden (null == undefined)
   assert.deepEqual(shown, ['V,N', 'N', 'V,N', 'V,N', 'N', 'V,N', 'N']);
+});
+
+test('script hooks: onReportStart seeds a variable, onDetailFormat accumulates it per row, onReportEnd finalizes it', async () => {
+  const rows = [{ N: 1 }, { N: 2 }, { N: 3 }, { N: 4 }];
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    scripts: {
+      onReportStart: 'SetVar("RowsSeen", 0); SetVar("Total", 0)',
+      onDetailFormat: 'SetVar("RowsSeen", GetVar("RowsSeen") + 1); SetVar("Total", GetVar("Total") + N)',
+      onReportEnd: 'SetVar("Summary", GetVar("RowsSeen") + " rows, total " + GetVar("Total"))',
+    },
+    sections: {
+      reportHeader: { height: 10, items: [{ type: 'field', value: 'GetVar("RowsSeen")', x: 0, y: 0, width: 40, height: 10 }] },
+      details: { height: 12, items: [{ type: 'field', value: 'GetVar("RowsSeen")', x: 0, y: 0, width: 40, height: 12 }] },
+      reportFooter: { height: 12, items: [{ type: 'field', value: 'GetVar("Summary")', x: 0, y: 0, width: 80, height: 12 }] },
+    },
+  } as unknown as ReportDef;
+  const r = await layout(def, { memoryData: { d: rows } });
+  const val = (mi: unknown) => { const m = mi as { item: { value: string }; ctx: Record<string, unknown> }; return evaluate(m.item.value, m.ctx); };
+
+  // onReportStart ran before the report header was materialized
+  const header = r.bands.find(b => b.type === 'reportHeader')!;
+  assert.equal(val(header.items[0]), 0);
+
+  // onDetailFormat ran once per row, in row order, and later rows see earlier rows' updates
+  const details = r.bands.filter(b => b.type === 'details');
+  assert.deepEqual(details.map(d => val(d.items[0])), [1, 2, 3, 4]);
+
+  // onReportEnd ran after every detail row but before the report footer was materialized
+  const footer = r.bands.find(b => b.type === 'reportFooter')!;
+  assert.equal(val(footer.items[0]), '4 rows, total 10');
+});
+
+test('script hooks: a subreport gets its own isolated variables bag', async () => {
+  const sub: ReportDef = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    scripts: { onReportStart: 'SetVar("X", "sub")' },
+    sections: { details: { height: 10, items: [{ type: 'field', value: 'GetVar("X")', x: 0, y: 0, width: 40, height: 10 }] } },
+  } as unknown as ReportDef;
+  const def = {
+    version: '1.0', dataSource: 'd', dataSources: [{ name: 'd', type: 'memory' }],
+    scripts: { onReportStart: 'SetVar("X", "main")' },
+    sections: {
+      details: {
+        height: 40,
+        items: [
+          { type: 'field', value: 'GetVar("X")', x: 0, y: 0, width: 40, height: 10 },
+          { type: 'subreport', report: sub, x: 0, y: 10, width: 100, height: 30 },
+        ],
+      },
+    },
+  } as unknown as ReportDef;
+  const r = await layout(def, { memoryData: { d: [{}] } });
+  const details = r.bands.filter(b => b.type === 'details')[0];
+  assert.equal(evaluate((details.items[0].item as { value: string }).value, details.items[0].ctx), 'main');
+  const subResult = details.items[1].sub!;
+  const subDetail = subResult.bands.find(b => b.type === 'details')!;
+  assert.equal(evaluate((subDetail.items[0].item as { value: string }).value, subDetail.items[0].ctx), 'sub');
 });
 
 test('repeatHeader prints the group header again on every page the group continues onto', async () => {

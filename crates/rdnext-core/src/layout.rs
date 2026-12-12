@@ -2,12 +2,14 @@
 //! Pagination and rendering are separate. Bands refer to their section/items by reference
 //! (`SectionRef` + item index into the owning definition) so nothing is cloned per row.
 use crate::data::{resolve_rows, DataProvider, DefaultDataProvider, Rows};
-use crate::expression::{evaluate, get_path, key_of, utf16_cmp, EvalContext, EvalError, Key};
+use crate::expression::{evaluate, get_path, key_of, run_script, utf16_cmp, EvalContext, EvalError, Key};
 use crate::features::Entitlements;
 use crate::schema::{GroupDef, Item, ReportDef, ReportRef, Section};
 use crate::value::{Map, Value};
 use indexmap::IndexMap;
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
 #[derive(Debug, Clone)]
@@ -108,6 +110,9 @@ pub const DEFAULT_MAX_ROWS: usize = 1_000_000;
 
 type GroupInfo = (Option<String>, Option<Value>, Option<usize>);
 type EmitFn<'a> = dyn FnMut(&mut Vec<Band>, BandType, SectionRef, Option<&Section>, &EvalContext, GroupInfo, Option<usize>) -> R<()> + 'a;
+/// runs a script hook (`report.scripts.onReportStart/onReportEnd/onDetailFormat`) against the live variable bag;
+/// a `None` script is a no-op. See `run_hook` in `build_layout` for how it's wired to that bag.
+type HookFn<'a> = dyn FnMut(Option<&str>, &EvalContext) -> R<()> + 'a;
 
 const MAX_SUBREPORT_DEPTH: usize = 8;
 
@@ -395,12 +400,27 @@ fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String,
         if let Some(x) = &c.time_zone { m.insert("timeZone".into(), Value::str(x)); }
         vars.insert("__culture".into(), Value::Object(Arc::new(m)));
     }
+    // one mutable "live" bag per report (or subreport) instance, read/written by script hooks via SetVar/GetVar.
+    // Every band's own ctx gets a frozen *snapshot* of it (`snap_vars`, below) taken at the moment that band is
+    // built, in print order — never this same live reference — so a band already laid out keeps reading the
+    // values it saw at the time, however much later its items are evaluated (rendering happens lazily, after
+    // this whole function, and thus after every hook, has already run).
+    let live_vars: Rc<RefCell<Map>> = Rc::new(RefCell::new(vars));
+    let snap_vars = || -> Value { Value::Object(Arc::new(live_vars.borrow().clone())) };
+    // runs a hook against the live bag itself, so SetVar persists for the bands that follow
+    let mut run_hook = |script: Option<&str>, ctx_base: &EvalContext| -> R<()> {
+        if script.is_some() {
+            let hook_ctx = EvalContext { script_vars: Some(live_vars.clone()), ..ctx_base.clone() };
+            run_script(script, &hook_ctx)?;
+        }
+        Ok(())
+    };
     let mut report_scope: IndexMap<String, Rows> = IndexMap::new();
     report_scope.insert("report".into(), rows_arc.clone());
     let base = EvalContext {
         parameters: Some(params_value),
         scopes: Some(Arc::new(report_scope)),
-        variables: Some(obj(vars)),
+        variables: Some(snap_vars()),
         group_values: Some(obj(Map::new())),
         ..Default::default()
     };
@@ -424,28 +444,34 @@ fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String,
     let secs = &def.sections;
     let mut emit = |bands: &mut Vec<Band>, kind: BandType, sref: SectionRef, section: Option<&Section>, ctx: &EvalContext, extra: (Option<String>, Option<Value>, Option<usize>), row_index: Option<usize>| -> R<()> {
         let Some(section) = section else { return Ok(()) };
-        if eval_bool(section.suppress_if.as_deref(), ctx)? { return Ok(()); }
+        // a fresh, independent copy of the live bag, frozen at the exact moment this band's context is
+        // finalized for storage — see the comment on `live_vars`, above
+        let ctx = EvalContext { variables: Some(snap_vars()), ..ctx.clone() };
+        if eval_bool(section.suppress_if.as_deref(), &ctx)? { return Ok(()); }
         bands.push(Band {
             kind, section: sref, group_name: extra.0, group_value: extra.1, group_level: extra.2, row_index,
-            items: materialize_items(&def, section, ctx, opts, depth)?, ctx: ctx.clone(),
+            items: materialize_items(&def, section, &ctx, opts, depth)?, ctx: ctx.clone(),
         });
         Ok(())
     };
     let none = (None, None, None);
 
     let mut rt = def.running_totals.as_ref().filter(|r| !r.is_empty()).map(|r| RunningTotals::new(r, &base));
+    let scripts = def.scripts.as_ref();
+    run_hook(scripts.and_then(|s| s.on_report_start.as_deref()), &report_ctx)?;
     emit(&mut bands, BandType::ReportHeader, SectionRef::ReportHeader, secs.report_header.as_ref(), &with_rt(&report_ctx, &rt), none.clone(), None)?;
 
     if groups.is_empty() {
         for (i, row) in rows_arc.iter().enumerate() {
             let ctx = EvalContext { row: Some(row.clone()), rows: Some(rows_arc.clone()), ..base.clone() };
             if let Some(r) = rt.as_mut() { r.row(row, &rows_arc)?; }
+            run_hook(scripts.and_then(|s| s.on_detail_format.as_deref()), &ctx)?;
             emit(&mut bands, BandType::Details, SectionRef::Details, Some(&secs.details), &with_rt(&ctx, &rt), none.clone(), Some(i))?;
         }
     } else {
         #[allow(clippy::too_many_arguments)]
         fn walk(node: &GroupNode, level: usize, parent: &EvalContext, rows_arc: &Rows, groups: &[GroupDef], secs: &crate::schema::Sections, bands: &mut Vec<Band>,
-                emit: &mut EmitFn, rt: &mut Option<RunningTotals>) -> R<()> {
+                emit: &mut EmitFn, rt: &mut Option<RunningTotals>, on_detail_format: Option<&str>, run_hook: &mut HookFn) -> R<()> {
             let mut scopes: IndexMap<String, Rows> = parent.scopes.as_ref().map(|s| (**s).clone()).unwrap_or_default();
             scopes.insert("report".into(), rows_arc.clone());
             scopes.insert(node.name.clone(), Arc::new(node.rows.clone()));
@@ -457,21 +483,24 @@ fn build_layout(def: Arc<ReportDef>, rows_in: Rows, parameters: IndexMap<String,
             if let Some(r) = rt.as_mut() { r.enter_group(&node.name); }
             emit(bands, BandType::GroupHeader, SectionRef::GroupHeader(node.level_index), gdef.header.as_ref(), &with_rt(&ctx, rt), extra(), None)?;
             if !node.children.is_empty() {
-                for c in &node.children { walk(c, level + 1, &ctx, rows_arc, groups, secs, bands, emit, rt)?; }
+                for c in &node.children { walk(c, level + 1, &ctx, rows_arc, groups, secs, bands, emit, rt, on_detail_format, run_hook)?; }
             } else {
                 let node_rows = ctx.rows.clone();
                 for (k, row) in node.rows.iter().enumerate() {
                     if let Some(r) = rt.as_mut() { r.row(row, node_rows.as_ref().unwrap())?; }
                     let dctx = EvalContext { row: Some(row.clone()), rows: node_rows.clone(), ..with_rt(&ctx, rt).into_owned() };
+                    run_hook(on_detail_format, &dctx)?;
                     emit(bands, BandType::Details, SectionRef::Details, Some(&secs.details), &dctx, (None, None, None), Some(node.indices[k]))?;
                 }
             }
             emit(bands, BandType::GroupFooter, SectionRef::GroupFooter(node.level_index), gdef.footer.as_ref(), &with_rt(&ctx, rt), extra(), None)?;
             Ok(())
         }
-        for node in &tree { walk(node, 1, &base, &rows_arc, groups, secs, &mut bands, &mut emit, &mut rt)?; }
+        let on_detail_format = scripts.and_then(|s| s.on_detail_format.as_deref());
+        for node in &tree { walk(node, 1, &base, &rows_arc, groups, secs, &mut bands, &mut emit, &mut rt, on_detail_format, &mut run_hook)?; }
     }
 
+    run_hook(scripts.and_then(|s| s.on_report_end.as_deref()), &report_ctx)?;
     emit(&mut bands, BandType::ReportFooter, SectionRef::ReportFooter, secs.report_footer.as_ref(), &with_rt(&report_ctx, &rt), none, None)?;
     suppress_duplicates(&def, &mut bands);
     Ok(LayoutResult { bands, parameters, row_count: rows_arc.len(), def })
