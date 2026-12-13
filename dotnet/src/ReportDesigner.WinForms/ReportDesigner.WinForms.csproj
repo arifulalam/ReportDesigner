@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- WinForms needs the full framework or a Windows-targeted modern TFM; net462 covers .NET Framework 4.6.2-4.8 -->
+    <TargetFrameworks>net462;net6.0-windows</TargetFrameworks>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ReportDesigner.WinForms</RootNamespace>
+    <AssemblyName>ReportDesigner.WinForms</AssemblyName>
+    <PackageId>ReportDesigner.WinForms</PackageId>
+    <Version>0.1.0</Version>
+    <Description>A drop-in WinForms report viewer control (ReportViewer) for ReportDesigner: page navigation, zoom, print and export, plus an auto-generated parameter prompt dialog. Renders the same HTML every other host renders, via Microsoft Edge WebView2.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <Authors>Ariful Alam</Authors>
+    <PackageProjectUrl>https://github.com/arifulalam/ReportDesigner</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/arifulalam/ReportDesigner</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>report;reporting;winforms;viewer;webview2;crystal-reports;invoice</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2535.41" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <ProjectReference Include="../ReportDesigner/ReportDesigner.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

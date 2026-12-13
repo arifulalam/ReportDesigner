@@ -507,6 +507,38 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   *Running totals*).
 - Docs: new "Script hooks" section in `docs/concepts.md`, right after "Running totals".
 
+## 0.5.39 — WinForms viewer control
+
+- `viewer.winforms` flipped from `planned` to `implemented`. New standalone package `ReportDesigner.WinForms`
+  (`net462`/`net6.0-windows`, `UseWindowsForms`), separate from the core `ReportDesigner` package and referencing it
+  as a project reference, so it carries no engine code of its own — it is a thin WinForms shell around
+  `ReportEngine.RenderHtml`, consistent with how every other host renders a report.
+- `ReportViewer : UserControl` — a drop-in control hosting a `Microsoft.Web.WebView2.WinForms.WebView2`. Toolbar:
+  parameters, refresh, first/previous/page-box/next/last page navigation, a zoom combo (50/75/100/125/150/200%
+  presets — no "fit width", judged too unverifiable to implement safely without a real browser to test against),
+  print (`CoreWebView2.ShowPrintUI()`), and an export dropdown (PDF/Excel/Word/CSV). Public API:
+  `LoadAsync(ReportRequest, promptForParameters)`, `RefreshAsync`, `EditParametersAsync`, `GoToPageAsync`/`PageCount`/
+  `CurrentPage`, `Zoom`, `PrintAsync`, `ExportAsync`, a `RenderError` event. HTML under ~1.5M characters is passed via
+  `NavigateToString`; larger reports fall back to a temp file. Every toolbar action runs through a small `Fire`
+  wrapper so an exception raised from an `async void` event handler can't escape and crash the host app.
+- `ParameterPromptDialog` — auto-generated from a report's `parameters` schema: checkbox (bool), paired
+  date/numeric pickers (`allowRange`), `CheckedListBox` (`multiValue`), combo or text box otherwise; static
+  `values` or query-backed `dynamicValues` with cascading `dependsOn` refresh via `Engine.ParameterOptions(...)`,
+  exactly mirroring the semantics already documented for every other host. Date defaults given as ISO-8601 strings
+  (the engine's own convention) parse correctly, not just CLR `DateTime` instances.
+- CSV export writes `Engine.RenderCsv(...)`'s already-BOM-prefixed string via `Encoding.UTF8.GetBytes` +
+  `File.WriteAllBytes` (matching `examples/dotnet/Program.cs`/`examples/dotnet-vb/Program.vb`), avoiding the doubled
+  byte-order-mark a preamble-emitting `Encoding`/`File.WriteAllText` combination would otherwise produce.
+- CI: new Windows-only compile check (`dotnet build dotnet/src/ReportDesigner.WinForms`), gated to the existing
+  `win-x64`/`workflow_dispatch`-only leg of the matrix — zero added cost to ordinary push/PR runs.
+- Not done this step: the project is not wired into the Linux-only NuGet pack/release workflow (a
+  `UseWindowsForms`/`net6.0-windows` project can't build on that runner) and is not yet auto-versioned by
+  `scripts/set-version.mjs`. Both are left as explicit future work, not oversights.
+- Untestable in this sandbox — no .NET SDK is installed here (same limitation as every previous .NET-touching
+  step) — verified instead by careful manual review and a brace/paren balance check of both new source files.
+- Docs: `docs/dotnet.md` — new "Drop-in viewer control (WinForms)" section, plus a fix to a pre-existing example
+  (`webView.NavigateToString` → `webView.CoreWebView2.NavigateToString`); new `dotnet/src/ReportDesigner.WinForms/README.md`.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.

@@ -219,9 +219,37 @@ Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });          /
 ```csharp
 // preview inside the app (Microsoft.Web.WebView2)
 await webView.EnsureCoreWebView2Async();
-webView.NavigateToString(engine.RenderHtml(request));
+webView.CoreWebView2.NavigateToString(engine.RenderHtml(request));
 ```
 Printing: open the PDF with the shell verb `print`, or print the WebView2 content.
+
+### Drop-in viewer control (WinForms)
+
+`dotnet add package ReportDesigner.WinForms` gives you `ReportDesigner.WinForms.ReportViewer`, a `UserControl` with a
+toolbar (parameters, refresh, page navigation, zoom, print, export) over a `WebView2`, so you don't hand-roll the
+above:
+
+```csharp
+using ReportDesigner;
+using ReportDesigner.WinForms;
+
+var viewer = new ReportViewer { Dock = DockStyle.Fill, Engine = App.Engine };
+myForm.Controls.Add(viewer);
+
+var request = ReportRequest.FromFile("invoice.report.json");
+request.Data["invoices"] = rows;
+await viewer.LoadAsync(request);     // shows an auto-generated parameter dialog first, if the report declares any
+```
+
+`LoadAsync`'s dialog is built straight from `report.parameters` — text boxes, number/date pickers, checkboxes, and
+combo/checked-list boxes for `values` or a query-backed `dynamicValues` list (cascading lists refresh as their
+`dependsOn` parents change, the same convention `parameterOptions` already uses). `viewer.EditParametersAsync()`
+reopens it later; `viewer.RefreshAsync()` re-renders without it. `viewer.ExportAsync("pdf" | "xlsx" | "docx" | "csv")`
+prompts with a save dialog (or takes an explicit path); `viewer.PrintAsync()` opens WebView2's print dialog;
+`viewer.Zoom` and `viewer.GoToPageAsync(n)` control zoom and page position. `RenderError` fires instead of throwing
+out of a UI event when a render, print or export fails. Needs the Edge WebView2 Runtime (preinstalled on Windows
+10/11; otherwise the [Evergreen installer](https://developer.microsoft.com/microsoft-edge/webview2/)). Targets
+`net462` (classic WinForms, .NET Framework 4.6.2+) and `net6.0-windows`.
 
 ## Windows Service, worker, console, Azure Functions
 

@@ -502,8 +502,8 @@
     "viewer.winforms": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "WinForms viewer"
+      "status": "implemented",
+      "description": "WinForms viewer control (ReportDesigner.WinForms: ReportViewer, parameter prompt dialog, WebView2-based)"
     },
     "viewer.wpf": {
       "tier": "community",

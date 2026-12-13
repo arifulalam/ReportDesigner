@@ -60,6 +60,9 @@ jobs:
       - name: dotnet test (net8.0, and net48 on Windows x64)
         if: matrix.rid != 'win-x86' && matrix.rid != 'osx-arm64'
         run: dotnet test dotnet/tests/ReportDesigner.Tests
+      - name: Build the WinForms viewer (compiles only; a UI control needs a human to really check it)
+        if: matrix.rid == 'win-x64'
+        run: dotnet build dotnet/src/ReportDesigner.WinForms -c Release
       - uses: actions/upload-artifact@v4
         with: { name: "native-${{ matrix.rid }}", path: "dotnet/native/${{ matrix.rid }}" }
   nuget:
