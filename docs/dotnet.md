@@ -251,6 +251,30 @@ out of a UI event when a render, print or export fails. Needs the Edge WebView2 
 10/11; otherwise the [Evergreen installer](https://developer.microsoft.com/microsoft-edge/webview2/)). Targets
 `net462` (classic WinForms, .NET Framework 4.6.2+) and `net6.0-windows`.
 
+### Drop-in viewer control (WPF)
+
+`dotnet add package ReportDesigner.Wpf` gives you `ReportDesigner.Wpf.ReportViewer`, the WPF equivalent of the
+WinForms control above, with the same API:
+
+```csharp
+using ReportDesigner;
+using ReportDesigner.Wpf;
+
+var viewer = new ReportViewer { Engine = App.Engine };
+myGrid.Children.Add(viewer);                      // or set as a XAML element's Content
+
+var request = ReportRequest.FromFile("invoice.report.json");
+request.Data["invoices"] = rows;
+await viewer.LoadAsync(request);     // shows an auto-generated parameter window first, if the report declares any
+```
+
+Same `LoadAsync`/`EditParametersAsync`/`RefreshAsync`/`ExportAsync`/`PrintAsync`/`Zoom`/`GoToPageAsync`/`RenderError`
+surface as the WinForms control. The parameter window uses a checkbox list in place of WinForms' `CheckedListBox`
+(no WPF equivalent) and a plain validated text box in place of `NumericUpDown` (WPF has none built in) — otherwise
+the same schema-driven form, including cascading `dynamicValues` lists. Call `viewer.Dispose()` when done with it
+(also done automatically on `Unloaded`), since WPF does not dispose controls on its own. Same requirements and
+target frameworks as the WinForms control.
+
 ## Windows Service, worker, console, Azure Functions
 
 Same pattern: create the engine once (`IHostedService`, static, DI), render, write bytes to disk, email or blob storage.

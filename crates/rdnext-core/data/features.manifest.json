@@ -508,8 +508,8 @@
     "viewer.wpf": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "WPF viewer"
+      "status": "implemented",
+      "description": "WPF viewer control (ReportDesigner.Wpf: ReportViewer, parameter prompt window, WebView2-based)"
     },
     "viewer.java": {
       "tier": "community",

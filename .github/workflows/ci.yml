@@ -63,6 +63,9 @@ jobs:
       - name: Build the WinForms viewer (compiles only; a UI control needs a human to really check it)
         if: matrix.rid == 'win-x64'
         run: dotnet build dotnet/src/ReportDesigner.WinForms -c Release
+      - name: Build the WPF viewer (compiles only; a UI control needs a human to really check it)
+        if: matrix.rid == 'win-x64'
+        run: dotnet build dotnet/src/ReportDesigner.Wpf -c Release
       - uses: actions/upload-artifact@v4
         with: { name: "native-${{ matrix.rid }}", path: "dotnet/native/${{ matrix.rid }}" }
   nuget:

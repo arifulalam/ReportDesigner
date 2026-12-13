@@ -539,6 +539,35 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Docs: `docs/dotnet.md` — new "Drop-in viewer control (WinForms)" section, plus a fix to a pre-existing example
   (`webView.NavigateToString` → `webView.CoreWebView2.NavigateToString`); new `dotnet/src/ReportDesigner.WinForms/README.md`.
 
+## 0.5.40 — WPF viewer control
+
+- `viewer.wpf` flipped from `planned` to `implemented`. New standalone package `ReportDesigner.Wpf` (`net462`/
+  `net6.0-windows`, `UseWPF`), the WPF counterpart of `ReportDesigner.WinForms` from the previous step, with the
+  same API surface and the same WebView2-based rendering approach (reuses `ReportEngine.RenderHtml`, carries no
+  engine code of its own).
+- `ReportViewer : UserControl` — built entirely in code (no XAML, for the same reason the WinForms control avoids
+  anything the sandbox can't compile-check), hosting a `Microsoft.Web.WebView2.Wpf.WebView2` inside a `DockPanel`
+  with a `ToolBar` on top: parameters, refresh, page navigation, the same 50-200% zoom presets, print, and an
+  export dropdown (built from a `Button` + `ContextMenu`, since WPF `ToolBar` has no native drop-down button).
+  Same public API as the WinForms control (`LoadAsync`, `RefreshAsync`, `EditParametersAsync`, `GoToPageAsync`/
+  `PageCount`/`CurrentPage`, `Zoom`, `PrintAsync`, `ExportAsync`, `RenderError`), plus a public `Dispose()` (also
+  called automatically on `Unloaded`) since WPF, unlike WinForms, doesn't dispose its controls for you and
+  `WebView2` holds a native browser process underneath.
+- `ParameterPromptWindow` — the WPF counterpart of `ParameterPromptDialog`, same schema-driven generation and
+  cascading `dynamicValues` behavior. Two WPF-specific substitutions, since WPF has neither control built in:
+  a vertical list of `CheckBox`es in a `ScrollViewer` stands in for `CheckedListBox` (`multiValue`), and a small
+  digit/decimal-validated `TextBox` (`NumericTextBox`) stands in for `NumericUpDown` (range/number/currency).
+- CSV export uses the same `Encoding.UTF8.GetBytes` + `File.WriteAllBytes` pattern established in step 81 (avoids
+  double-writing `RenderCsv`'s own leading byte-order-mark character).
+- CI: new Windows-only compile check (`dotnet build dotnet/src/ReportDesigner.Wpf`), gated the same way as the
+  WinForms one — `win-x64`/`workflow_dispatch`-only, zero added cost to ordinary push/PR runs.
+- Not done this step, same as step 81: not wired into the Linux-only NuGet pack/release workflow, and not yet
+  auto-versioned by `scripts/set-version.mjs`.
+- Untestable in this sandbox — no .NET SDK installed here — verified instead by careful manual review and a
+  brace/paren balance check of both new source files.
+- Docs: `docs/dotnet.md` — new "Drop-in viewer control (WPF)" subsection; new
+  `dotnet/src/ReportDesigner.Wpf/README.md`.
+
 ## Unreleased
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.
