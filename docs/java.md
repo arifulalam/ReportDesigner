@@ -152,6 +152,37 @@ without extra configuration.
 
 Not supported (no Android native library is built). Render on a server and download the PDF.
 
+## Desktop: Swing viewer control
+
+`reportdesigner-viewer-swing` gives you `dev.reportdesigner.viewer.ReportViewer`, a `JPanel` with a toolbar
+(parameters, refresh, page navigation, zoom, print, export) over a JavaFX `WebView` hosted in a `JFXPanel`, so you
+don't hand-roll a `loadContent`/`executeScript` bridge yourself:
+
+```java
+import dev.reportdesigner.ReportEngine;
+import dev.reportdesigner.viewer.ReportViewer;
+
+ReportEngine engine = new ReportEngine();
+ReportViewer viewer = new ReportViewer();
+viewer.setEngine(engine);
+myFrame.getContentPane().add(viewer, BorderLayout.CENTER);
+
+ObjectNode request = viewer.newRequest(Files.readString(Path.of("invoice.report.json")));
+request.putObject("data").set("invoices", mapper.valueToTree(rows));
+viewer.load(request);     // shows an auto-generated parameter dialog first, if the report declares any
+```
+
+`load`'s dialog is built straight from `report.parameters` — text fields, `JSpinner`-based number/date inputs, a
+checkbox, and a combo/checkbox list for `values` or a query-backed `dynamicValues` list (cascading lists refresh
+as their `dependsOn` parents change, the same convention `parameterOptions` already uses). `viewer.editParameters()`
+reopens it later; `viewer.refresh()` re-renders without it. `viewer.export("pdf" | "xlsx" | "docx" | "csv")` prompts
+with a save dialog (or takes an explicit path); `viewer.print()` opens the native print dialog; `viewer.setZoom(...)`
+and `viewer.goToPage(n)` control zoom and page position. Every such method returns a `CompletableFuture` and must be
+called from the Swing event dispatch thread. `addRenderErrorListener` reports a failure instead of it surfacing
+only as a buried exception. Needs the `javafx-controls`/`javafx-web`/`javafx-swing` modules on the classpath, added
+by your own application with the classifier matching your target OS (`win`/`mac`/`mac-aarch64`/`linux`/
+`linux-aarch64`) — see the module's README. Targets Java 11+.
+
 ## Troubleshooting
 
 - `UnsatisfiedLinkError: Unable to load library 'rdnext'`: unsupported OS/arch, or musl (Alpine). Use `eclipse-temurin` Debian/Ubuntu images; point at your own build with `-Drdnext.lib=/path/librdnext.so` or `RDNEXT_LIB`.

@@ -98,6 +98,17 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17, cache: maven }
       - run: bash sdk/test-all.sh
+  java-swing-viewer:
+    # compiles only, against the real linux-classified JavaFX jars; a Swing/JavaFX UI control needs a human to
+    # really check it. Gated to workflow_dispatch (see the cost-control note at the top of this file) since it
+    # pulls the javafx-web/javafx-controls/javafx-swing jars, which are sizeable and not otherwise needed here.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: maven }
+      - run: mvn -f sdk/java-swing-viewer -P ci-linux-compile-check compile
   designer:
     needs: rust
     runs-on: ubuntu-latest

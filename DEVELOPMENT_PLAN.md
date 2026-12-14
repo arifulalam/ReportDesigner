@@ -301,6 +301,7 @@ Still open:
 - [x] Step 66 — Dynamic parameters (query-backed and cascading value lists, `format: "options"`)
 - [x] Step 67 — Template gallery (`templates/`: invoice, receipt, payslip, certificate, ID card) and designer Templates menu
 - [x] Step 68 — Gantt and Sankey charts (`endExpression`, `targetField`)
+- [x] Step 83 — Java Swing viewer control (`reportdesigner-viewer-swing`: `ReportViewer` JPanel + auto-generated `ParameterPromptDialog`, JavaFX `WebView` hosted in a `JFXPanel`, page navigation/zoom/print/export); viewer.java flipped planned → implemented
 - [x] Step 82 — WPF viewer control (`ReportDesigner.Wpf`: `ReportViewer` UserControl + auto-generated `ParameterPromptWindow`, WebView2-based HTML rendering, page navigation/zoom/print/export); viewer.wpf flipped planned → implemented
 - [x] Step 81 — WinForms viewer control (`ReportDesigner.WinForms`: `ReportViewer` UserControl + auto-generated `ParameterPromptDialog`, WebView2-based HTML rendering, page navigation/zoom/print/export); viewer.winforms flipped planned → implemented
 - [x] Step 80 — Script hooks (`report.scripts.onReportStart`/`onDetailFormat`/`onReportEnd`, `SetVar`/`GetVar` over the sandboxed expression language, per-band snapshot semantics); script.hooks flipped planned → implemented

@@ -539,6 +539,42 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Docs: `docs/dotnet.md` — new "Drop-in viewer control (WinForms)" section, plus a fix to a pre-existing example
   (`webView.NavigateToString` → `webView.CoreWebView2.NavigateToString`); new `dotnet/src/ReportDesigner.WinForms/README.md`.
 
+## 0.5.41 — Java Swing viewer control
+
+- `viewer.java` flipped from `planned` to `implemented`. New Maven module `sdk/java-swing-viewer`
+  (`io.github.arifulalam:reportdesigner-viewer-swing`, Java 11+), depending on the published core
+  `reportdesigner` artifact (pinned to `0.6.1`, the current Maven Central release) rather than a source-level
+  reference, since the Java SDK has no multi-module reactor the way the TS/Rust packages do.
+- `ReportViewer extends JPanel` — a `JToolBar` (parameters, refresh, page navigation, the same 50-200% zoom
+  presets, print, an export dropdown via `JButton` + `JPopupMenu`) over a JavaFX `WebView` hosted in a
+  `JFXPanel`, so the control is a plain Swing component any Swing app can embed. Every method that touches it
+  (`load`, `refresh`, `editParameters`, `goToPage`, `print`, `export`) returns a `CompletableFuture` and hops
+  between the Swing event dispatch thread and the JavaFX Application Thread as needed, instead of blocking
+  either one. `addRenderErrorListener`/`removeRenderErrorListener` report a failure instead of it surfacing
+  only as a buried, unobserved exception.
+- `ParameterPromptDialog` — the Swing counterpart of the WinForms/WPF viewers' parameter dialogs, same
+  schema-driven generation and cascading `dynamicValues` behavior. Swing substitutions, mirroring the WPF
+  viewer's own substitutions for controls the toolkit lacks natively: `JSpinner` with `SpinnerDateModel`/
+  `SpinnerNumberModel` stand in for a native date/number picker, and a vertical `JCheckBox` list stands in for
+  a checkbox list (Swing has neither built in).
+- The Java SDK has no `ReportRequest` builder class (unlike .NET) and deliberately carries no JSON dependency
+  of its own, so this new, separate module adds Jackson (`jackson-databind`) for building/parsing requests —
+  `ReportViewer.newRequest(reportJson)` returns a Jackson `ObjectNode` to fill in and pass to `load`.
+- JavaFX ships OS-specific artifacts (classifier `win`/`mac`/`mac-aarch64`/`linux`/`linux-aarch64`); a library
+  can't pick one for every consumer, so `javafx-controls`/`javafx-web`/`javafx-swing` are declared `provided`
+  — the embedding application adds the real, classified dependencies itself, per OpenJFX's own guidance for
+  anything built on top of JavaFX (documented in the module's README).
+- CI: new `workflow_dispatch`-only job (`mvn -f sdk/java-swing-viewer -P ci-linux-compile-check compile`,
+  which activates a profile adding the real `linux`-classified JavaFX jars just for that compile check) — zero
+  added cost to ordinary push/PR runs, same reasoning as the WinForms/WPF viewers' gated CI steps.
+- Not done this step: not published as part of the normal release flow, and not auto-versioned by
+  `scripts/set-version.mjs` (same kind of deliberate, documented gap as the two .NET viewer steps).
+- Untestable in this sandbox — Maven Central is unreachable here (same limitation hit on earlier steps), so
+  `mvn compile` can't even resolve its own plugins, let alone Jackson/JavaFX — verified instead by careful
+  manual review and a brace/paren balance check of both new source files.
+- Docs: `docs/java.md` — new "Desktop: Swing viewer control" section; new
+  `sdk/java-swing-viewer/README.md`.
+
 ## 0.5.40 — WPF viewer control
 
 - `viewer.wpf` flipped from `planned` to `implemented`. New standalone package `ReportDesigner.Wpf` (`net462`/

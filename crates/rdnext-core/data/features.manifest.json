@@ -514,8 +514,8 @@
     "viewer.java": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "Java Swing/JavaFX viewer"
+      "status": "implemented",
+      "description": "Java Swing viewer (reportdesigner-viewer-swing: ReportViewer, parameter prompt dialog, JavaFX WebView hosted in a JFXPanel)"
     },
     "viewer.web-components": {
       "tier": "community",

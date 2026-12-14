@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.github.arifulalam</groupId>
+  <artifactId>reportdesigner-viewer-swing</artifactId>
+  <version>0.1.0</version>
+  <name>ReportDesigner Swing Viewer</name>
+  <description>A drop-in Swing report viewer (ReportViewer) for ReportDesigner: page navigation, zoom, print and
+    export, plus an auto-generated parameter prompt dialog. Renders the same HTML every other host renders, via
+    a JavaFX WebView hosted in a JFXPanel.</description>
+  <url>https://github.com/arifulalam/ReportDesigner</url>
+  <scm><url>https://github.com/arifulalam/ReportDesigner</url><connection>scm:git:https://github.com/arifulalam/ReportDesigner.git</connection></scm>
+  <developers><developer><name>Ariful Alam</name><url>https://github.com/arifulalam</url></developer></developers>
+  <licenses><license><name>Apache-2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0</url></license></licenses>
+  <properties>
+    <maven.compiler.release>11</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- the core engine's published Maven Central version this viewer is built/tested against; bump alongside it -->
+    <reportdesigner.version>0.6.1</reportdesigner.version>
+    <javafx.version>21.0.2</javafx.version>
+  </properties>
+  <dependencies>
+    <dependency><groupId>io.github.arifulalam</groupId><artifactId>reportdesigner</artifactId><version>${reportdesigner.version}</version></dependency>
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>2.17.0</version></dependency>
+    <!-- JavaFX ships OS-specific artifacts (classifier win/mac/linux); a library can't pick one for every
+         consumer, so these are "provided": the application that embeds ReportViewer adds the real,
+         classified javafx-controls/javafx-web/javafx-swing dependencies itself (see README.md), the same
+         way the OpenJFX project documents for any library built on top of JavaFX. -->
+    <dependency><groupId>org.openjfx</groupId><artifactId>javafx-controls</artifactId><version>${javafx.version}</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.openjfx</groupId><artifactId>javafx-web</artifactId><version>${javafx.version}</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.openjfx</groupId><artifactId>javafx-swing</artifactId><version>${javafx.version}</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.2</version><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.2.5</version></plugin>
+    </plugins>
+  </build>
+  <profiles>
+    <profile>
+      <!-- mvn -P ci-linux-compile-check compile : adds the real linux-classified javafx jars (compile scope)
+           alongside the default "provided", classifier-less ones above, just so CI can compile-check this
+           module without making every consumer's POM assume a Linux target. Not used for anything released. -->
+      <id>ci-linux-compile-check</id>
+      <dependencies>
+        <dependency><groupId>org.openjfx</groupId><artifactId>javafx-controls</artifactId><version>${javafx.version}</version><classifier>linux</classifier></dependency>
+        <dependency><groupId>org.openjfx</groupId><artifactId>javafx-web</artifactId><version>${javafx.version}</version><classifier>linux</classifier></dependency>
+        <dependency><groupId>org.openjfx</groupId><artifactId>javafx-swing</artifactId><version>${javafx.version}</version><classifier>linux</classifier></dependency>
+      </dependencies>
+    </profile>
+    <profile>
+      <!-- mvn -P release deploy : sources + javadoc jars, GPG signatures, upload to the Central Portal -->
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-source-plugin</artifactId><version>3.3.1</version>
+            <executions><execution><id>attach-sources</id><goals><goal>jar-no-fork</goal></goals></execution></executions></plugin>
+          <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-javadoc-plugin</artifactId><version>3.6.3</version>
+            <configuration><doclint>none</doclint><quiet>true</quiet></configuration>
+            <executions><execution><id>attach-javadocs</id><goals><goal>jar</goal></goals></execution></executions></plugin>
+          <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-gpg-plugin</artifactId><version>3.2.4</version>
+            <configuration><gpgArguments><arg>--pinentry-mode</arg><arg>loopback</arg></gpgArguments></configuration>
+            <executions><execution><id>sign-artifacts</id><phase>verify</phase><goals><goal>sign</goal></goals></execution></executions></plugin>
+          <plugin><groupId>org.sonatype.central</groupId><artifactId>central-publishing-maven-plugin</artifactId><version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration><publishingServerId>central</publishingServerId><autoPublish>false</autoPublish></configuration></plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>
