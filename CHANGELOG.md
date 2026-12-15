@@ -539,6 +539,35 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Docs: `docs/dotnet.md` — new "Drop-in viewer control (WinForms)" section, plus a fix to a pre-existing example
   (`webView.NavigateToString` → `webView.CoreWebView2.NavigateToString`); new `dotnet/src/ReportDesigner.WinForms/README.md`.
 
+## 0.5.43 — Report, cross-tab, chart and label wizards
+
+- `designer.wizards` flipped from `planned` to `implemented`. New `packages/designer-model/src/wizards.ts`:
+  four framework-free generator functions (`buildTabularReport`, `buildCrosstabReport`, `buildChartReport`,
+  `buildLabelReport`) that turn a few plain answers into a complete, loadable `ReportDef` with its own small
+  inline sample data source — the same "start from a working report, not a blank canvas" idea as Crystal
+  Reports' own wizards, and as this project's own step-67 template gallery, just generated instead of canned.
+- **Report wizard**: pick which fields become columns (equal-width, computed from the page's actual A4/Letter
+  content width) and, optionally, a field to group rows by (adds a bold group-header band and the matching
+  sort). **Cross-tab wizard**: rows x columns, aggregated into one value, built straight onto a `crosstab` item
+  (`Sum`/`Count`/`Avg`/`Min`/`Max`, the same `aggregateExpression` syntax, e.g. `Sum(Amount)`, every chart/
+  cross-tab/field already uses). **Chart wizard**: any of the engine's 15 chart types, a category field, an
+  aggregated value, and an optional series field. **Label wizard**: a handful of common label-sheet presets
+  (Avery 5160/5163, a generic A4 3x8 sheet; `LABEL_PRESETS`), built on the existing newspaper/label-sheet page
+  `columns` feature from step 44, with one printed line per picked field.
+- Designer: new **Wizards** menu next to Templates, a two-step modal (`apps/designer/src/Wizards.tsx`) — step 1
+  takes a pasted/typed JSON sample (a row or two), inferring field names and types from it
+  (`@rdnext/designer-model`'s own `inferFields`, already used by the field explorer); step 2 asks only the
+  handful of questions specific to the chosen wizard, using those inferred fields as pick lists. Finishing
+  loads the generated report exactly like Templates does (with the same "discard the current report?" guard).
+- Tested two ways: `packages/designer-model/test/wizards.test.ts` (6 new tests) builds each wizard's output and
+  actually renders it through the TypeScript reference engine (`layout`/`renderHtml`), checking real HTML comes
+  back with the right data, chart SVG and crosstab table — not just that the JSON shape is plausible; two new
+  browser end-to-end tests in `apps/designer/test/e2e.mjs` drive the real Wizards menu and modal in headless
+  Chromium (paste sample data, pick fields/group/chart type, Create report, then check the JSON panel and the
+  live preview), alongside the existing Templates-menu test it sits next to.
+- Docs: none needed beyond this entry, same as the step-67 template gallery and other designer-only UI
+  features — the manifest description and this changelog are the reference.
+
 ## 0.5.42 — Web Components viewer (`<rdnext-viewer>`) and React wrapper
 
 - `viewer.web-components` flipped from `planned` to `implemented`. New workspace package `@rdnext/viewer`

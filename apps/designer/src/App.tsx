@@ -10,6 +10,7 @@ import { loadEngine, type Engine } from './engine.ts';
 import { PROTOCOL, createPeer, isEmbedded, type Peer } from './embed.ts';
 import { SAMPLE } from './sample.ts';
 import { TEMPLATES, templateReport } from './templates.ts';
+import { WizardDialog, WizardMenuButton, type WizardKind } from './Wizards.tsx';
 import { emptyReport, initialState, reducer } from './state.ts';
 
 function download(name: string, data: BlobPart, type: string) {
@@ -35,6 +36,7 @@ export default function App() {
   const [tplOpen, setTplOpen] = useState(false);
   const tplBtnRef = useRef<HTMLButtonElement | null>(null);
   const [tplPos, setTplPos] = useState({ top: 0, left: 0 });
+  const [wizard, setWizard] = useState<WizardKind | null>(null);
   const [note, setNote] = useState('');
   const sRef = useRef(s); sRef.current = s;
   const clip = useRef<{ items: ClipItem[]; n: number }>({ items: [], n: 0 });
@@ -162,6 +164,7 @@ export default function App() {
               <strong>{t.name}</strong> <em>{t.size}</em><span>{t.description}</span></button>)}
           </div>, document.body)}
         </span>}
+        {show('new') && <WizardMenuButton onPick={setWizard} />}
         {show('open') && <label className="btn">Open<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} /></label>}
         {show('save') && <button data-testid="save" onClick={() => { if (embedded && peer.current) peer.current.post('rd:save', snapshot()); else download(s.fileName.endsWith('.json') ? s.fileName : `${s.fileName}.json`, JSON.stringify(def, null, 2), 'application/json'); }}>Save</button>}
         <span className="sep" />
@@ -210,6 +213,10 @@ export default function App() {
         {note && <span className="note" data-testid="note">{note}</span>}
         <span className="eng" data-testid="engine">{engine ? `Engine: ${engine.name}` : 'Engine: loading…'}</span>
       </footer>
+      {wizard && <WizardDialog kind={wizard} onClose={() => setWizard(null)} onCreate={(report, data, fileName) => {
+        setWizard(null);
+        if (!canUndo(s.h) || confirm('Discard the current report?')) dispatch({ type: 'load', report, data, fileName });
+      }} />}
     </div>
   );
 }

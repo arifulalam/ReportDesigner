@@ -538,8 +538,8 @@
     "designer.wizards": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "Report, cross-tab, chart and label wizards"
+      "status": "implemented",
+      "description": "Report, cross-tab, chart and label wizards (packages/designer-model's buildTabularReport/buildCrosstabReport/buildChartReport/buildLabelReport, a Wizards menu in the designer)"
     },
     "designer.validation": {
       "tier": "community",

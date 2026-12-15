@@ -96,3 +96,15 @@ textarea.inp { resize: vertical; font-family: ui-monospace, Menlo, Consolas, mon
 .tplmenu button:hover { background: rgba(120,120,120,.15); }
 .tplmenu em { font-style: normal; opacity: .6; font-size: 11px; margin-left: 6px; }
 .tplmenu span { display: block; font-size: 11px; opacity: .75; margin-top: 2px; }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: flex; align-items: center; justify-content: center; }
+.modal { width: 480px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); background: var(--panel, #fff); border-radius: 6px; box-shadow: 0 8px 30px rgba(0,0,0,.35); display: flex; flex-direction: column; overflow: hidden; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line, #ddd); }
+.modal-x { border: 0; background: transparent; font-size: 18px; line-height: 1; cursor: pointer; }
+.modal-body { padding: 12px 14px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.modal-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line, #ddd); }
+.muted { color: var(--muted, #777); font-size: 12px; margin: 0; }
+.err { color: #b3261e; font-size: 12px; margin: 0; }
+.fieldpicks { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; border: 1px solid var(--line, #ddd); border-radius: 4px; padding: 6px; }
+.fieldpick { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.fieldpick em { font-style: normal; opacity: .6; }

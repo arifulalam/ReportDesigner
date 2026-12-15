@@ -621,6 +621,52 @@ try {
     await page.getByTestId('side-props').click();
   });
 
+  await t('the report wizard builds a grouped tabular report from pasted sample data', async () => {
+    page.once('dialog', (d) => d.accept());
+    await page.getByTestId('wizards').click();
+    assert.equal(await page.getByTestId('wizard-menu').isVisible(), true);
+    await page.getByTestId('wizard-report').click();
+    await page.getByTestId('wizard-dialog').waitFor();
+    await page.getByTestId('wizard-sample').fill(JSON.stringify([
+      { Region: 'EU', Customer: 'Acme', Amount: 120.5 },
+      { Region: 'US', Customer: 'Globex', Amount: 200 },
+    ]));
+    await page.getByTestId('wizard-next').click();
+    await page.getByTestId('wizard-name').fill('Sales Wizard Report');
+    await page.getByTestId('wizard-groupby').selectOption('Region');
+    await page.getByTestId('wizard-finish').click();
+    await page.getByTestId('wizard-dialog').waitFor({ state: 'detached' });
+    assert.equal(await page.getByTestId('filename').textContent(), 'Sales Wizard Report');
+    await page.getByTestId('side-json').click();
+    const json = await page.getByTestId('json-text').inputValue();
+    assert.ok(json.includes('"field": "Region"') && json.includes('{Groups.Region}'));
+    await page.getByTestId('side-props').click();
+    await page.getByTestId('tab-preview').click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="preview-frame"]')?.getAttribute('srcdoc')?.includes('Globex'));
+    await page.getByTestId('tab-design').click();
+  });
+
+  await t('the chart wizard builds a one-chart report from pasted sample data', async () => {
+    page.once('dialog', (d) => d.accept());
+    await page.getByTestId('wizards').click();
+    await page.getByTestId('wizard-chart').click();
+    await page.getByTestId('wizard-sample').fill(JSON.stringify([
+      { Region: 'EU', Amount: 120.5 },
+      { Region: 'US', Amount: 200 },
+    ]));
+    await page.getByTestId('wizard-next').click();
+    await page.getByTestId('wizard-charttype').selectOption('bar');
+    await page.getByTestId('wizard-category').selectOption('Region');
+    await page.getByTestId('wizard-valuefield').selectOption('Amount');
+    await page.getByTestId('wizard-aggregate').selectOption('Sum');
+    await page.getByTestId('wizard-finish').click();
+    await page.getByTestId('wizard-dialog').waitFor({ state: 'detached' });
+    await page.getByTestId('side-json').click();
+    const json = await page.getByTestId('json-text').inputValue();
+    assert.ok(json.includes('"type": "chart"') && json.includes('"valueExpression": "Sum(Amount)"'));
+    await page.getByTestId('side-props').click();
+  });
+
   // ---- embedding: a host page drives the designer through an iframe ----
   {
     const host = await browser.newPage({ viewport: { width: 1500, height: 900 } });

@@ -301,6 +301,7 @@ Still open:
 - [x] Step 66 — Dynamic parameters (query-backed and cascading value lists, `format: "options"`)
 - [x] Step 67 — Template gallery (`templates/`: invoice, receipt, payslip, certificate, ID card) and designer Templates menu
 - [x] Step 68 — Gantt and Sankey charts (`endExpression`, `targetField`)
+- [x] Step 85 — Report, cross-tab, chart and label wizards (`packages/designer-model/src/wizards.ts`: `buildTabularReport`/`buildCrosstabReport`/`buildChartReport`/`buildLabelReport`; designer Wizards menu, two-step modal built from a pasted sample row); designer.wizards flipped planned → implemented
 - [x] Step 84 — Web Components viewer (`@rdnext/viewer`: `<rdnext-viewer>` custom element + React wrapper, Shadow DOM, `<dialog>`-based cascading parameter prompt, lazy WASM-then-TypeScript-reference engine, Playwright e2e test); Angular/Vue/Blazor usage documented; viewer.web-components flipped planned → implemented
 - [x] Step 83 — Java Swing viewer control (`reportdesigner-viewer-swing`: `ReportViewer` JPanel + auto-generated `ParameterPromptDialog`, JavaFX `WebView` hosted in a `JFXPanel`, page navigation/zoom/print/export); viewer.java flipped planned → implemented
 - [x] Step 82 — WPF viewer control (`ReportDesigner.Wpf`: `ReportViewer` UserControl + auto-generated `ParameterPromptWindow`, WebView2-based HTML rendering, page navigation/zoom/print/export); viewer.wpf flipped planned → implemented
