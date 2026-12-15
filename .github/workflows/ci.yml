@@ -118,8 +118,11 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run test -w @rdnext/designer-model
+      - run: npm run typecheck -w @rdnext/viewer
       - run: npm run build -w @rdnext/designer
       - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - name: Browser test rdnext-viewer against the TypeScript reference engine (no WASM build needed for this)
+        run: npm run test:e2e -w @rdnext/viewer
       - name: Browser test with the TypeScript reference engine
         run: npm run test:e2e -w @rdnext/designer
         env: { E2E_ENGINE: TypeScript }

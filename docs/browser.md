@@ -51,6 +51,66 @@ const pdf = (await getEngine()).renderPdf(JSON.stringify(request));
 - **Next.js**: load it in a client component (`'use client'`) with a dynamic import; it cannot run in the Edge runtime server side (use the Node SDK there).
 - Heavy reports block the main thread: run the engine inside a **Web Worker** and `postMessage` the request / result.
 
+## Drop-in viewer: `<rdnext-viewer>`
+
+`@rdnext/viewer` is a framework-agnostic Web Component: page navigation, zoom, print and export, plus an
+auto-generated parameter prompt (a native `<dialog>`, cascading `dynamicValues` lists included) — over an `<iframe>`
+that renders the same HTML every other host renders (WinForms, WPF, Swing, a server, an exported PDF...). It ships
+as plain TypeScript/ESM, the same way the other `@rdnext/*` workspace packages do.
+
+```html
+<rdnext-viewer id="v" style="width:100%;height:80vh"></rdnext-viewer>
+<script type="module">
+  import '@rdnext/viewer';                       // registers <rdnext-viewer>; import '@rdnext/viewer/define' for the side effect alone
+  const viewer = document.getElementById('v');
+  await viewer.load({ report, parameters: { Region: 'EU' }, data: { invoices: rows } });
+</script>
+```
+
+Without an `.engine` of your own, it lazily loads the WebAssembly engine from `wasm-base` (default `./pkg/` — the
+same `pkg/` folder `apps/preview/build.sh` produces), falling back automatically to the pure-TypeScript reference
+engine (`tsReferenceEngine()`, also exported) if that build isn't there — so it renders out of the box with **no
+WASM build and no server required**, and upgrades itself the moment you add one. Set `.engine` yourself to point it
+at anything else that implements `ViewerEngine` (`renderHtml`/`renderPdf`/optional `renderXlsx`/`renderDocx`/
+`renderCsv`/`parameterOptions`, each sync-or-`Promise`) — a thin wrapper around your own server round trip, say.
+
+| Member | What it does |
+|---|---|
+| `engine` / `wasmBase` | The `ViewerEngine` to render with, and where to auto-load WASM from if you don't set one. |
+| `load(request, promptForParameters = true)` | Prompts (if the report has `parameters`) then renders; resolves `false` if the dialog was cancelled. |
+| `refresh()` | Re-renders the last request, e.g. after changing `request.parameters` yourself. |
+| `editParameters()` | Reopens the parameter dialog, then re-renders on OK. |
+| `goToPage(n)`, `pageCount`, `currentPage` | Page navigation. |
+| `zoom` | 1.0 = 100%; also drives the toolbar's zoom picker. |
+| `print()` | Calls the rendered report's own `window.print()` inside the iframe. |
+| `export(format, { download, filename })` | `format` is `"pdf"`, `"xlsx"`, `"docx"` or `"csv"`; triggers a browser download and resolves with the `Blob` (there's no filesystem path to save to in a browser). |
+| `rdnext-error` / `rdnext-load` events | `addEventListener('rdnext-error', e => ...)` instead of a render/print/export call throwing out of a UI handler. |
+
+### React
+
+```tsx
+import { ReportViewer } from '@rdnext/viewer/react';
+
+<ReportViewer request={{ report, parameters, data }} onError={(d) => console.error(d)} />
+```
+A thin `forwardRef` wrapper: `ref.current` is the actual `<rdnext-viewer>` element, so `ref.current.export('pdf')`
+etc. are called directly on it — the wrapper adds no parallel API to keep in sync.
+
+### Angular / Vue / Blazor
+
+These consume the native custom element directly, with only the usual minimal configuration a plain project needs
+for any Web Component library:
+
+- **Angular**: add `CUSTOM_ELEMENTS_SCHEMA` to the module/component that uses `<rdnext-viewer>` (Angular otherwise
+  errors on an unknown element), and `import '@rdnext/viewer'` once (e.g. in `main.ts`).
+- **Vue**: tell the compiler the tag is a custom element — `isCustomElement: (tag) => tag === 'rdnext-viewer'`
+  (`vue.config.js`, or `compilerOptions.isCustomElement` in a Vite `vue()` plugin config) — and `import '@rdnext/viewer'`
+  once.
+- **Blazor**: `import '@rdnext/viewer'` from your `wwwroot`'s module entry (or a `<script type="module">` tag), then
+  use it from a `.razor` component like any other HTML element; drive it from C# with a small `IJSObjectReference`
+  wrapper around `document.getElementById(...)` calling `load`/`export`/etc. — the same JS-interop pattern Blazor
+  already uses for any third-party JS widget.
+
 ## Hosting the designer
 
 The designer is a static single-page app (`apps/designer`, React + Vite). Build it and host the files anywhere

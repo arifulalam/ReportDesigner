@@ -520,8 +520,8 @@
     "viewer.web-components": {
       "tier": "community",
       "module": "core",
-      "status": "planned",
-      "description": "React, Angular, Vue and Blazor viewers"
+      "status": "implemented",
+      "description": "<rdnext-viewer> web component (page nav/zoom/print/export, cascading parameter dialog) and a thin React wrapper (@rdnext/viewer); Angular/Vue/Blazor usage documented"
     },
     "designer.field-explorer": {
       "tier": "community",

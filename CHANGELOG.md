@@ -539,6 +539,59 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Docs: `docs/dotnet.md` — new "Drop-in viewer control (WinForms)" section, plus a fix to a pre-existing example
   (`webView.NavigateToString` → `webView.CoreWebView2.NavigateToString`); new `dotnet/src/ReportDesigner.WinForms/README.md`.
 
+## 0.5.42 — Web Components viewer (`<rdnext-viewer>`) and React wrapper
+
+- `viewer.web-components` flipped from `planned` to `implemented`. New workspace package `@rdnext/viewer`
+  (`packages/viewer`, plain TypeScript/ESM, same `main: src/index.ts` convention as the other `@rdnext/*`
+  packages): a framework-agnostic custom element, `<rdnext-viewer>` — the browser counterpart of the WinForms/
+  WPF/Swing viewer controls from steps 81-83, same feature set (page navigation, zoom, print, export, an
+  auto-generated cascading parameter dialog) over the same HTML every other host renders.
+- Shadow DOM throughout, so it never leaks styles into or out of the host page. Rendering is an `<iframe
+  sandbox="allow-same-origin">` with `.srcdoc` set to the engine's own HTML (no `allow-scripts` — rendered
+  report HTML is static markup, per the CSS/link allowlist hardening from step 63); page count comes from
+  counting `.rdn-page` elements inside it, the same convention `render-html.ts` already uses. Zoom is a CSS
+  `transform: scale()` on the iframe (no native browser zoom API exists for this). The parameter prompt is a
+  native `<dialog>` built from `report.parameters`: text/number/date `<input>`s, a checkbox for `boolean`, a
+  `<select>` for a single-value static or `dynamicValues` list, and a scrollable list of checkboxes for
+  `multiValue` — cascading lists refresh by calling the engine's own `parameterOptions`, the same mechanism
+  `docs/concepts.md` documents for every other SDK.
+- New `ViewerEngine` interface — `renderHtml`/`renderPdf`/optional `renderXlsx`/`renderDocx`/`renderCsv`/
+  `parameterOptions`, each sync-or-`Promise`, each taking the same JSON request shape every `ReportEngine`
+  SDK method takes. The Rust/WebAssembly engine's own generated `Engine` class already satisfies this shape
+  method-for-method with no wrapping needed. Without an `.engine` set, the element lazily loads it
+  (`loadWasmEngine`, configurable via a `wasm-base` attribute/property; same fetch-to-Blob-URL-then-`import()`
+  technique `apps/designer/src/engine.ts` already uses, generalized to not assume Vite) and falls back
+  automatically to a new `tsReferenceEngine()` — a synchronous-feeling wrapper over `@rdnext/core`'s own
+  `layout`/`renderHtml`/`renderPdf`/`parameterOptions` — if no WASM build is found. That fallback means the
+  element renders out of the box with **no WASM build and no server required**.
+- Thin React wrapper, `@rdnext/viewer/react` (`ReportViewer`, `forwardRef`): wires `engine`/`wasmBase`/`request`/
+  `onError`/`onLoad` props to the underlying custom element but adds no parallel method surface — `ref.current`
+  is the real `<rdnext-viewer>` DOM node, so `.load()`/`.export()`/etc. are called directly on it, same as plain
+  HTML/JS. Angular/Vue/Blazor are documented (`docs/browser.md`), not built as separate wrapper packages, since
+  the native custom element is directly usable in all three with only well-known, minimal configuration
+  (Angular's `CUSTOM_ELEMENTS_SCHEMA`, Vue's `isCustomElement` compiler option, Blazor's usual JS-interop
+  pattern for a third-party JS widget) — the same "trim scope sensibly, document the gap" precedent as steps
+  81-83 not wiring the .NET/Java viewers into their release pipelines.
+- Verified further than any previous viewer step: this sandbox has Node, Playwright and a pre-installed
+  Chromium (unlike the .NET/Java sandboxes), so a genuine browser end-to-end test now exists
+  (`packages/viewer/test/e2e.mjs`, `npm run test:e2e -w @rdnext/viewer`) — a Vite dev server plus headless
+  Chromium drive the real custom element against the real `tsReferenceEngine()`: the toolbar renders in the
+  shadow root, selecting a `Country` parameter refreshes a dependent `City` `dynamicValues` list through a real
+  `parameterOptions` round trip (2 options for Bangladesh, 1 for India), `load()` renders a one-page report
+  through the reference engine, `zoom` applies the CSS transform, and `export('pdf', { download: false })`
+  returns real, non-trivial PDF bytes. Wired into CI's existing `designer` job (which already installs
+  Playwright/Chromium for its own tests), so it runs on every push/PR at no extra cost.
+- Still network-blocked in this sandbox, same practical limitation category as the .NET/Java steps despite
+  being a different cause: `rustup target add wasm32-unknown-unknown` is rejected by this sandbox's network
+  allowlist (`static.rust-lang.org` returns HTTP 403), so the actual `.wasm` binary can't be produced here —
+  `apps/preview/build.sh` remains the documented way to build it, same as before this step. The e2e test above
+  deliberately needs no WASM build to prove the TypeScript/JS side works.
+- Export triggers a browser download via a temporary `<a download>` + `URL.createObjectURL` (there's no
+  filesystem path to "save to" in a browser, unlike the WinForms/WPF/Swing viewers); `export()` also resolves
+  with the rendered `Blob` so a host can do something else with it instead, by passing `{ download: false }`.
+- Docs: `docs/browser.md` — new "Drop-in viewer: `<rdnext-viewer>`" section (quick start, API table, React
+  example, Angular/Vue/Blazor usage notes).
+
 ## 0.5.41 — Java Swing viewer control
 
 - `viewer.java` flipped from `planned` to `implemented`. New Maven module `sdk/java-swing-viewer`
