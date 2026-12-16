@@ -686,7 +686,11 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Docs: `docs/dotnet.md` — new "Drop-in viewer control (WPF)" subsection; new
   `dotnet/src/ReportDesigner.Wpf/README.md`.
 
-## Unreleased
+## 0.5.44 — Examples and CSV decimal precision
 
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.
 - CSV export: numbers are written with at most ten decimals, so running sums read `43279.24` instead of `43279.240000000005`.
+
+## Unreleased
+
+_(nothing pending — every community-tier manifest feature is `implemented`; see `DEVELOPMENT_PLAN.md` §3a for how Pro/Enterprise tiering moves to a separate private repo from here.)_
