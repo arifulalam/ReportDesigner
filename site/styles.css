@@ -430,6 +430,24 @@ section + section {
   font-size: 0.92rem;
 }
 
+/* ---- subsection (used inside e.g. Features) ---- */
+
+.subsection {
+  margin-bottom: 40px;
+  padding-bottom: 36px;
+  border-bottom: 1px solid var(--line);
+}
+
+.subsection-head {
+  font-size: 1.1rem;
+  margin: 0 0 8px;
+}
+
+.subsection-intro {
+  margin: 0 0 20px;
+  font-size: 0.92rem;
+}
+
 /* ---- features ---- */
 
 .feature-groups {
