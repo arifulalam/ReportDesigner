@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReportDesigner — open-source, Crystal-Reports-class report engine</title>
+<meta name="description" content="ReportDesigner (rdnext) is a free, Apache-2.0 report engine and visual designer. Design a report once, render byte-identical HTML, PDF, Excel, Word, CSV, thermal receipts and label-printer output from C#, Node.js, Python, PHP, Java, Rust or the browser." />
+<meta name="theme-color" content="#0d7a6c" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d7a6c'/%3E%3Cpath d='M8 9h16v2H8zM8 15h16v2H8zM8 21h10v2H8z' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+
+<meta property="og:title" content="ReportDesigner — open-source, Crystal-Reports-class report engine" />
+<meta property="og:description" content="Design a report once; render it, byte-identical, from C#, Node.js, Python, PHP, Java, Rust or the browser. Apache-2.0, no server, no vendor lock-in." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://arifulalam.github.io/ReportDesigner/" />
+<meta name="twitter:card" content="summary" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">R</span>
+      <span>
+        ReportDesigner
+        <small>Community edition</small>
+      </span>
+    </a>
+
+    <nav class="main-nav" id="main-nav" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#why">Why ReportDesigner</a>
+      <a href="#languages">Languages</a>
+      <a href="#text-languages">Text &amp; scripts</a>
+      <a href="#templates">Templates</a>
+      <a href="#install">Install</a>
+      <a href="#examples">Examples</a>
+      <a href="#docs">Docs</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="btn btn-ghost" href="https://github.com/arifulalam/ReportDesigner">GitHub</a>
+      <button class="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav">☰</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero" id="top">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Apache-2.0 · free &amp; open source</p>
+        <h1>A Crystal-Reports-class report engine you can embed anywhere.</h1>
+        <p class="lead">
+          Design a report once in the visual designer, then render it — byte-identical — to
+          HTML, PDF, Excel, Word, CSV, thermal receipts and label-printer output, from
+          C#/VB.NET, Node.js, Python, PHP, Java, Rust, the browser, or any language that can
+          call a C ABI. No report server, no browser engine, no network calls at render time.
+        </p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="#install">Get started</a>
+          <a class="btn btn-ghost" href="https://github.com/arifulalam/ReportDesigner">View on GitHub</a>
+          <a class="btn btn-ghost" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/README.md">Read the docs</a>
+        </div>
+        <p class="hero-meta">
+          SQL Server and SQLite are the first-class data sources; anything else works through
+          your own rows, a REST/GraphQL provider, or a small callback.
+        </p>
+      </div>
+
+      <div class="hero-code">
+        <div class="tabs" role="tablist" aria-label="Quick-start snippet by language">
+          <button role="tab" id="tab-csharp" aria-controls="panel-csharp" aria-selected="true" tabindex="0" type="button">C# / VB.NET</button>
+          <button role="tab" id="tab-node" aria-controls="panel-node" aria-selected="false" tabindex="-1" type="button">Node.js</button>
+          <button role="tab" id="tab-python" aria-controls="panel-python" aria-selected="false" tabindex="-1" type="button">Python</button>
+          <button role="tab" id="tab-php" aria-controls="panel-php" aria-selected="false" tabindex="-1" type="button">PHP</button>
+          <button role="tab" id="tab-java" aria-controls="panel-java" aria-selected="false" tabindex="-1" type="button">Java</button>
+          <button role="tab" id="tab-rust" aria-controls="panel-rust" aria-selected="false" tabindex="-1" type="button">Rust</button>
+        </div>
+
+        <pre id="panel-csharp" role="tabpanel" aria-labelledby="tab-csharp"><code>dotnet add package ReportDesigner
+
+var pdf = new ReportEngine()
+    .RenderPdf(ReportRequest.FromFile("invoice.report.json"));</code></pre>
+
+        <pre id="panel-node" role="tabpanel" aria-labelledby="tab-node" hidden><code>npm i @syncmachine/reportdesigner
+
+const pdf = new ReportEngine().renderPdf({ report, data });</code></pre>
+
+        <pre id="panel-python" role="tabpanel" aria-labelledby="tab-python" hidden><code>pip install reportdesigner
+
+pdf = ReportEngine().render_pdf(report, data={...})</code></pre>
+
+        <pre id="panel-php" role="tabpanel" aria-labelledby="tab-php" hidden><code>composer require reportdesigner/reportdesigner
+
+$pdf = (new ReportEngine())-&gt;renderPdf($request);</code></pre>
+
+        <pre id="panel-java" role="tabpanel" aria-labelledby="tab-java" hidden><code>&lt;!-- Maven: io.github.arifulalam:reportdesigner --&gt;
+
+byte[] pdf = new ReportEngine().renderPdf(requestJson);</code></pre>
+
+        <pre id="panel-rust" role="tabpanel" aria-labelledby="tab-rust" hidden><code>cargo add reportdesigner
+
+let pdf = Engine::new().render_pdf(&amp;request)?;</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== WHY ===================== -->
+  <section id="why">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-kicker">Why ReportDesigner</p>
+        <h2>What makes it different from a typical reporting engine</h2>
+        <p>
+          Traditional report engines ask you to install a report server, pay per developer or
+          per CPU, and render through a bundled browser or office suite. ReportDesigner was
+          built the opposite way.
+        </p>
+      </div>
+
+      <div class="why-grid">
+        <div class="card">
+          <h3>One engine, every language</h3>
+          <p>
+            A single Rust core, wrapped by thin SDKs for every platform. The same report JSON
+            produces <strong>byte-identical</strong> HTML and PDF whether it's rendered from
+            .NET, Java, Node, Python, PHP, Rust, or raw C — verified by a conformance suite,
+            not just claimed.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Apache-2.0, forever</h3>
+          <p>
+            No per-seat licensing, no audit risk, no feature paywall on the core engine. Fork
+            it, embed it, ship it inside a commercial product — the licence allows it.
+          </p>
+        </div>
+        <div class="card">
+          <h3>No moving parts</h3>
+          <p>
+            No headless browser, no LibreOffice, no system fonts, no network calls, no temp
+            files read by the engine. That makes output deterministic and safe to run inside
+            containers, serverless functions, and locked-down environments.
+          </p>
+        </div>
+        <div class="card">
+          <h3>World-ready text, not an add-on</h3>
+          <p>
+            Bengali, Arabic, Hebrew, Hindi/Indic and CJK shaping, right-to-left and
+            mixed-direction lines, and locale-aware number formatting ship in the core —
+            they're not a separate "international" edition.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Commercial-grade feature depth</h3>
+          <p>
+            Bands and groups, running totals, cascading parameters, cross-tabs, 15 chart
+            types, barcodes/QR, subreports, drill-through, bookmarks, conditional formatting —
+            the feature set a Crystal-Reports-class tool is expected to have.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Runs wherever you already render</h3>
+          <p>
+            A C ABI and a WebAssembly build mean the same engine runs in-process on desktop,
+            on a server, or inside the browser itself — no separate report server to stand up,
+            patch, or scale.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FEATURES ===================== -->
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-kicker">Features</p>
+        <h2>Everything in the community edition is implemented today</h2>
+        <p>
+          Every feature below is in this repository now — nothing in the list is a roadmap
+          item. Report, cross-tab, chart and label wizards help you start a new report in
+          minutes; the designer's field explorer, undo/redo and validation keep editing one
+          comfortable.
+        </p>
+      </div>
+
+      <div class="feature-groups">
+        <div class="feature-group">
+          <h3>Layout &amp; bands</h3>
+          <ul>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Report/page/group headers &amp; footers, top-N groups</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Newspaper-style multi-column layout and mailing-label sheets</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Repeat header across pages, print-at-bottom, page-number reset</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Suppress duplicate values, watermarks / underlay</li>
+          </ul>
+        </div>
+
+        <div class="feature-group">
+          <h3>Data &amp; parameters</h3>
+          <ul>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> SQL (ADO.NET, JDBC, node:sqlite, DB-API, PDO, rusqlite), REST and GraphQL, JSON, in-memory rows</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Cascading, query-backed parameters</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Running totals, grouping by date/numeric/alphabetic ranges, sort-by-aggregate</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Script hooks (onReportStart / onDetailFormat / onReportEnd) in a sandboxed runtime</li>
+          </ul>
+        </div>
+
+        <div class="feature-group">
+          <h3>Report items &amp; charts</h3>
+          <ul>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Text, field/expression, image, line, box, checkbox, rich text (HTML)</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Code 128 barcodes, QR codes, sparklines, subreports, cross-tabs</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> 15 chart types: area, bar, donut, funnel, gantt, gauge, heatmap, histogram, line, pie, radar, sankey, scatter, treemap, waterfall</li>
+          </ul>
+        </div>
+
+        <div class="feature-group">
+          <h3>Formatting &amp; navigation</h3>
+          <ul>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Conditional formatting, locale-aware currency/digits/calendars, timezones</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Number-to-words in English and Bangla (lakh/crore)</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Bookmarks / document map, drill-through, hyperlinks, toggle visibility</li>
+          </ul>
+        </div>
+
+        <div class="feature-group">
+          <h3>Export formats</h3>
+          <ul>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> HTML, PDF, Excel (XLSX), CSV</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Word (DOCX) export<span class="badge">included free</span></li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> ESC/POS thermal receipt printers<span class="badge">included free</span></li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> ZPL/EPL label printers<span class="badge">included free</span></li>
+          </ul>
+        </div>
+
+        <div class="feature-group">
+          <h3>Viewers &amp; designer</h3>
+          <ul>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Drop-in viewers: <code>&lt;rdnext-viewer&gt;</code> web component, WinForms, WPF, Java Swing</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Visual designer: field/report explorer, property grid, undo/redo, copy-paste, format painter</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Report validation/linting, and report/cross-tab/chart/label wizards</li>
+            <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Hardened by default: SSRF/path-traversal guards, render limits, sandboxed scripting</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== LANGUAGES (programming) ===================== -->
+  <section id="languages">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-kicker">Programming languages</p>
+        <h2>Install from the package manager you already use</h2>
+        <p>
+          Every SDK wraps the same native core, so the report you design renders the same way
+          regardless of which one you pick.
+        </p>
+      </div>
+
+      <div class="lang-table-wrap">
+        <table class="lang-table">
+          <caption class="visually-hidden">Install command and render call by language</caption>
+          <thead>
+            <tr>
+              <th scope="col">Language</th>
+              <th scope="col">Install</th>
+              <th scope="col">Render</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>C# / VB.NET<br /><span class="tag">.NET Framework 4.6.1+ and .NET 6+</span></td>
+              <td><code>dotnet add package ReportDesigner</code></td>
+              <td><code>new ReportEngine().RenderPdf(...)</code></td>
+            </tr>
+            <tr>
+              <td>Node.js</td>
+              <td><code>npm i @syncmachine/reportdesigner</code></td>
+              <td><code>new ReportEngine().renderPdf({ report, data })</code></td>
+            </tr>
+            <tr>
+              <td>Python</td>
+              <td><code>pip install reportdesigner</code></td>
+              <td><code>ReportEngine().render_pdf(report, data=...)</code></td>
+            </tr>
+            <tr>
+              <td>PHP</td>
+              <td><code>composer require reportdesigner/reportdesigner</code></td>
+              <td><code>(new ReportEngine())-&gt;renderPdf($request)</code></td>
+            </tr>
+            <tr>
+              <td>Java / Kotlin</td>
+              <td><code>io.github.arifulalam:reportdesigner</code></td>
+              <td><code>new ReportEngine().renderPdf(requestJson)</code></td>
+            </tr>
+            <tr>
+              <td>Rust</td>
+              <td><code>cargo add reportdesigner</code></td>
+              <td><code>Engine::new().render_pdf(&amp;request)?</code></td>
+            </tr>
+            <tr>
+              <td>Any other language</td>
+              <td colspan="2">Call the C ABI directly (<code>crates/rdnext-capi</code>), or run the WebAssembly build in the browser or in a sandboxed runtime.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="registry-links" aria-label="Package registry links">
+        <a href="https://www.nuget.org/packages/ReportDesigner/">NuGet ↗</a>
+        <a href="https://www.npmjs.com/package/@syncmachine/reportdesigner">npm ↗</a>
+        <a href="https://pypi.org/project/reportdesigner/">PyPI ↗</a>
+        <a href="https://packagist.org/packages/reportdesigner/reportdesigner">Packagist ↗</a>
+        <a href="https://central.sonatype.com/artifact/io.github.arifulalam/reportdesigner">Maven Central ↗</a>
+        <a href="https://crates.io/crates/reportdesigner">crates.io: reportdesigner ↗</a>
+        <a href="https://crates.io/crates/rdnext-core">crates.io: rdnext-core ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TEXT / REPORTING LANGUAGES ===================== -->
+  <section id="text-languages">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-kicker">Reporting &amp; text languages</p>
+        <h2>Real-world text, built in</h2>
+        <p>
+          Register any TrueType/OpenType font with <code>addFont</code> and the engine subsets
+          it into the PDF, shapes complex scripts, and reorders mixed left-to-right /
+          right-to-left lines automatically. A character missing from the selected font falls
+          back to another registered font.
+        </p>
+      </div>
+
+      <div class="lang-pill-row" aria-label="Scripts and languages with built-in shaping support">
+        <span class="lang-pill">English</span>
+        <span class="lang-pill">Bengali (বাংলা)</span>
+        <span class="lang-pill">Arabic (العربية)</span>
+        <span class="lang-pill">Hebrew (עברית)</span>
+        <span class="lang-pill">Hindi &amp; Indic scripts</span>
+        <span class="lang-pill">CJK (Chinese / Japanese / Korean)</span>
+        <span class="lang-pill">Right-to-left &amp; mixed-direction text</span>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Locale-aware numbers</h3>
+          <p>
+            Currency, digit grouping, native digits and calendars follow the report's locale.
+            Number-to-words is available in English and <code>en-IN</code> (thousand/lakh/crore)
+            formatting, plus full Bangla (<code>bn</code>) spelling with lakh/crore and irregular
+            numbers below 100.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Script shaping that just works</h3>
+          <p>
+            Bengali, Arabic, Hebrew, Hindi/Indic scripts and CJK text are shaped correctly, with
+            bidi reordering for lines that mix left-to-right and right-to-left content — no
+            separate "international" build required.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TEMPLATES ===================== -->
+  <section id="templates">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-kicker">Template gallery</p>
+        <h2>Start from a finished report, not a blank page</h2>
+        <p>Open any template straight from the designer's template gallery and adapt it.</p>
+      </div>
+
+      <div class="template-grid">
+        <div class="template-card">
+          <p class="size">A4</p>
+          <h3>Invoice</h3>
+          <p>Company header, bill-to block, line items and a total.</p>
+          <div class="tag-row"><span class="tag">business</span><span class="tag">finance</span></div>
+        </div>
+        <div class="template-card">
+          <p class="size">80&nbsp;mm roll</p>
+          <h3>Receipt</h3>
+          <p>Thermal receipt; prints to ESC/POS printers as well as PDF.</p>
+          <div class="tag-row"><span class="tag">retail</span><span class="tag">pos</span></div>
+        </div>
+        <div class="template-card">
+          <p class="size">A4</p>
+          <h3>Payslip</h3>
+          <p>One employee per page with earnings, deductions and net pay.</p>
+          <div class="tag-row"><span class="tag">hr</span><span class="tag">finance</span></div>
+        </div>
+        <div class="template-card">
+          <p class="size">A4 landscape</p>
+          <h3>Certificate</h3>
+          <p>Framed certificate of completion, one per person.</p>
+          <div class="tag-row"><span class="tag">education</span><span class="tag">events</span></div>
+        </div>
+        <div class="template-card">
+          <p class="size">CR80 (54 × 86 mm)</p>
+          <h3>ID card</h3>
+          <p>Staff ID card with a Code 128 barcode, one card per page.</p>
+          <div class="tag-row"><span class="tag">hr</span><span class="tag">badge</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== INSTALL / INTEGRATE ===================== -->
+  <section id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-kicker">Download &amp; integrate</p>
+        <h2>From zero to a rendered PDF</h2>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <span class="num" aria-hidden="true">1</span>
+          <div>
+            <h3>Install the SDK for your language</h3>
+            <p>Pick a package manager above, or clone the repository and build from source if a release hasn't reached your registry yet — the GitHub release's build artifacts work the same way.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num" aria-hidden="true">2</span>
+          <div>
+            <h3>Design the report</h3>
+            <p>Open <code>apps/designer</code> in any browser (or embed it in your own app via an iframe), start from a template or a wizard, bind fields to your data, and save the report as JSON.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num" aria-hidden="true">3</span>
+          <div>
+            <h3>Render from your application</h3>
+            <p>Call the SDK's render method with the report JSON and your data rows. The same call renders HTML for a web preview, PDF for printing or email, or XLSX/CSV/DOCX for export.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num" aria-hidden="true">4</span>
+          <div>
+            <h3>Drop in a viewer (optional)</h3>
+            <p>Use <code>&lt;rdnext-viewer&gt;</code> for the web, or the WinForms/WPF/Java Swing viewer for desktop apps, to get pagination, zoom, printing and export with no extra code.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== EXAMPLES ===================== -->
+  <section id="examples">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-kicker">Examples</p>
+        <h2>One runnable program per language</h2>
+        <p>Each example in <code>examples/</code> loads the sample invoice template, feeds it sample data, and renders a PDF — a complete, minimal starting point for your own integration.</p>
+      </div>
+
+      <div class="example-grid">
+        <div class="example-card">
+          <strong>.NET (C#)</strong>
+          <code>examples/dotnet</code>
+        </div>
+        <div class="example-card">
+          <strong>.NET (VB.NET)</strong>
+          <code>examples/dotnet-vb</code>
+        </div>
+        <div class="example-card">
+          <strong>Node.js</strong>
+          <code>examples/node</code>
+        </div>
+        <div class="example-card">
+          <strong>Python</strong>
+          <code>examples/python</code>
+        </div>
+        <div class="example-card">
+          <strong>PHP</strong>
+          <code>examples/php</code>
+        </div>
+        <div class="example-card">
+          <strong>Java</strong>
+          <code>examples/java</code>
+        </div>
+        <div class="example-card">
+          <strong>Rust</strong>
+          <code>examples/rust</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== DOCS ===================== -->
+  <section id="docs">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-kicker">Documentation</p>
+        <h2>Install, integrate and extend</h2>
+        <p>Full guides live in the repository and render directly on GitHub.</p>
+      </div>
+
+      <div class="doc-grid">
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/README.md">
+          <strong>Documentation home</strong>
+          <span>Start here — concepts, then one page per language</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/concepts.md">
+          <strong>Concepts</strong>
+          <span>Report JSON, bands, expressions, fonts and text shaping</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/dotnet.md">
+          <strong>.NET guide</strong>
+          <span>ASP.NET, WinForms, WPF</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/node.md">
+          <strong>Node.js guide</strong>
+          <span>Express, NestJS, Next.js</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/python.md">
+          <strong>Python guide</strong>
+          <span>Django, Flask, FastAPI</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/php.md">
+          <strong>PHP guide</strong>
+          <span>Laravel, Symfony, CodeIgniter, WordPress</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/java.md">
+          <strong>Java guide</strong>
+          <span>Spring Boot</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/rust.md">
+          <strong>Rust guide</strong>
+          <span>axum, actix</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/browser.md">
+          <strong>Browser &amp; viewer guide</strong>
+          <span><code>&lt;rdnext-viewer&gt;</code>, React, Angular, Vue, Blazor</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/c-abi.md">
+          <strong>C ABI</strong>
+          <span>For any other language</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/adding-a-language.md">
+          <strong>Adding a language binding</strong>
+          <span>Contribute a new SDK</span>
+        </a>
+        <a class="doc-card" href="https://github.com/arifulalam/ReportDesigner/blob/main/CHANGELOG.md">
+          <strong>Changelog</strong>
+          <span>What shipped, release by release</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CTA ===================== -->
+  <section class="cta-band">
+    <div class="wrap">
+      <h2>Free to use. Free to embed. Free forever.</h2>
+      <p>Apache-2.0 licensed — no per-seat fees, no feature paywall on the core engine.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="https://github.com/arifulalam/ReportDesigner">Star on GitHub</a>
+        <a class="btn btn-ghost" href="#install">Install now</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>ReportDesigner</h4>
+        <p>An open-source, Apache-2.0 report engine and visual designer in the spirit of Crystal Reports.</p>
+      </div>
+      <div>
+        <h4>Project</h4>
+        <ul>
+          <li><a href="https://github.com/arifulalam/ReportDesigner">GitHub repository</a></li>
+          <li><a href="https://github.com/arifulalam/ReportDesigner/blob/main/CHANGELOG.md">Changelog</a></li>
+          <li><a href="https://github.com/arifulalam/ReportDesigner/blob/main/DEVELOPMENT_PLAN.md">Development plan</a></li>
+          <li><a href="https://github.com/arifulalam/ReportDesigner/blob/main/LICENSE">Apache-2.0 licence</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Packages</h4>
+        <ul>
+          <li><a href="https://www.nuget.org/packages/ReportDesigner/">NuGet</a></li>
+          <li><a href="https://www.npmjs.com/package/@syncmachine/reportdesigner">npm</a></li>
+          <li><a href="https://pypi.org/project/reportdesigner/">PyPI</a></li>
+          <li><a href="https://packagist.org/packages/reportdesigner/reportdesigner">Packagist</a></li>
+          <li><a href="https://central.sonatype.com/artifact/io.github.arifulalam/reportdesigner">Maven Central</a></li>
+          <li><a href="https://crates.io/crates/reportdesigner">crates.io</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Documentation</h4>
+        <ul>
+          <li><a href="https://github.com/arifulalam/ReportDesigner/blob/main/docs/README.md">Docs home</a></li>
+          <li><a href="#templates">Templates</a></li>
+          <li><a href="#examples">Examples</a></li>
+          <li><a href="https://github.com/arifulalam/ReportDesigner/blob/main/RELEASING.md">Release guide</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© <span id="copyright-year">2026</span> syncmachine, inc. · Released under the Apache-2.0 licence.</span>
+      <span class="footer-credit">Prompted and managed by <a href="https://syncmachine.com">Ariful Alam (syncmachine.com)</a> · Developed with Claude (Sonnet 5)</span>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

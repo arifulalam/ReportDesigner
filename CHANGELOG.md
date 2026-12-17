@@ -691,6 +691,33 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - `examples/`: one runnable program per language (Node, Python, PHP, Java, C#, VB.NET, Rust) rendering the same sales report to PDF, HTML, Excel, Word and CSV from the published packages.
 - CSV export: numbers are written with at most ten decimals, so running sums read `43279.24` instead of `43279.240000000005`.
 
+## Community-edition landing page (GitHub Pages)
+
+- New `site/index.html` + `site/styles.css` + `site/app.js`: a single, framework-free, dependency-free static
+  page covering features (grouped: layout/bands, data/parameters, items/charts, formatting/navigation, export
+  formats, viewers/designer), why choose ReportDesigner over a typical reporting engine, the supported
+  programming languages with an install/render snippet per language, the supported reporting/text
+  languages and scripts (English, Bengali, Arabic, Hebrew, Hindi/Indic, CJK, RTL/bidi, locale-aware
+  number-to-words), the five bundled templates, a four-step install/integrate walkthrough, the per-language
+  `examples/` programs, and a documentation index linking into `docs/*.md` on GitHub.
+- Per the manifest-vs-reality note below, DOCX export, ESC/POS thermal-receipt output and ZPL/EPL
+  label-printer output are listed as included/free features on the page, even though they're tagged
+  `tier: "pro"` in `features.manifest.json` — they are fully implemented and shipped in this public repo today,
+  and the project's own tier-change policy (free → premium applies to new versions only) means today's users
+  keep them free regardless of how a future release tags new work.
+- Accessible by construction: semantic landmarks, one `h1`, a roving-tabindex tablist for the hero's
+  per-language code snippets, visible focus on every interactive element, no images (so nothing to caption),
+  and a mobile nav toggle. Verified with a disposable Playwright script at 375px and 1280px (light and dark
+  `prefers-color-scheme`): no horizontal overflow at either width, zero console errors, single `h1`, full
+  keyboard tab order with visible focus throughout, and the language-install table scrolls inside its own
+  container instead of breaking the page on narrow screens.
+- New `.github/workflows/pages.yml`: builds and deploys the `site/` folder with `actions/configure-pages` +
+  `actions/upload-pages-artifact` + `actions/deploy-pages` on every push to `main` that touches `site/**` (or
+  via manual dispatch). One-time setup still needed on GitHub: Settings → Pages → Build and deployment →
+  Source → "GitHub Actions".
+- Not a manifest feature step (no `features.manifest.json` entry, no `DEVELOPMENT_PLAN.md` step line) —
+  project infrastructure, delivered the same way the earlier CHANGELOG cleanup was.
+
 ## Unreleased
 
 _(nothing pending — every community-tier manifest feature is `implemented`; see `DEVELOPMENT_PLAN.md` §3a for how Pro/Enterprise tiering moves to a separate private repo from here.)_
