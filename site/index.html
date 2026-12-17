@@ -30,6 +30,7 @@
 
     <nav class="main-nav" id="main-nav" aria-label="Primary">
       <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
       <a href="#why">Why ReportDesigner</a>
       <a href="#languages">Languages</a>
       <a href="#text-languages">Text &amp; scripts</a>
@@ -247,6 +248,37 @@ let pdf = Engine::new().render_pdf(&amp;request)?;</code></pre>
             <li><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 5.1-5.1L12.4 5.4z"/></svg> Hardened by default: SSRF/path-traversal guards, render limits, sandboxed scripting</li>
           </ul>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCREENSHOTS ===================== -->
+  <section id="screenshots">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-kicker">See it in action</p>
+        <h2>The actual designer and the actual rendered output</h2>
+        <p>
+          Both screenshots below are the real application — the sample report that ships with every fresh
+          install, opened in the designer and then switched to its live preview. No mockups.
+        </p>
+      </div>
+
+      <div class="shot-grid">
+        <figure class="shot-card">
+          <img
+            src="img/designer-design.webp"
+            alt="ReportDesigner's visual designer, showing a report with grouped bands, a subreport, a bar chart, a donut chart and a cross-tab, with the field explorer on the left and the properties panel on the right"
+            width="1600" height="955" loading="lazy" decoding="async" />
+          <figcaption>Design view — bands, groups, a subreport, charts and a cross-tab, with live properties and field binding.</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img
+            src="img/designer-preview.webp"
+            alt="The same report in live preview, paginated as it would render to HTML or PDF, with grouped invoice rows and region subtotals"
+            width="1600" height="955" loading="lazy" decoding="async" />
+          <figcaption>Preview — the exact HTML/PDF output, paginated and grouped, with running region subtotals.</figcaption>
+        </figure>
       </div>
     </div>
   </section>

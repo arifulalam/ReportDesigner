@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReportDesigner — embedding example</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 14px/1.5 system-ui, sans-serif; display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+  header { padding: 10px 14px; border-bottom: 1px solid #8884; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 15px; margin: 0 12px 0 0; }
+  button { font: inherit; padding: 6px 12px; cursor: pointer; }
+  #status { color: #668; }
+  #host { min-height: 0; }
+  #json-out { margin: 0; max-height: 26vh; overflow: auto; padding: 10px 14px; font: 12px/1.4 ui-monospace, monospace; border-top: 1px solid #8884; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Host application (your app)</h1>
+  <button id="btn-load" type="button">Load sample report</button>
+  <button id="btn-get" type="button">Get current report</button>
+  <span id="status" role="status"></span>
+</header>
+
+<div id="host"></div>
+<pre id="json-out"></pre>
+
+<script>
+  // Where the designer is hosted. Override with ?designerUrl=... for local testing.
+  // Defaults to `npm run dev -w @rdnext/designer` (http://localhost:5173/).
+  // After `npm run build -w @rdnext/designer`, point this at wherever you copied apps/designer/dist.
+  window.DESIGNER_URL = new URLSearchParams(location.search).get('designerUrl') || 'http://localhost:5173/';
+</script>
+<script>
+  (function loadDesignerClient() {
+    var s = document.createElement('script');
+    s.src = window.DESIGNER_URL + 'embed-client.js';
+    s.onload = init;
+    s.onerror = function () {
+      document.getElementById('status').textContent =
+        'Could not load the designer from ' + window.DESIGNER_URL + ' — is it running? See README.md.';
+    };
+    document.head.appendChild(s);
+  })();
+
+  function setStatus(text) {
+    document.getElementById('status').textContent = text;
+  }
+
+  async function init() {
+    var designer = new ReportDesignerFrame('#host', { src: window.DESIGNER_URL });
+    await designer.ready;
+    setStatus('designer ready');
+
+    var report = await fetch('../shared/sales.report.json').then(function (r) { return r.json(); });
+    var rows = await fetch('../shared/sales.data.json').then(function (r) { return r.json(); });
+
+    document.getElementById('btn-load').onclick = function () {
+      // `data` and `parameters` are optional — they only drive the live preview inside the designer.
+      designer.load(report, { data: { sales: rows }, parameters: { Region: '', MinAmount: 500 } });
+      setStatus('loaded: ' + report.name);
+    };
+
+    document.getElementById('btn-get').onclick = async function () {
+      var current = await designer.get();
+      document.getElementById('json-out').textContent = JSON.stringify(current.report, null, 2);
+      setStatus('read back: ' + (current.report.name || '(untitled)'));
+    };
+
+    designer.onChange = function (e) {
+      setStatus((e.dirty ? 'unsaved changes — ' : '') + (e.report.name || '(untitled)'));
+    };
+
+    // Your own app owns persistence: wire this to your save endpoint instead of a file download.
+    designer.onSave = function (doc) {
+      setStatus('host received Save for: ' + (doc.report.name || '(untitled)'));
+      console.log('rd:save', doc);
+    };
+
+    designer.onError = function (e) {
+      setStatus('designer error: ' + e.message);
+    };
+  }
+</script>
+</body>
+</html>

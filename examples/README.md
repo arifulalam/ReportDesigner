@@ -28,6 +28,10 @@ mvn compile exec:java -Dexec.args="South 1000"      dotnet run -- South 1000    
 
 Run each program from inside its own folder (the programs look for `../shared`).
 
+These seven all call the **render** API against the *finished* report JSON. For the other half of the
+workflow — embedding the **visual designer** itself in your own page, so a user can open and edit that same
+report — see [`designer-embed/`](designer-embed/README.md).
+
 **Maven in PowerShell** splits `-Dexec.args=...` at the dot ("Unknown lifecycle phase .args=..."). Quote the whole option instead:
 `mvn compile exec:java "-Dexec.args=South 1000"` (in `cmd.exe` and Linux/macOS shells the form above works as written).
 

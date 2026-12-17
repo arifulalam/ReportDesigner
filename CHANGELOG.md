@@ -718,6 +718,22 @@ Tier changes (a feature moving between community, pro and enterprise) are record
 - Not a manifest feature step (no `features.manifest.json` entry, no `DEVELOPMENT_PLAN.md` step line) —
   project infrastructure, delivered the same way the earlier CHANGELOG cleanup was.
 
+## Landing page: screenshots and a designer-embedding example
+
+- `site/index.html`/`styles.css`: new "See it in action" section with two real screenshots of the actual
+  application (not mockups) — the sample report open in the designer's Design view (bands, groups, a
+  subreport, a bar chart, a donut chart, a cross-tab, field explorer and properties panel) and the same
+  report in Preview (the paginated HTML/PDF output with grouped rows and region subtotals). Captured with a
+  disposable Playwright script against the real `apps/designer` dev server, saved as `site/img/*.webp`
+  (~90 KB each).
+- `examples/designer-embed/`: a new example — the eighth in `examples/`, and the first that exercises the
+  **visual designer** itself rather than only the render API. A small host page embeds the designer via
+  `ReportDesignerFrame` (the same mechanism `docs/embed.md` documents), loads the shared `sales.report.json`
+  sample, and reads the edited report back — demonstrating `designer.load`/`designer.get`/`onChange`/`onSave`
+  end to end. Verified against the real designer dev server and a static file server with Playwright: load,
+  canvas render, and read-back all checked. `examples/README.md` now points to it.
+- Not a manifest feature step — same category as the earlier landing-page and CHANGELOG-cleanup deliveries.
+
 ## Unreleased
 
 _(nothing pending — every community-tier manifest feature is `implemented`; see `DEVELOPMENT_PLAN.md` §3a for how Pro/Enterprise tiering moves to a separate private repo from here.)_
