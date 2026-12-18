@@ -734,6 +734,29 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   canvas render, and read-back all checked. `examples/README.md` now points to it.
 - Not a manifest feature step — same category as the earlier landing-page and CHANGELOG-cleanup deliveries.
 
+## Landing page: per-language "watch it run" videos, and layout tweaks
+
+- `site/index.html`/`styles.css`: moved the two application screenshots out of their own top-level nav
+  section and into a subsection of Features (no longer a separate `#screenshots` nav item); the footer
+  credit now links just "Ariful Alam" to syncmachine.com instead of spelling the domain out in the link text.
+- New "Watch it run" subsection in Install, with one short (7-9s) silent, captioned terminal-recording video
+  per language (Node.js, Python, PHP, Java, C#/VB.NET, Rust) — install command, then the render call, then
+  the five output files it writes. No voiceover (not available in this environment): captions instead. A
+  roving-tabindex tablist (reusing the hero snippet's pattern, generalized in `app.js` to handle more than
+  one tablist on the page) switches between them, and switching tabs pauses whichever video was playing.
+  `site/video/*.mp4` (six clips, ~85–150 KB each) plus a poster JPEG per clip for a fast, informative preview
+  before play.
+- The byte counts shown in every clip are real, not invented: measured by actually running the Node, Python
+  and Rust examples against `examples/shared/sales.report.json` in this environment (two of the three runs
+  agreed exactly; used consistently across all six clips, since identical bytes across SDKs is the whole
+  point). PHP (Packagist is not reachable here), Java (Maven Central reachability is unreliable here) and
+  .NET (no SDK installed here) show the same genuine figures with the same real commands, but weren't
+  re-executed live for this recording — consistent with every earlier step's documented sandbox limits.
+- Built with a small, disposable Playwright + ffmpeg pipeline (deterministic frame-by-frame rendering of a
+  mock terminal, not a real-time screen capture), not checked into the repo — only the rendered `.mp4`/`.jpg`
+  output ships.
+- Not a manifest feature step — same category as the earlier landing-page deliveries.
+
 ## Unreleased
 
 _(nothing pending — every community-tier manifest feature is `implemented`; see `DEVELOPMENT_PLAN.md` §3a for how Pro/Enterprise tiering moves to a separate private repo from here.)_

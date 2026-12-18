@@ -19,9 +19,8 @@
     });
   }
 
-  // Install-snippet tabs (hero code block)
-  var tabList = document.querySelector('[role="tablist"]');
-  if (tabList) {
+  // Tabs (hero code block, video picker, ...) — every [role="tablist"] on the page
+  document.querySelectorAll('[role="tablist"]').forEach(function (tabList) {
     var tabs = Array.prototype.slice.call(tabList.querySelectorAll('[role="tab"]'));
     var select = function (tab, focus) {
       tabs.forEach(function (t) {
@@ -30,6 +29,12 @@
         t.tabIndex = selected ? 0 : -1;
         var panel = document.getElementById(t.getAttribute("aria-controls"));
         if (panel) panel.hidden = !selected;
+        if (!selected && panel) {
+          // pause any video in a panel that just got hidden
+          panel.querySelectorAll("video").forEach(function (v) {
+            v.pause();
+          });
+        }
       });
       if (focus) tab.focus();
     };
@@ -49,7 +54,7 @@
         }
       });
     });
-  }
+  });
 
   // Copy-to-clipboard for code blocks
   document.querySelectorAll("[data-copy]").forEach(function (btn) {
