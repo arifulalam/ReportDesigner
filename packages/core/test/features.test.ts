@@ -66,10 +66,10 @@ test('moving a feature to pro gates it with no code change; a tier or a grant un
 
 test('moving a feature back to community (pro -> free) works the same way', () => {
   const m = clone(defaultManifest);
-  m.features['export.docx'] = { ...m.features['export.docx']!, tier: 'community', module: 'core' };
+  m.features['export.pptx'] = { ...m.features['export.pptx']!, tier: 'community', module: 'core' };
   assert.deepEqual(validateManifest(m), []);
-  assert.ok(new Entitlements('community', [], m).has('export.docx'));
-  assert.ok(!new Entitlements('community').has('export.docx'));
+  assert.ok(new Entitlements('community', [], m).has('export.pptx'));
+  assert.ok(!new Entitlements('community').has('export.pptx'));
 });
 
 test('unknown feature keys are never granted', () => {

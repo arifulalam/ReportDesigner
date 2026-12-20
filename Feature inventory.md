@@ -21,7 +21,7 @@ These are the missing features that real reports (invoices, statements, labels, 
 5. **Text engine.** Embedded fonts, complex-script shaping (Bengali, Arabic) and RTL. Already planned for the Rust core; keep it in the first milestone. Community.
 6. **Report importers** for Crystal `.rpt`, SSRS `.rdl`, JasperReports `.jrxml` and FastReport `.frx`. This is the biggest migration lever. The `.rpt` format is proprietary, so conversion will likely need Crystal's own runtime on Windows. Pro.
 7. **PDF security and e-invoicing.** Encryption, digital signatures, and embedded XML for ZUGFeRD and Factur-X. Pro and Enterprise.
-8. **Point-of-sale output.** ESC/POS thermal receipts (58/80 mm), ZPL and EPL label printers, and dot-matrix text mode. Pro.
+8. **Point-of-sale output.** ESC/POS thermal receipts (58/80 mm) and ZPL/EPL label printers are implemented and Community; dot-matrix text mode is still New and Pro.
 9. **Native viewers** for WinForms, WPF, Java, Blazor, React, Angular and Vue. The desktop viewers are essential for your C# goal. Community.
 10. **Designer basics.** Field explorer, undo/redo, wizards, validation and linting. Community.
 11. **Security hardening.** SSRF and path-traversal guards, render limits, script sandbox, fuzzing. Community.
@@ -43,7 +43,8 @@ These are the missing features that real reports (invoices, statements, labels, 
 | Print at bottom of page (pinned total or footer section) | CR | New | Community |
 | Suppress if duplicated, suppress blank sections | CR | Partial | Community |
 | Page numbering: reset after group, Page N of M per group | CR | New | Community |
-| Different first page, odd/even headers, mirrored margins, duplex, booklet | L&L, DX | New | Pro |
+| Different first page, odd/even headers, mirrored margins, duplex | L&L, DX | Prototype | Community |
+| Booklet (imposition) printing | L&L, DX | New | Pro |
 | Overlay output on an existing PDF (letterhead, pre-printed forms) | L&L | New | Pro |
 | Table, matrix and nested tables, side-by-side reports | SSRS, L&L | In plan | Community |
 | Master-detail nested regions inside one band | SSRS, JR | New | Community |
@@ -177,11 +178,13 @@ These are the missing features that real reports (invoices, statements, labels, 
 | PDF form fields (AcroForm) | Common | New | Pro |
 | HTML, paginated and continuous | All | Prototype | Community |
 | Excel: data-only and formatted, formulas, grouping outline, freeze panes, multiple sheets | All | In plan | Community |
-| Word (DOCX), PowerPoint (PPTX), RTF | L&L, CR | Partial | Pro |
+| Word (DOCX) | L&L, CR | Partial | Community |
+| PowerPoint (PPTX), RTF | L&L, CR | New | Pro |
 | OpenDocument (ODT, ODS) | JR | New | Pro |
 | Images: PNG, JPEG, BMP, multipage TIFF, SVG, EMF | L&L | Partial | Community |
 | CSV, JSON, XML, plain text | All | In plan | Community |
-| Point-of-sale and label output: ESC/POS thermal (58/80 mm), ZPL and EPL, dot-matrix text mode | CR (text) | New | Pro |
+| Point-of-sale and label output: ESC/POS thermal (58/80 mm), ZPL and EPL | CR (text) | Partial | Community |
+| Dot-matrix text mode | CR (text) | New | Pro |
 | XPS | L&L | New | Pro |
 | Delivery by email (SMTP, Microsoft Graph), S3, Azure Blob, Google Drive, SharePoint, WebDAV, FTP/SFTP | L&L, SSRS | In plan | Pro |
 | Merge many reports into one document (report books) with continuous page numbers | FR, DX | New | Pro |

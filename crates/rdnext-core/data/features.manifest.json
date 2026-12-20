@@ -272,8 +272,8 @@
       "description": "Excel export"
     },
     "export.docx": {
-      "tier": "pro",
-      "module": "pro",
+      "tier": "community",
+      "module": "core",
       "status": "implemented",
       "description": "Word export"
     },
@@ -362,8 +362,8 @@
       "description": "Suppress if duplicated"
     },
     "layout.page-variants": {
-      "tier": "pro",
-      "module": "pro",
+      "tier": "community",
+      "module": "core",
       "status": "implemented",
       "description": "Different first page, odd/even headers, mirrored margins, duplex"
     },
@@ -488,14 +488,14 @@
       "description": "PDF attachments and hybrid e-invoices (ZUGFeRD, Factur-X)"
     },
     "export.pos-escpos": {
-      "tier": "pro",
-      "module": "pro",
+      "tier": "community",
+      "module": "core",
       "status": "implemented",
       "description": "ESC/POS thermal receipt output"
     },
     "export.label-printers": {
-      "tier": "pro",
-      "module": "pro",
+      "tier": "community",
+      "module": "core",
       "status": "implemented",
       "description": "ZPL/EPL label printer output"
     },

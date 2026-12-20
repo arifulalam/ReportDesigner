@@ -757,6 +757,28 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   output ships.
 - Not a manifest feature step — same category as the earlier landing-page deliveries.
 
+## Tier fix: DOCX, ESC/POS, label printers and page variants are now Community
+
+- `packages/core/src/features.manifest.json` (synced to `crates/rdnext-core/data/`): `export.docx`,
+  `export.pos-escpos`, `export.label-printers` and `layout.page-variants` move from `tier: "pro"` /
+  `module: "pro"` to `tier: "community"` / `module: "core"`. All four were already `status: "implemented"`
+  and fully present in this public repo with no license gate — the manifest tag was simply stale, predating
+  the landing page's "list as free/included" note above. This matches the project's own tier-change policy
+  (premium → free is always safe) and brings the manifest in line with reality rather than changing what
+  anyone can use.
+- `Feature inventory.md`: split the three affected rows so the still-aspirational parts stay correctly
+  marked — DOCX is now Community (PPTX/RTF stay Pro and planned); ESC/POS + ZPL/EPL are now Community
+  (dot-matrix text mode stays Pro and unbuilt); the page-variants row (different first page, odd/even
+  headers, mirrored margins, duplex) is now Community (booklet/imposition printing split out as a separate,
+  still-Pro, unbuilt row).
+- `packages/core/test/features.test.ts`: the "moving a feature back to community" unit test used
+  `export.docx` as its example of a Pro feature — updated to use `export.pptx` (still `tier: "pro"`, planned)
+  now that DOCX itself is Community.
+- `cargo test -p rdnext-core` (including `manifest_is_consistent`), `npm run test:unit` and
+  `cargo clippy --workspace --all-targets -- -D warnings` all pass with the new tags.
+
 ## Unreleased
 
-_(nothing pending — every community-tier manifest feature is `implemented`; see `DEVELOPMENT_PLAN.md` §3a for how Pro/Enterprise tiering moves to a separate private repo from here.)_
+_(nothing pending in this repo — every community-tier manifest feature is `implemented`. Pro/Enterprise
+work (starting with `export.pptx`, PowerPoint export) now happens in the private `reportdesigner-pro`
+repo; see `DEVELOPMENT_PLAN.md` §3a.)_
