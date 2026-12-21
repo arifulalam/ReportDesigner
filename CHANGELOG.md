@@ -757,7 +757,7 @@ Tier changes (a feature moving between community, pro and enterprise) are record
   output ships.
 - Not a manifest feature step — same category as the earlier landing-page deliveries.
 
-## Tier fix: DOCX, ESC/POS, label printers and page variants are now Community
+## 0.7.1 — Tier fix: DOCX, ESC/POS, label printers and page variants are now Community
 
 - `packages/core/src/features.manifest.json` (synced to `crates/rdnext-core/data/`): `export.docx`,
   `export.pos-escpos`, `export.label-printers` and `layout.page-variants` move from `tier: "pro"` /
