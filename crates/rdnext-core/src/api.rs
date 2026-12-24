@@ -50,7 +50,7 @@ pub struct Limits { max_rows: Option<usize> }
 
 pub enum Output { Html(String), Pdf(Vec<u8>), Xlsx(Vec<u8>), Docx(Vec<u8>), Csv(String), Escpos(Vec<u8>), Zpl(Vec<u8>), Epl(Vec<u8>), Json(String) }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Format { Html, Pdf, Xlsx, Docx, Csv, Escpos, Zpl, Epl, Options }
 
 fn parse(req: &str) -> Result<Request, String> { serde_json::from_str(req).map_err(|e| format!("bad request: {e}")) }
@@ -82,11 +82,30 @@ pub fn value_to_json(v: &Value) -> serde_json::Value {
     }
 }
 
+/// The manifest feature id that licenses producing this output format itself (distinct from
+/// whatever report-content features a given report happens to use). `None` for `Options`,
+/// which isn't an export.
+fn format_feature(format: Format) -> Option<&'static str> {
+    match format {
+        Format::Pdf => Some("export.pdf"),
+        Format::Html => Some("export.html"),
+        Format::Xlsx => Some("export.xlsx"),
+        Format::Docx => Some("export.docx"),
+        Format::Csv => Some("export.csv"),
+        Format::Escpos => Some("export.pos-escpos"),
+        Format::Zpl | Format::Epl => Some("export.label-printers"),
+        Format::Options => None,
+    }
+}
+
 fn run(req: Request, format: Format, fonts: Arc<FontRegistry>, host: Option<HostData>) -> Result<Output, String> {
     let Request { report, parameters, data, subreports, now, tier, grants, limits, parameter } = req;
     let subs: HashMap<String, Arc<ReportDef>> = subreports.into_iter().map(|(k, v)| (k, Arc::new(v))).collect();
     let resolver = |r: &str| subs.get(r).cloned();
     let ent = tier.map(|t| Entitlements::new(t, grants, default_manifest()));
+    if let (Some(e), Some(key)) = (&ent, format_feature(format)) {
+        if !e.has(key) { return Err(format!("format '{key}' requires a higher edition")); }
+    }
     let now_ms = match now { Some(s) => { let t = dates::parse_iso(&s); if t.is_nan() { return Err(format!("bad request: 'now' is not an ISO-8601 date: {s}")); } Some(t) } None => None };
     let memory_data: IndexMap<String, Rows> = data.iter().map(|(k, rows)| (k.clone(), Arc::new(rows.iter().map(Value::from_json).collect()))).collect();
     let composite = host.map(|h| Composite { default: DefaultDataProvider { memory_data: memory_data.clone() }, host: h });
@@ -135,4 +154,17 @@ pub fn features_used(report_json: &str, tier: Option<&str>) -> Result<String, St
     let ent = Entitlements::new(t, [], default_manifest());
     let unl: Vec<serde_json::Value> = ent.unlicensed(&def, None).into_iter().map(|(k, tier)| serde_json::json!({ "feature": k, "tier": format!("{tier:?}").to_lowercase() })).collect();
     Ok(serde_json::json!({ "used": used, "unlicensed": unl }).to_string())
+}
+
+#[cfg(test)]
+mod format_feature_tests {
+    use super::*;
+    #[test]
+    fn every_non_options_format_maps_to_a_manifest_feature() {
+        for f in [Format::Pdf, Format::Html, Format::Xlsx, Format::Docx, Format::Csv, Format::Escpos, Format::Zpl, Format::Epl] {
+            let key = format_feature(f).unwrap_or_else(|| panic!("{f:?} has no feature mapping"));
+            assert!(default_manifest().features.contains_key(key), "'{key}' (for {f:?}) is not in the manifest");
+        }
+        assert_eq!(format_feature(Format::Options), None);
+    }
 }

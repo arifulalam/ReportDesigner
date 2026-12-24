@@ -39,6 +39,17 @@ fn errors_are_plain_strings() {
 }
 
 #[test]
+fn community_tier_can_still_use_every_public_format() {
+    // Regression for the format-level entitlement gate: every format this crate ships is
+    // community-tier in the manifest, so an explicit tier:"community" must not block any of them.
+    let f = || Arc::new(FontRegistry::new());
+    for format in ["html", "pdf", "xlsx", "docx", "csv"] {
+        let out = render(&request(format, serde_json::json!({ "tier": "community" })), f());
+        assert!(out.is_ok(), "community tier should be able to render '{format}': {:?}", out.err());
+    }
+}
+
+#[test]
 fn features_report_lists_used_keys() {
     let report = std::fs::read_to_string(root().join("packages/sample/invoice.report.json")).unwrap();
     let j: serde_json::Value = serde_json::from_str(&features_used(&report, None).unwrap()).unwrap();

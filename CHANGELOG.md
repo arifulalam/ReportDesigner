@@ -2,6 +2,12 @@
 
 Tier changes (a feature moving between community, pro and enterprise) are recorded here as well as in `packages/core/src/features.manifest.json`.
 
+## Format-level entitlement check
+
+- Fixed: the manifest tags each output format itself as a licensable feature (`export.pdf`, `export.docx`, `export.pptx`, …), but `run()`'s format dispatch never checked it — only report-*content* features (crosstabs, charts, etc.) were gated via `layout()`. A caller could request any format regardless of tier; only the content of the report ever blocked anything. Since every format this public crate ships is `community`-tier (confirmed after 0.7.1), this had no visible effect here, but it was a real gap: it's the mechanism that would have let a community-tier request produce a pro/enterprise-only output format once one exists in this crate, and it's the same gap the private Pro module's `export.pptx` had.
+- Added: `run()` now checks `Entitlements::has(format_feature)` before rendering, only when a `tier` is supplied on the request (unchanged from how the existing content check already behaves) — producing `"format 'export.X' requires a higher edition"` instead of silently rendering.
+- Verified: new unit test asserts every format maps to a real manifest key; new integration test confirms `tier: "community"` can still render html/pdf/xlsx/docx/csv (no regression), plus the full existing suite (`cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`) passes.
+
 ## 0.1.0 — step 1: freeze the contract (TypeScript reference)
 
 - `tsc` is clean and part of `npm test`; added a 27-test suite (`node:test`) and golden HTML/PDF fixtures in `packages/core/test/golden`.
