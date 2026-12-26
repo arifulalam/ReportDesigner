@@ -280,13 +280,13 @@
     "export.pptx": {
       "tier": "pro",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "PowerPoint export"
     },
     "export.pdfa": {
       "tier": "pro",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "PDF/A archival output"
     },
     "export.pdf-tagged": {
