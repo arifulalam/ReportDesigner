@@ -472,7 +472,7 @@
     "export.pdf-security": {
       "tier": "pro",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "PDF encryption, permissions, passwords"
     },
     "export.pdf-signature": {
