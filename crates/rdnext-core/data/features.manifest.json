@@ -292,7 +292,7 @@
     "export.pdf-tagged": {
       "tier": "pro",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "Tagged PDF / PDF/UA accessibility"
     },
     "security.rls": {
