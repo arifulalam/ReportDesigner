@@ -1,17 +1,46 @@
-// Embedding protocol (v1): lets a host page drive the designer inside an <iframe> with window.postMessage.
+// Embedding protocol (v2): lets a host page drive the designer inside an <iframe> with window.postMessage.
 // Docs: docs/embed.md. Client helper: public/embed-client.js.
 //
 // host -> designer   rd:load {report, data?, parameters?, subreports?, fileName?}
 //                    rd:get {id}                 (answered with rd:result)
-//                    rd:configure {hide: string[]}   (hide: new, open, save, pdf, xlsx, docx, font)
+//                    rd:configure {hide?, brand?, theme?, icons?, footer?}   (see ConfigureMsg below)
 //                    rd:font {bytes: ArrayBuffer}
 // designer -> host   rd:ready {protocol}, rd:change {report, dirty}, rd:save {report, data, parameters, subreports, fileName},
 //                    rd:result {id, report, data, parameters, subreports}, rd:error {message, id?}
 //
+// `rd:configure` is a generic, free, no-license-required UI customization mechanism (like v1's `hide` was) --
+// it is the plumbing that any host can use. Whether USING it to present someone else's product as your own
+// is something you're licensed to do is a business/legal question outside this file's scope (see the Pro
+// repo's designer-whitelabel package, which adds the entitlement check before calling it for OEM use).
+//
+// `hide`: array of UI sections to hide: `new`, `open`, `save`, `pdf`, `xlsx`, `docx`, `font` (unchanged from v1),
+//   plus new in v2: `templates` (the Templates button/menu, previously tied to `new`), `wizards` (the wizard
+//   menu, likewise previously tied to `new`), `json` (the JSON side-panel tab).
+// `brand`: `{ name?: string, logoUrl?: string }` -- replaces the "ReportDesigner" header text (and the
+//   "<name> — ReportDesigner" document title suffix) with `name`; if `logoUrl` is set, a small image renders
+//   before it. Leaving a sub-field out keeps the designer's own default for just that part.
+// `theme`: a map of CSS custom-property names (without their leading `--`, e.g. `"acc"`, `"bg"`) to CSS color
+//   values -- overrides the designer's own color tokens (see src/styles.css's `:root` block for the full set).
+// `icons`: a map of toolbox item type (e.g. `"text"`, `"field"`, `"image"` -- see Panels.tsx's TOOLS list) to a
+//   replacement glyph/label shown in the toolbox palette, in place of the designer's own.
+// `footer`: `{ text: string, url?: string } | null` -- adds a small link in the status bar footer (e.g. an
+//   OEM host's own "Powered by Acme Reports" link); `null` removes one a previous `rd:configure` added. There
+//   is no footer by default.
+//
 // Security: only messages from the embedding window are read. If the iframe URL has `?origin=https://host.example` messages from
 // any other origin are ignored and replies go only there. Without it the first message's origin is trusted from then on
 // (the designer announces itself with `rd:ready`, which carries no data).
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
+
+export interface Brand { name?: string; logoUrl?: string }
+export interface Footer { text: string; url?: string }
+export interface ConfigureMsg {
+  hide?: string[];
+  brand?: Brand;
+  theme?: Record<string, string>;
+  icons?: Record<string, string>;
+  footer?: Footer | null;
+}
 
 export const isEmbedded = (): boolean => {
   try { return window.parent !== window || new URLSearchParams(location.search).has('embed'); } catch { return true; }

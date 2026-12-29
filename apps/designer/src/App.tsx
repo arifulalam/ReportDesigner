@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReportDef } from '@rdnext/core';
 import { canRedo, canUndo, copyItems, deleteItems, duplicateItems, fieldsFor, getSection, moveItems, pasteItems, type ClipItem, type ItemRef, type SectionPath } from '@rdnext/designer-model';
@@ -7,7 +7,7 @@ import { DataPanel, FieldExplorer, JsonPanel, Problems, Toolbox } from './Panels
 import { Preview } from './Preview.tsx';
 import { Properties } from './Properties.tsx';
 import { loadEngine, type Engine } from './engine.ts';
-import { PROTOCOL, createPeer, isEmbedded, type Peer } from './embed.ts';
+import { PROTOCOL, createPeer, isEmbedded, type Brand, type ConfigureMsg, type Footer, type Peer } from './embed.ts';
 import { SAMPLE } from './sample.ts';
 import { TEMPLATES, templateReport } from './templates.ts';
 import { WizardDialog, WizardMenuButton, type WizardKind } from './Wizards.tsx';
@@ -49,6 +49,12 @@ export default function App() {
   const embedded = useMemo(isEmbedded, []);
   const [hide, setHide] = useState<Set<string>>(new Set());
   const show = (k: string) => !hide.has(k);
+  const [brand, setBrand] = useState<Brand>({});
+  const [theme, setTheme] = useState<Record<string, string>>({});
+  const [icons, setIcons] = useState<Record<string, string>>({});
+  const [footer, setFooter] = useState<Footer | null>(null);
+  const themeStyle = useMemo(() => Object.fromEntries(Object.entries(theme).map(([k, v]) => [`--${k}`, v])), [theme]) as CSSProperties;
+  const brandName = brand.name ?? 'ReportDesigner';
   const peer = useRef<Peer | null>(null);
   const engineRef = useRef<Engine | null>(null); engineRef.current = engine;
   const skipNext = useRef(false);   // set while applying a host rd:load, so it is not echoed back as a change
@@ -62,7 +68,14 @@ export default function App() {
           skipNext.current = true;
           dispatch({ type: 'load', report: r.report, data: r.data, params: r.params, subreports: r.subreports, fileName: typeof m.fileName === 'string' ? m.fileName : undefined });
         } else if (m.type === 'rd:get') p.post('rd:result', { id: m.id, ...snapshot() });
-        else if (m.type === 'rd:configure') setHide(new Set(Array.isArray(m.hide) ? m.hide.map(String) : []));
+        else if (m.type === 'rd:configure') {
+          const cfg = m as ConfigureMsg;
+          if (cfg.hide !== undefined) setHide(new Set(Array.isArray(cfg.hide) ? cfg.hide.map(String) : []));
+          if (cfg.brand !== undefined) setBrand(cfg.brand && typeof cfg.brand === 'object' ? cfg.brand : {});
+          if (cfg.theme !== undefined) setTheme(cfg.theme && typeof cfg.theme === 'object' ? cfg.theme : {});
+          if (cfg.icons !== undefined) setIcons(cfg.icons && typeof cfg.icons === 'object' ? cfg.icons : {});
+          if (cfg.footer !== undefined) setFooter(cfg.footer && typeof cfg.footer === 'object' ? cfg.footer : null);
+        }
         else if (m.type === 'rd:font' && m.bytes instanceof ArrayBuffer) engineRef.current?.addFont(new Uint8Array(m.bytes));
       } catch (e) { p.post('rd:error', { id: m.id, message: (e as Error).message }); }
     });
@@ -80,8 +93,9 @@ export default function App() {
     const t = setTimeout(() => peer.current?.post('rd:change', { report: def, dirty: canUndo(sRef.current.h) }), 150);
     return () => clearTimeout(t);
   }, [def, embedded]);
-  useEffect(() => { document.title = `${def.name ?? 'Report'} — ReportDesigner`; }, [def.name]);
+  useEffect(() => { document.title = `${def.name ?? 'Report'} — ${brandName}`; }, [def.name, brandName]);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 4000); return () => clearTimeout(t); }, [note]);
+  useEffect(() => { if (side === 'json' && hide.has('json')) setSide('props'); }, [side, hide]);
 
   const onKey = useCallback((e: KeyboardEvent) => {
     const st = sRef.current;
@@ -151,20 +165,21 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" style={themeStyle}>
       <header className="top">
-        <strong className="brand">ReportDesigner</strong>
+        {brand.logoUrl && <img className="brand-logo" src={brand.logoUrl} alt="" />}
+        <strong className="brand">{brandName}</strong>
         <span className="file" data-testid="filename">{def.name ?? s.fileName}</span>
         <span className="grow" />
         {show('new') && <button data-testid="new" onClick={() => { if (!canUndo(s.h) || confirm('Discard the current report?')) dispatch({ type: 'load', report: emptyReport() }); }}>New</button>}
-        {show('new') && <span className="tplwrap">
+        {show('templates') && <span className="tplwrap">
           <button ref={tplBtnRef} data-testid="templates" aria-expanded={tplOpen} onClick={() => setTplOpen((o) => !o)}>Templates</button>
           {tplOpen && createPortal(<div className="tplmenu" role="menu" data-testid="tpl-menu" style={{ position: 'fixed', top: tplPos.top, left: tplPos.left }}>
             {TEMPLATES.map((t) => <button key={t.id} role="menuitem" data-testid={`tpl-${t.id}`} onClick={() => { setTplOpen(false); if (!canUndo(s.h) || confirm('Discard the current report?')) dispatch({ type: 'load', report: templateReport(t) }); }}>
               <strong>{t.name}</strong> <em>{t.size}</em><span>{t.description}</span></button>)}
           </div>, document.body)}
         </span>}
-        {show('new') && <WizardMenuButton onPick={setWizard} />}
+        {show('wizards') && <WizardMenuButton onPick={setWizard} />}
         {show('open') && <label className="btn">Open<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; }} /></label>}
         {show('save') && <button data-testid="save" onClick={() => { if (embedded && peer.current) peer.current.post('rd:save', snapshot()); else download(s.fileName.endsWith('.json') ? s.fileName : `${s.fileName}.json`, JSON.stringify(def, null, 2), 'application/json'); }}>Save</button>}
         <span className="sep" />
@@ -187,7 +202,7 @@ export default function App() {
         {show('font') && <label className="btn" title="Embed a font in PDFs (needs the WebAssembly engine)">Font<input type="file" accept=".ttf,.otf" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f && engine) { engine.addFont(new Uint8Array(await f.arrayBuffer())); setNote(engine.name === 'Rust (WebAssembly)' ? `Font ${f.name} added` : 'Embedded fonts need the WebAssembly engine (npm run wasm)'); } e.target.value = ''; }} /></label>}
       </header>
       <aside className="left">
-        <Toolbox s={s} dispatch={dispatch} />
+        <Toolbox s={s} dispatch={dispatch} icons={icons} />
         <FieldExplorer s={s} dispatch={dispatch} fields={fields} />
       </aside>
       <main className="center">
@@ -201,7 +216,7 @@ export default function App() {
       </main>
       <aside className="right">
         <div className="seg tabs" role="tablist">
-          {(['props', 'data', 'json'] as const).map((t) => <button key={t} role="tab" data-testid={`side-${t}`} aria-selected={side === t} className={side === t ? 'on' : ''} onClick={() => setSide(t)}>{t === 'props' ? 'Properties' : t === 'data' ? 'Data' : 'JSON'}</button>)}
+          {(['props', 'data', 'json'] as const).filter((t) => t !== 'json' || show('json')).map((t) => <button key={t} role="tab" data-testid={`side-${t}`} aria-selected={side === t} className={side === t ? 'on' : ''} onClick={() => setSide(t)}>{t === 'props' ? 'Properties' : t === 'data' ? 'Data' : 'JSON'}</button>)}
         </div>
         {side === 'props' && <Properties s={s} dispatch={dispatch} fields={fields} />}
         {side === 'data' && <DataPanel s={s} dispatch={dispatch} />}
@@ -212,6 +227,9 @@ export default function App() {
         <span className="grow" />
         {note && <span className="note" data-testid="note">{note}</span>}
         <span className="eng" data-testid="engine">{engine ? `Engine: ${engine.name}` : 'Engine: loading…'}</span>
+        {footer && (footer.url
+          ? <a className="footer-link" data-testid="footer-link" href={footer.url} target="_blank" rel="noreferrer">{footer.text}</a>
+          : <span className="footer-link" data-testid="footer-link">{footer.text}</span>)}
       </footer>
       {wizard && <WizardDialog kind={wizard} onClose={() => setWizard(null)} onCreate={(report, data, fileName) => {
         setWizard(null);

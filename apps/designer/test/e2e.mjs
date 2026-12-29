@@ -697,6 +697,34 @@ try {
     console.log('ok   embed: Save posts the report to the host instead of downloading');
     await host.evaluate(() => designer.load({ nope: true }));
     await host.waitForFunction(() => true);
+
+    // ---- rd:configure (v2): brand, theme, icons, footer, and the new hide keys ----
+    await host.evaluate(() => designer.configure({
+      hide: ['json'],
+      brand: { name: 'Acme Reports', logoUrl: 'data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27/>' },
+      theme: { acc: 'rgb(255, 0, 128)' },
+      icons: { text: '*' },
+      footer: { text: 'Powered by Acme', url: 'https://acme.example' },
+    }));
+    await inner.getByTestId('footer-link').filter({ hasText: 'Powered by Acme' }).waitFor();
+    assert.equal(await inner.locator('.brand').textContent(), 'Acme Reports', 'brand name is replaced');
+    assert.ok(await inner.locator('.brand-logo').isVisible(), 'brand logo is rendered');
+    assert.equal(await inner.getByTestId('side-json').count(), 0, 'the json tab can be hidden too');
+    assert.equal(await inner.getByTestId('tool-text').locator('.tool-icon').textContent(), '*', 'a toolbox icon can be overridden');
+    assert.equal(
+      await inner.locator('.app').evaluate((el) => getComputedStyle(el).getPropertyValue('--acc').trim()),
+      'rgb(255, 0, 128)',
+      'a theme color is applied as a CSS custom property',
+    );
+    assert.equal(await inner.getByTestId('footer-link').getAttribute('href'), 'https://acme.example');
+    console.log('ok   embed: rd:configure sets brand, theme, icons and footer, and the json tab can be hidden');
+
+    // footer: null removes a previously-configured link; leaving fields out keeps the rest configured
+    await host.evaluate(() => designer.configure({ footer: null }));
+    await inner.getByTestId('footer-link').waitFor({ state: 'detached' });
+    assert.equal(await inner.locator('.brand').textContent(), 'Acme Reports', 'unrelated configure() calls do not reset brand');
+    console.log('ok   embed: rd:configure({ footer: null }) removes the footer without resetting other fields');
+
     assert.deepEqual(hostErrors, [], 'no errors on the host page');
     await host.close();
   }

@@ -1,4 +1,4 @@
-/* ReportDesigner embedding helper (protocol v1). Plain browser JS, no dependencies.
+/* ReportDesigner embedding helper (protocol v2). Plain browser JS, no dependencies.
  *
  *   <div id="host" style="height:100vh"></div>
  *   <script src="https://YOUR-DESIGNER-HOST/embed-client.js"></script>
@@ -33,7 +33,7 @@
     self.onChange = null; self.onSave = null; self.onError = null;
     self.ready = new Promise(function (r) { resolveReady = r; });
 
-    function send(msg, transfer) { frame.contentWindow.postMessage(Object.assign({ v: 1 }, msg), origin, transfer || []); }
+    function send(msg, transfer) { frame.contentWindow.postMessage(Object.assign({ v: 2 }, msg), origin, transfer || []); }
     function onMessage(e) {
       if (e.source !== frame.contentWindow || e.origin !== origin) return;
       var m = e.data; if (!m || typeof m.type !== 'string') return;
@@ -62,8 +62,15 @@
         });
       });
     };
-    /** Hide toolbar buttons: any of new, open, save, pdf, xlsx, docx, font */
-    self.hide = function (names) { return self.ready.then(function () { send({ type: 'rd:configure', hide: names }); }); };
+    /** Hide toolbar buttons: any of new, templates, wizards, open, save, pdf, xlsx, docx, font, plus the json side tab */
+    self.hide = function (names) { return self.configure({ hide: names }); };
+    /**
+     * Generic UI configuration: any of `hide` (see above), `brand` ({ name?, logoUrl? }), `theme` (a map of
+     * CSS custom-property names, without their leading `--`, to colors), `icons` (a map of toolbox item type
+     * to a replacement glyph), `footer` ({ text, url? } or null to remove one). Fields left out keep whatever
+     * was configured before; this call only changes the fields you pass.
+     */
+    self.configure = function (cfg) { return self.ready.then(function () { send(Object.assign({ type: 'rd:configure' }, cfg)); }); };
     /** Embed a font (ArrayBuffer of a .ttf/.otf) for PDF output */
     self.addFont = function (buffer) { return self.ready.then(function () { send({ type: 'rd:font', bytes: buffer }); }); };
     self.destroy = function () { window.removeEventListener('message', onMessage); frame.remove(); };

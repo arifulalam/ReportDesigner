@@ -18,7 +18,8 @@ button.danger { color: var(--danger); }
 
 .app { height: 100%; display: grid; grid-template-columns: 220px 1fr 300px; grid-template-rows: 44px 1fr 30px; grid-template-areas: "top top top" "left center right" "bottom bottom bottom"; }
 .top { grid-area: top; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; white-space: nowrap; }
-.brand { margin-right: 6px; } .file { color: var(--muted); } .grow { flex: 1; } .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; display: inline-block; }
+.brand { margin-right: 6px; } .brand-logo { height: 20px; margin-right: 6px; vertical-align: middle; } .file { color: var(--muted); } .grow { flex: 1; } .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; display: inline-block; }
+.footer-link { color: inherit; text-decoration: none; } .footer-link[href]:hover { text-decoration: underline; }
 .zoom { min-width: 40px; text-align: center; } .chk { display: inline-flex; align-items: center; gap: 3px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg button { border: 0; border-radius: 0; background: transparent; } .seg button.on { background: var(--acc); color: var(--acc-fg); }

@@ -23,14 +23,14 @@ function addAt(s: DocState, dispatch: Dispatch<Action>, type: ItemType, field?: 
   dispatch({ type: 'select', refs: [{ section: path, id: item.id! }] });
 }
 
-export function Toolbox({ s, dispatch }: { s: DocState; dispatch: Dispatch<Action> }) {
+export function Toolbox({ s, dispatch, icons }: { s: DocState; dispatch: Dispatch<Action>; icons?: Record<string, string> }) {
   return (
     <div className="tools" data-testid="toolbox">
       {TOOLS.map((t) => (
         <button key={t.type} className="tool" data-testid={`tool-${t.type}`} draggable title={`${t.label} — click to add, or drag onto a section`}
           onDragStart={(e) => { e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ type: t.type })); e.dataTransfer.effectAllowed = 'copy'; }}
           onClick={() => addAt(s, dispatch, t.type)}>
-          <span className="tool-icon">{t.icon}</span>{t.label}
+          <span className="tool-icon">{icons?.[t.type] ?? t.icon}</span>{t.label}
         </button>
       ))}
     </div>

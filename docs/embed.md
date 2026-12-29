@@ -41,7 +41,8 @@ designer inside it. That page is a working example of everything below.
 | `designer.ready` | a promise that resolves when the designer has started |
 | `designer.load(report, { data, parameters, subreports, fileName })` | opens a report |
 | `designer.get()` | resolves with the report currently being edited |
-| `designer.hide([...])` | hides toolbar buttons: `new`, `open`, `save`, `pdf`, `xlsx`, `docx`, `font` |
+| `designer.hide([...])` | hides toolbar buttons: `new`, `templates`, `wizards`, `open`, `save`, `pdf`, `xlsx`, `docx`, `font`, plus the `json` side tab |
+| `designer.configure({ hide?, brand?, theme?, icons?, footer? })` | generic UI customization (see below); `hide` is shorthand for `configure({ hide })` |
 | `designer.addFont(arrayBuffer)` | embeds a font for PDF preview/export (needs the WebAssembly engine) |
 | `designer.onChange` | called (after a short pause) when the report changes: `{ report, dirty }` |
 | `designer.onSave` | called when the user presses Save: `{ report, data, parameters, subreports, fileName }` |
@@ -61,19 +62,31 @@ Then render the saved report on your server with the SDK for your language, usin
 
 ## 3. The message protocol (for hosts that do not use the helper)
 
-Every message is an object with `type` starting `rd:` and `v: 1`.
+Every message is an object with `type` starting `rd:` and `v: 2`.
 
 | Direction | Message | Fields |
 |---|---|---|
 | designer to host | `rd:ready` | `protocol` (sent once at start; contains no document data) |
 | host to designer | `rd:load` | `report`, optional `data`, `parameters`, `subreports`, `fileName` |
 | host to designer | `rd:get` | `id` (answered by `rd:result` with the same `id`) |
-| host to designer | `rd:configure` | `hide`: array of button names |
+| host to designer | `rd:configure` | `hide?`, `brand?`, `theme?`, `icons?`, `footer?` — see below |
 | host to designer | `rd:font` | `bytes`: an `ArrayBuffer` |
 | designer to host | `rd:change` | `report`, `dirty` |
 | designer to host | `rd:save` | `report`, `data`, `parameters`, `subreports`, `fileName` |
 | designer to host | `rd:result` | `id`, `report`, `data`, `parameters`, `subreports` |
 | designer to host | `rd:error` | `message`, optional `id` |
+
+`rd:configure`'s fields (each optional; a field you leave out keeps whatever an earlier `rd:configure` set):
+
+| Field | Shape | Effect |
+|---|---|---|
+| `hide` | `string[]` | hides UI sections: `new`, `templates`, `wizards`, `open`, `save`, `pdf`, `xlsx`, `docx`, `font`, `json` |
+| `brand` | `{ name?, logoUrl? }` | replaces the "ReportDesigner" header text (and the document title's "— ReportDesigner" suffix); `logoUrl` adds a small image before it |
+| `theme` | `{ [cssVar: string]: string }` | overrides the designer's color tokens — keys are the custom-property names without their leading `--` (e.g. `"acc"`, `"bg"`; see `apps/designer/src/styles.css`'s `:root` block for the full set) |
+| `icons` | `{ [itemType: string]: string }` | replaces a toolbox item's glyph (keys are item types: `text`, `field`, `line`, `box`, `image`, `barcode`, `qrcode`, `chart`, `sparkline`, `checkbox`, `pagebreak`) |
+| `footer` | `{ text, url? } \| null` | adds a small link in the status bar footer, or (`null`) removes one a previous `rd:configure` added; there's no footer by default |
+
+This is a generic, free customization mechanism — like `hide` already was in protocol v1 — with no license check of its own. Whether you're legally permitted to use it to present the designer as your own product (an OEM "white-label" use) is a licensing question, not a code gate: see your Pro/OEM agreement, or the `designer.whitelabel` entry in `packages/core/src/features.manifest.json`.
 
 ## Security
 
