@@ -316,7 +316,7 @@
     "designer.whitelabel": {
       "tier": "pro",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "White-label embedded designer (OEM)"
     },
     "ai.authoring": {
