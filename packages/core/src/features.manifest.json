@@ -298,7 +298,7 @@
     "security.rls": {
       "tier": "enterprise",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "Row-level security and multi-tenant routing"
     },
     "server.scheduling": {
