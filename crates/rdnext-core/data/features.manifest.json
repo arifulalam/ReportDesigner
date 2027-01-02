@@ -478,7 +478,7 @@
     "export.pdf-signature": {
       "tier": "enterprise",
       "module": "pro",
-      "status": "planned",
+      "status": "implemented",
       "description": "PDF digital signatures and timestamps (PAdES)"
     },
     "export.pdf-attachments": {
